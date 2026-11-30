@@ -59,9 +59,6 @@ export default function BookingFlow({ turf, dates, initialDate, initialSlots, re
   const [paying, startPaying] = useTransition();
   const [showGate, setShowGate] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
-  const [gateFor, setGateFor] = useState<'proceed' | 'pay'>('pay'); // which step asked the player to sign in
-  const pendingProceed = useRef(false); // Clerk's sign-in is open and Proceed should continue once it is done
-  const proceedRef = useRef<(force?: boolean) => Promise<void>>(async () => {});
   useEffect(() => {
     dateRef.current = date;
   }, [date]);
@@ -306,17 +303,8 @@ export default function BookingFlow({ turf, dates, initialDate, initialSlots, re
     });
   };
 
-  const proceed = async (force = false) => {
+  const proceed = async () => {
     if (selected.length === 0 || holding) return;
-    // Booking needs an account: ask to sign in or sign up before the checkout step, keeping what was picked
-    if (!force && account.ready && !account.signedIn) {
-      setGateFor('proceed');
-      if (clerkEnabled) {
-        pendingProceed.current = true;
-        openClerkSignIn();
-      } else setShowGate(true);
-      return;
-    }
     setHolding(true);
     try {
       const result = await holdSlots(turf.id, date, selected, size, side);
@@ -335,22 +323,10 @@ export default function BookingFlow({ turf, dates, initialDate, initialSlots, re
     }
   };
 
-  // Continue to checkout as soon as a sign-in that was opened from Proceed finishes
-  useEffect(() => {
-    proceedRef.current = proceed;
-  });
-  useEffect(() => {
-    if (account.signedIn && pendingProceed.current) {
-      pendingProceed.current = false;
-      void proceedRef.current(true);
-    }
-  }, [account.signedIn]);
-
   const pay = () => {
     form.setError('');
     // Booking needs an account: sign in or sign up first, without losing the held slots
     if (!account.signedIn) {
-      setGateFor('pay');
       if (clerkEnabled) openClerkSignIn();
       else setShowGate(true);
       return;
@@ -527,7 +503,6 @@ export default function BookingFlow({ turf, dates, initialDate, initialSlots, re
       {showGate &&
         createPortal(
           <SignInGate
-            note={gateFor === 'proceed' ? 'The slots you picked are saved while you sign in.' : undefined}
             onClose={() => setShowGate(false)}
             onDone={() => {
               const p = getProfile();
@@ -535,10 +510,6 @@ export default function BookingFlow({ turf, dates, initialDate, initialSlots, re
               form.setName(p.name);
               form.setPhone(p.phone);
               form.setError('');
-              if (gateFor === 'proceed') {
-                void proceed(true);
-                return;
-              }
               setShowPayment(true);
             }}
           />,

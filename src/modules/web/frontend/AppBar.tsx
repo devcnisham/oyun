@@ -1,6 +1,7 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { useHydratedPathname } from './hooks/useHydratedPathname';
 import { Suspense } from 'react';
 import VenueSearchBar from './VenueSearchBar';
 import BackButton from '@/modules/web/frontend/BackButton';
@@ -30,7 +31,7 @@ const TITLES: [string, string][] = [
 
 // Phone-only top bar for inner pages: back, page title, search. Replaces the website header on phones.
 export default function AppBar() {
-  const path = usePathname() ?? '/';
+  const path = useHydratedPathname() ?? '/';
   const router = useRouter();
   // Home draws its own header; the venue page has its own floating controls
   if (path === '/' || path === '/m' || path === '/booking' || ['/blog', '/news', '/events', '/about'].includes(path) || (path.startsWith('/arenas/') && path !== '/arenas')) return null;

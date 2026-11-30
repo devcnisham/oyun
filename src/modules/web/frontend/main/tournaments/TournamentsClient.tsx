@@ -6,8 +6,10 @@ import { registerTournamentTeam } from '@/modules/web/lib/tournaments';
 
 export default function TournamentsClient({
   tournaments: initialTournaments,
+  today,
 }: {
   tournaments: Tournament[];
+  today: string;
 }) {
   const [tournaments, setTournaments] = useState<Tournament[]>(initialTournaments);
   const [registeringId, setRegisteringId] = useState<string | null>(null);
@@ -43,7 +45,8 @@ export default function TournamentsClient({
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: '24px' }}>
       {tournaments.map((t) => {
         const spotsLeft = t.maxTeams - t.registeredTeams.length;
-        const isFull = t.status !== 'upcoming' || spotsLeft <= 0;
+        const ended = t.endDate < today;
+        const isClosed = ended || t.registrationDeadline < today || t.status !== 'upcoming' || spotsLeft <= 0;
 
         return (
           <div
@@ -80,11 +83,11 @@ export default function TournamentsClient({
                     fontWeight: 'bold',
                     padding: '4px 8px',
                     borderRadius: '4px',
-                    background: isFull ? '#fee2e2' : '#d1fae5',
-                    color: isFull ? '#991b1b' : '#065f46',
+                    background: isClosed ? '#fee2e2' : '#d1fae5',
+                    color: isClosed ? '#991b1b' : '#065f46',
                   }}
                 >
-                  {isFull ? 'Registration Full' : `${spotsLeft} of ${t.maxTeams} spots left`}
+                  {ended ? 'Ended' : isClosed ? 'Registration closed' : `${spotsLeft} of ${t.maxTeams} spots left`}
                 </span>
               </div>
 
@@ -129,7 +132,7 @@ export default function TournamentsClient({
               )}
             </div>
 
-            {registeringId === t.id ? (
+            {!isClosed && registeringId === t.id ? (
               <form onSubmit={(e) => handleRegister(e, t.id)} style={{ borderTop: '1px solid var(--border)', paddingTop: '12px' }}>
                 <input
                   type="text"
@@ -195,10 +198,9 @@ export default function TournamentsClient({
                   </button>
                 </div>
               </form>
-            ) : (
+            ) : !isClosed && (
               <button
                 type="button"
-                disabled={isFull}
                 onClick={() => {
                   setRegisteringId(t.id);
                   setFeedback(null);
@@ -208,14 +210,14 @@ export default function TournamentsClient({
                   padding: '10px',
                   minHeight: 44,
                   borderRadius: '8px',
-                  backgroundColor: isFull ? '#e5e7eb' : '#047857',
-                  color: isFull ? '#4b5563' : '#ffffff',
+                  backgroundColor: '#047857',
+                  color: '#ffffff',
                   fontWeight: 'bold',
                   border: 'none',
-                  cursor: isFull ? 'not-allowed' : 'pointer',
+                  cursor: 'pointer',
                 }}
               >
-                {isFull ? 'Registration Closed' : 'Register Team'}
+                Register Team
               </button>
             )}
           </div>
