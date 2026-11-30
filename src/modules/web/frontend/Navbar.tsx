@@ -33,7 +33,7 @@ export default function Navbar() {
   }, []);
 
   return (
-    <div className={`${styles.navSlot} ${!isHome ? styles.innerSlot : ''}`}>
+    <div className={`${styles.navSlot} ${!isHome ? styles.innerSlot : ''} ${!pathname ? styles.pendingSlot : ''}`}>
       <nav className={styles.nav} data-home-header={logoOnly || undefined} data-app-header={isHome ? undefined : true} data-main-navigation aria-label="Main navigation">
         <div className={styles.inner}>
           <div className={styles.identity}>{pathname && (logoOnly ? <Link href="/" className={styles.brand} aria-label="OYUN home"><Image src="/oyun-icon.svg" alt="" width={36} height={36} />OYUN</Link> : <HeaderBack />)}</div>

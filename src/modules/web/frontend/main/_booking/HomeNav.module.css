@@ -18,6 +18,7 @@
 @media (max-width: 850px) { .links { display: none; } }
 @media (max-width: 760px) { .navSlot { --nav-height: 68px; } .inner { padding-inline: 18px; gap: 12px; } .brand { font-size: 26px; gap: 7px; } .brand img { width: 32px; height: 32px; } .primaryAction { display: inline-flex; font-size: 12px; padding-inline: 12px; } .account { font-size: 13px; padding-inline: 16px; } }
 @media (max-width: 768px) { .innerSlot { display: none; } }
+@media (max-width: 768px) { .pendingSlot { display: block; } }
 @media (prefers-reduced-motion: no-preference) { .primaryAction, .account { transition: background .2s, border-color .2s, transform .2s; } .primaryAction:active, .account:active { transform: scale(.97); } }
 
 @media (max-width: 760px) { .inner { padding-inline: 16px; gap: 10px; } .brand { font-size: 24px; gap: 6px; } .brand img { width: 30px; height: 30px; } .actions { gap: 8px; } .account { font-size: 12px; padding-inline: 12px; } }
