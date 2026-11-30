@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import BackButton from '@/modules/web/frontend/BackButton';
 import { getTournaments } from '@/modules/web/lib/tournaments';
+import { istNow } from '@/modules/shared/lib/time';
 import TournamentsClient from '@/modules/web/frontend/main/tournaments/TournamentsClient';
 import styles from '../faq/page.module.css';
 
@@ -22,7 +23,7 @@ export default async function TournamentsPage() {
           Compete against the best teams across Mangalore. Browse verified tournaments, prize pools, and register your squad in seconds.
         </p>
 
-        <TournamentsClient tournaments={tournaments} />
+        <TournamentsClient tournaments={tournaments} today={istNow().date} />
       </div>
     </div>
   );

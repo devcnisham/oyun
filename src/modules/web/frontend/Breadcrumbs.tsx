@@ -1,14 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useHydratedPathname } from './hooks/useHydratedPathname';
 import styles from './Breadcrumbs.module.css';
 
 const names: Record<string, string> = {
   blog: 'Blog', news: 'News & events', about: 'About us', guides: 'Guides', arenas: 'Sports arenas', bookings: 'Bookings', events: 'Events', tournaments: 'Tournaments', matches: 'Open matches', profile: 'Profile', settings: 'Settings', saved: 'Saved venues', offers: 'Offers', sports: 'Sports', areas: 'Areas', turfs: 'Venues', faq: 'FAQ', help: 'Help', terms: 'Terms & conditions', privacy: 'Privacy policy', 'list-turf': 'List your venue', membership: 'Membership', curated: 'Collections', prices: 'Prices', m: 'Home',
 };
 export default function Breadcrumbs({ guideCategories = {} }: { guideCategories?: Record<string, string> }) {
-  const pathname = usePathname();
+  const pathname = useHydratedPathname();
+  if (!pathname) return null;
   if (pathname === '/' || pathname === '/m' || pathname === '/booking' || pathname === '/list-turf' || ['/blog', '/news', '/events', '/about'].some(path => pathname === path || pathname.startsWith(`${path}/`))) return null;
   const segments = pathname.split('/').filter(Boolean);
   const label = (segment: string, index: number) => {

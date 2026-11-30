@@ -40,7 +40,7 @@ test('signing in from the opening prompt leaves the player on the booking site',
   await expect(page).toHaveURL(/\/arenas$/);
 });
 
-test('without an account, Proceed asks to sign in before the checkout step, then continues', async ({ page }) => {
+test('a visitor proceeds directly to checkout and only signs in when confirming', async ({ page }) => {
   await asVisitor(page);
   await page.addInitScript(() => sessionStorage.setItem('oyun_entry_prompt', '1'));
   await page.goto(`/arenas/${TURF}`);
@@ -48,15 +48,15 @@ test('without an account, Proceed asks to sign in before the checkout step, then
   await openSlots(page).first().click();
   await page.getByRole('button', { name: 'Proceed' }).click();
 
+  const checkout = page.getByRole('dialog', { name: 'Checkout' });
   const gate = page.getByRole('dialog', { name: /Sign in to book/i });
-  await expect(gate).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'Checkout' })).toBeHidden();
+  await expect(checkout).toBeVisible();
+  await expect(gate).toHaveCount(0);
+  await expect(checkout.getByLabel('Full name')).toBeVisible();
+  await expect(checkout.getByRole('radio', { name: /^30% advance/ })).toBeVisible();
 
-  await gate.getByLabel('Mobile number').fill('9876500045');
-  await gate.getByRole('button', { name: 'Continue' }).click();
-  await gate.getByLabel(/Your name/).fill('Gate Player');
-  await gate.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('dialog', { name: 'Checkout' })).toBeVisible();
+  await checkout.getByRole('button', { name: 'Sign in to confirm', exact: true }).click();
+  await expect(gate).toBeVisible();
 });
 
 test('a refresh keeps the picked slot, and keeps the held slot in checkout', async ({ page }) => {

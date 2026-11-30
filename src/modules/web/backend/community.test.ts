@@ -100,6 +100,12 @@ describe('Player community, open matches, and tournaments (P13-01, P13-02)', () 
     test('registers a team for an upcoming tournament', async () => {
       const list = await getTournaments();
       const tourId = list[0].id;
+      await mutate((db) => {
+        const tournament = db.tournaments!.find((entry) => entry.id === tourId)!;
+        tournament.registrationDeadline = tomorrow;
+        tournament.startDate = addDays(today, 2);
+        tournament.endDate = addDays(today, 3);
+      });
 
       const res = await registerTournamentTeam({
         tournamentId: tourId,
