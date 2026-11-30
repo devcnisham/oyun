@@ -13,7 +13,8 @@ permissions:
   issues: write
 
 env:
-  SITE: https://slot-arena-lilac.vercel.app
+  SITE: https://book.oyun.co.in
+  LANDING_SITE: https://www.oyun.co.in
 
 jobs:
   check:
@@ -32,12 +33,16 @@ jobs:
         id: cache
         run: |
           fail=0
-          for path in / /arenas /faq; do
-            # the first request after a deploy can be a MISS, so ask twice
-            curl -s -o /dev/null "$SITE$path"
-            header=$(curl -s -o /dev/null -D - "$SITE$path" | tr -d '\r' | grep -i '^x-vercel-cache' || true)
-            echo "$path -> ${header:-no x-vercel-cache header}"
-            case "$header" in *HIT*|*PRERENDER*|*STALE*) ;; *) fail=1 ;; esac
+          for url in "$LANDING_SITE/" "$SITE/" "$SITE/arenas" "$SITE/faq"; do
+            # Warm the cache, then inspect a successful response from the same public URL.
+            curl --silent --show-error --fail --max-time 20 -o /dev/null "$url"
+            headers=$(curl --silent --show-error --fail --max-time 20 -o /dev/null -D - "$url")
+            response=$(printf '%s\n' "$headers" | tr -d '\r' | awk 'BEGIN { IGNORECASE=1 } /^HTTP\// { status=$2 } tolower($1)=="x-vercel-cache:" { cache=$2 } END { print status, cache }')
+            echo "$url -> $response"
+            case "$response" in
+              '200 HIT'|'200 PRERENDER'|'200 STALE'|'200 REVALIDATED') ;;
+              *) fail=1 ;;
+            esac
           done
           exit $fail
       - name: Open an issue when the live site is unhealthy
