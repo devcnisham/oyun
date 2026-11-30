@@ -29,14 +29,17 @@ export default async function LandingPage() {
   const [settings, turfs, db] = await Promise.all([getSettings(), listPublicTurfs(), getDb()]);
   const venues = new Map(turfs.map(venue => [venue.id, venue]));
   const deals = homeDeals(db.offers, new Set(venues.keys())).slice(0, 3);
-  return <div className={styles.page}>
+  return <div className={styles.page} data-marketing-landing>
     <header className={styles.header}>
       <Link href="/" className={styles.brand} aria-label="OYUN home"><Image src="/oyun-icon.svg" width={36} height={36} alt="" /><span>OYUN</span></Link>
       <nav aria-label="Landing navigation"><Link href="/about">About us</Link><Link href="/list-turf">List your venue</Link><BookingLink className={styles.button}>Book venue</BookingLink></nav>
     </header>
     <main id="main">
       <section className={styles.hero} aria-labelledby="landing-title">
-        <Image src="/landing/night-football.jpg" alt="An aerial view of a floodlit football pitch at night" fill priority sizes="100vw" className={styles.heroPhoto} />
+        <picture>
+          <source type="image/webp" srcSet="/landing/night-football-640.webp 640w, /landing/night-football-960.webp 960w, /landing/night-football-1440.webp 1440w, /landing/night-football-2200.webp 2200w" sizes="(max-width: 1440px) 100vw, 1440px" />
+          <Image src="/landing/night-football.jpg" alt="An aerial view of a floodlit football pitch at night" fill unoptimized loading="eager" fetchPriority="high" className={styles.heroPhoto} />
+        </picture>
         <div className={styles.heroContent}><p className={styles.eyebrow}>Sports. Spaces. Your people.</p><h1 id="landing-title">PLAY<br /><em>BEYOND.</em></h1><p className={styles.lead}>Less time planning.<br />More time on the ground.</p><div className={styles.actions}><BookingLink className={styles.lightButton}>Book venue</BookingLink><Link href="/list-turf" className={styles.outlineButton}>List your venue</Link></div></div>
         <div className={styles.heroFoot}><span>Mangalore, India</span><span>A place for your next game.</span></div>
       </section>
