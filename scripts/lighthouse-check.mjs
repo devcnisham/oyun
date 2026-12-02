@@ -13,7 +13,7 @@ const defaultMin = Number(process.env.LH_MIN ?? 0.9);
 const version = process.env.LH_VERSION ?? '12.8.2';
 const PAGES = ['/', '/arenas', '/arenas/perfect-pass-kodialbail'];
 const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo'];
-const minFor = (c) => Number(process.env[`LH_MIN_${c.replace(/-/g, '_').toUpperCase()}`] ?? defaultMin);
+const minFor = (c, path) => path === '/' && c === 'performance' ? Number(process.env.LH_MIN_HOME_PERFORMANCE ?? 0.9) : Number(process.env[`LH_MIN_${c.replace(/-/g, '_').toUpperCase()}`] ?? defaultMin);
 
 // LH_OUT_DIR keeps the full Lighthouse JSON per page (CI uploads it as an artifact); otherwise a throwaway folder
 const keepDir = process.env.LH_OUT_DIR;
@@ -84,7 +84,7 @@ try {
       for (const item of (a.details?.items ?? []).slice(0, 4)) console.log(`      ${String(item.url ?? item.node?.snippet ?? item.label ?? '').slice(0, 140)}`);
     }
     const line = CATEGORIES.map((c) => `${c}=${Math.round((categories[c]?.score ?? 0) * 100)}`).join(' ');
-    const bad = CATEGORIES.filter((c) => (categories[c]?.score ?? 0) < minFor(c));
+    const bad = CATEGORIES.filter((c) => (categories[c]?.score ?? 0) < minFor(c, path));
     console.log(`${bad.length ? 'FAIL' : 'ok  '} ${path}  ${line}`);
     if (bad.length) failed = true;
   }
