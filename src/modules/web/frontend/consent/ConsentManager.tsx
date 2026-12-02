@@ -48,7 +48,7 @@ export default function ConsentManager() {
           <div className={styles.inner}>
             <p>
               We use essential cookies to hold your slots and keep you signed in. With your OK we also use analytics to see what works and make OYUN faster.{' '}
-              <Link href="/privacy">Privacy policy</Link>
+              <Link href="/privacy" prefetch={false}>Privacy policy</Link>
             </p>
             <div className={styles.actions}>
               <button className={styles.secondary} onClick={() => writeConsent('essential')}>Essential only</button>

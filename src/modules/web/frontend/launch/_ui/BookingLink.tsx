@@ -13,7 +13,7 @@ export default function BookingLink({ children, className }: { children: ReactNo
   const dialog = useRef<HTMLDialogElement>(null);
   const loginHref = href.startsWith('/') ? '/login?redirect_url=%2Fbooking' : 'https://book.oyun.co.in/login?redirect_url=%2F';
   return <>
-    <Link href={href} className={className} onClick={event => {
+    <Link prefetch={false} href={href} className={className} onClick={event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       dialog.current?.showModal();
@@ -24,8 +24,8 @@ export default function BookingLink({ children, className }: { children: ReactNo
         <span className={styles.brand}>OYUN</span>
         <h2>Ready for your next game?</h2>
         <p>Sign in to manage your bookings and save your favourite venues.</p>
-        <Link href={loginHref} className={styles.signin}>Sign in / Register</Link>
-        <Link href={href} className={styles.skip} onClick={() => dialog.current?.close()}>Skip for now</Link>
+        <Link prefetch={false} href={loginHref} className={styles.signin}>Sign in / Register</Link>
+        <Link prefetch={false} href={href} className={styles.skip} onClick={() => dialog.current?.close()}>Skip for now</Link>
       </div>
     </dialog>
   </>;
