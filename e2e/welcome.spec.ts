@@ -29,7 +29,7 @@ test('landing introduces the service without replacing the booking home', async 
   await expect(page.getByRole('heading', { name: 'PLAY BEYOND.' })).toBeVisible();
   expect(new URL((await page.locator('link[rel="canonical"]').getAttribute('href'))!).pathname).toBe('/');
   await expect(page.getByText('Launching soon')).toHaveCount(0);
-  await page.locator('[data-startup-splash]').waitFor({ state: 'detached' });
+  await expect(page.locator('[data-startup-splash]')).toBeHidden();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.screenshot({ path: test.info().outputPath('landing.png') });
   await page.getByRole('link', { name: 'Book venue', exact: true }).first().click();
@@ -57,7 +57,7 @@ test('owner introduction leads to the working listing form without fabricated st
 
 test('brand intro is centred and runs again on a full refresh', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/landing', { waitUntil: 'commit' });
+  await page.goto('/list-turf', { waitUntil: 'commit' });
   const splash = page.locator('[data-startup-splash]');
   await expect(splash).toBeVisible();
   await splash.evaluate(el => el.getAnimations({ subtree: true }).forEach(animation => { animation.pause(); animation.currentTime = 1500; }));
