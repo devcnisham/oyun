@@ -49,6 +49,8 @@ select step, what, applied from (values
       exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'parity_report')),
   (23, '23-v2-erase-account: erase_account()',
       exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'erase_account')),
+  (24, '24-record-refund: record_refund()',
+      exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'record_refund')),
   (15, '15-payment-events: processed_payment_events and claim_payment_event()',
       exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'processed_payment_events')
       and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'claim_payment_event'))

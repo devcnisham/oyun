@@ -2,6 +2,17 @@
 
 Every defect found while building goes here, including ones introduced and fixed in the same session. Newest first. Format: what happened, how it was found, the fix, what now prevents it.
 
+## 2026-12-03
+
+- **Logging out did not end the session on the server.** Logout only deleted the cookie, and the revocation list was in one instance's memory with no caller, so a copied cookie kept working for up to 8 hours. Found by a code review. Fixed: logout records a hash of the token in the shared `rate_limits` table and every instance checks it (needs setup step 8; if the database cannot be reached the check falls back to per-instance memory). Prevention: `src/modules/shared/backend/session-revocation.test.ts`.
+- **Two server instances could both request a race-lost refund.** The only guard was in memory. Fixed: the refund is claimed in Postgres first, and released if the gateway rejects it. Prevention: `src/modules/web/backend/payments-hardening.test.ts`.
+- **The published test webhook secret applied to any non-production `NODE_ENV`.** Fixed: only `development` and `test`. Prevention: same test.
+- **Automatic refunds were never recorded in the database.** The insert targeted a table that does not match `oyun.refunds` and its error was ignored. Fixed: `public.record_refund` (setup step 24). Prevention: `supabase/tests/record_refund_test.sql`.
+- **The webhook sent paise to `confirm_payment`, which compares rupees.** Every real payment would have failed with `amount_mismatch`. Fixed before online payments went live. Prevention: `payments-hardening.test.ts`.
+- **A server without gateway keys reported refunds as processed.** Fixed: in production they stay `queued`. Prevention: same test.
+- **Temporary passwords stayed valid indefinitely, and admin changes left no trace.** Fixed: forced change on first sign-in and an admin audit log, see `docs/adr/audit-log-and-forced-password-change.md`.
+- **Next.js 16.4.2 had published security advisories.** Upgraded to 16.5.0.
+
 ## 2026-10-22
 
 - **Service worker served the home page for any failed request.** The offline fallback returned the cached `/` HTML for every failed GET, so an offline `/api/*` call got HTML instead of an error, and cross-origin requests (Clerk, analytics) were intercepted too. Found in a mobile-web audit reading `public/sw.js`. Fixed: only same-origin requests are handled and only page navigations fall back to `/`; other failures return a network error. Prevention: `src/test/cross-cutting/service-worker.test.ts` runs the worker in a stubbed context.

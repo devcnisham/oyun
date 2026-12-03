@@ -38,6 +38,16 @@ export async function sharedRateLimit(key: string, limit: number, windowMs: numb
   return count === null ? rateLimit(key, limit, windowMs) : count <= limit;
 }
 
+// Logged-out sessions, remembered in the same table so every instance rejects them. Keys must outlive the session.
+// If the database cannot be reached these report "not marked": the per-instance list still applies.
+export async function sharedMark(key: string, ttlMs: number): Promise<void> {
+  await call('rl_hit', { p_key: key, p_window_ms: ttlMs, p_sliding: false });
+}
+
+export async function sharedMarked(key: string, ttlMs: number): Promise<boolean> {
+  return ((await call('rl_get', { p_key: key, p_window_ms: ttlMs, p_sliding: false })) ?? 0) > 0;
+}
+
 // Same rules as createLoginThrottle (login-throttle.ts), kept in Postgres
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_PER_ACCOUNT = 5;

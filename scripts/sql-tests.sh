@@ -60,6 +60,9 @@ echo "== Backfill and parity (v2 integration phase 5)"
 echo "== Erase account (privacy)"
 "${PSQL[@]}" -d "$STORE_DB" -f supabase/tests/v2_erase_account_test.sql
 
+echo "== Automatic refund records"
+"${PSQL[@]}" -d "$STORE_DB" -f supabase/tests/record_refund_test.sql
+
 echo "== Shared rate limits"
 "${PSQL[@]}" -d "$STORE_DB" -f supabase/tests/rate_limits_test.sql
 

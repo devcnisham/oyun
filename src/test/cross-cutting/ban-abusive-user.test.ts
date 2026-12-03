@@ -14,6 +14,7 @@ vi.mock('next/headers', () => ({
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
 vi.mock('@/modules/shared/backend/session', () => ({
   hasSession: async (role: string) => role === 'admin',
+  getSessionSubject: async () => 'admin',
 }));
 vi.mock('@/modules/shared/database/store', () => ({
   getDb: async () => state.db,

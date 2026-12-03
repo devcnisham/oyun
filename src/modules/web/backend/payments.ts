@@ -92,12 +92,13 @@ async function releasePaymentEvent(eventKey: string, claimed: 'claimed' | 'unava
 }
 
 /**
- * Webhook signing secret. Fails closed in production: an unset variable must never fall back to a
- * published string, or anyone could forge a "payment captured" event and confirm a booking unpaid.
+ * Webhook signing secret. Fails closed everywhere except local development and tests: an unset variable
+ * must never fall back to a published string on a deployed server, or anyone could forge a "payment captured" event and confirm a booking unpaid.
  */
 export function razorpayWebhookSecret(): string | undefined {
   if (process.env.RAZORPAY_WEBHOOK_SECRET) return process.env.RAZORPAY_WEBHOOK_SECRET;
-  return process.env.NODE_ENV === 'production' ? undefined : 'test_webhook_secret';
+  const local = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
+  return local ? 'test_webhook_secret' : undefined;
 }
 
 /**
@@ -154,8 +155,19 @@ export async function autoRefundRaceLostPayment(params: {
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
+  // Claimed in Postgres so another serverless instance cannot issue the same refund
+  const refundKey = `refund:${paymentId}`;
+  const claimed = await claimPaymentEvent(refundKey, params.orderId ?? '', paymentId);
+  if (claimed === 'duplicate') {
+    // Already issued, or being issued right now: report it as pending rather than claim it went through
+    return { ok: true, refundId, status: 'queued', amount, reason };
+  }
+
   // 2. Gateway refund if live/test credentials are configured
-  if (keyId && keySecret && !keyId.startsWith('dummy_')) {
+  const gateway = Boolean(keyId && keySecret && !keyId.startsWith('dummy_'));
+  // A deployed server without keys has not returned any money
+  if (!gateway && process.env.NODE_ENV === 'production') status = 'queued';
+  if (gateway) {
     try {
       const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
       const res = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}/refund`, {
@@ -188,20 +200,19 @@ export async function autoRefundRaceLostPayment(params: {
     }
   }
 
-  // 3. Record in PostgreSQL if Supabase is configured
-  if (supabaseConfigured()) {
+  // 3. Record in PostgreSQL (public.record_refund, supabase/setup/24-record-refund.sql)
+  if (supabaseConfigured() && params.orderId) {
     try {
-      const admin = createAdminClient();
-      await admin.from('refunds').insert({
-        payment_id: paymentId,
-        booking_id: bookingId,
-        amount,
-        status,
-        provider_refund_id: refundId,
-        reason,
+      const { error } = await createAdminClient().rpc('record_refund', {
+        p_provider_order_id: params.orderId,
+        p_provider_refund_id: status === 'processed' ? refundId : null,
+        p_status: status === 'processed' ? 'processed' : 'pending',
+        p_amount: amount / 100,
+        p_reason: reason,
       });
+      if (error) console.error('[payment] could not record the refund:', error.message);
     } catch (dbErr) {
-      console.warn('[payment] Could not insert refund into DB table:', dbErr);
+      console.error('[payment] could not record the refund:', dbErr);
     }
   }
 
@@ -213,7 +224,12 @@ export async function autoRefundRaceLostPayment(params: {
     reason,
   };
 
-  processedRefunds.set(paymentId, result);
+  // A refund the gateway did not take must stay retryable
+  if (status === 'queued') {
+    if (claimed === 'claimed') await releasePaymentEvent(refundKey, claimed);
+  } else {
+    processedRefunds.set(paymentId, result);
+  }
 
   // 4. Notify customer and audit log
   notifyCustomerRefund({ paymentId, amount, reason, bookingId });
@@ -237,7 +253,8 @@ export async function confirmSlotPayment(
       const { data, error } = await admin.rpc('confirm_payment', {
         p_provider_order_id: providerOrderId,
         p_provider_payment_id: providerPaymentId,
-        p_amount: amount,
+        // The gateway reports paise; oyun.payments.amount is in rupees
+        p_amount: amount / 100,
       });
       if (error) {
         console.error('[payment] confirm_payment RPC failed:', error);

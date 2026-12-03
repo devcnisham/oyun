@@ -91,6 +91,7 @@ export async function changePassword(_prev: ActionResult, fd: FormData): Promise
       const record = ctx.staff ? db.staff.find((x) => x.id === ctx.staff!.id) : db.partners.find((x) => x.id === ctx.partner.id);
       if (!record || !verifyPassword(current, record.passwordHash)) throw new ValidationError('Your current password is not right');
       record.passwordHash = hashPassword(next);
+      record.mustChangePassword = false;
       return { ok: 'Password changed. Use it the next time you sign in.' };
     });
   });
@@ -611,7 +612,7 @@ export async function createStaff(_prev: ActionResult, fd: FormData): Promise<Ac
     const password = generateTempPassword();
     await mutate((db) => {
       if (emailTaken(db, email)) throw new ValidationError('This email is already in use');
-      db.staff.push({ id: newId('staff'), partnerId: ctx.partner.id, name, email, phone, role, passwordHash: hashPassword(password), createdAt: new Date().toISOString() });
+      db.staff.push({ id: newId('staff'), partnerId: ctx.partner.id, name, email, phone, role, passwordHash: hashPassword(password), mustChangePassword: true, createdAt: new Date().toISOString() });
       logActivity(db, ctx, 'Added staff', `${name} · ${role === 'manager' ? 'Manager' : 'Front desk'}`);
     });
     return { ok: `${name} can now log in at /partner/login with ${email} and temporary password: ${password}` };
@@ -626,6 +627,7 @@ export async function resetStaffPassword(_prev: ActionResult, fd: FormData): Pro
       const staff = db.staff.find((s) => s.id === str(fd, 'staffId') && s.partnerId === ctx.partner.id);
       if (!staff) throw new ValidationError('Staff member not found');
       staff.passwordHash = hashPassword(password);
+      staff.mustChangePassword = true;
       return { ok: `New password for ${staff.name}: ${password}` };
     });
   });

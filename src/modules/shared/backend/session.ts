@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { sessionSecret } from '@/modules/shared/backend/env';
 
@@ -89,8 +89,20 @@ export async function createSession(role: Role, subject: string) {
   });
 }
 
+// Only a hash is stored, so the database never holds a usable session token
+const revocationKey = (token: string) => `revoked-session:${createHash('sha256').update(token).digest('base64url')}`;
+
+// Imported on demand: proxy.ts uses this module for signature checks and must not pull in the database client
+const sharedStore = () => import('@/modules/shared/backend/shared-rate-limit');
+
 export async function deleteSession(role: Role) {
-  (await cookies()).delete(sessionCookieName(role));
+  const jar = await cookies();
+  const token = jar.get(sessionCookieName(role))?.value;
+  if (token && verifySessionToken(token, role)) {
+    revokeSession(token);
+    await (await sharedStore()).sharedMark(revocationKey(token), SESSION_MAX_AGE * 1000);
+  }
+  jar.delete(sessionCookieName(role));
 }
 
 /*
@@ -106,7 +118,9 @@ export async function getSessionSubject(role: Role) {
   if (devLoginSkipped()) return role === 'admin' ? 'admin' : 'p:partner_oyun';
 
   const token = (await cookies()).get(sessionCookieName(role))?.value;
-  return verifySessionToken(token, role);
+  const subject = verifySessionToken(token, role);
+  if (!token || !subject) return null;
+  return (await (await sharedStore()).sharedMarked(revocationKey(token), SESSION_MAX_AGE * 1000)) ? null : subject;
 }
 
 export async function hasSession(role: Role) {

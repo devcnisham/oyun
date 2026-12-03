@@ -165,6 +165,7 @@ export interface BusinessInfo {
 }
 
 export interface Partner {
+  mustChangePassword?: boolean; // signed in with a temporary password that someone else has seen
   id: string;
   name: string;
   email: string;
@@ -178,6 +179,7 @@ export interface Partner {
 export type StaffRole = 'manager' | 'front_desk';
 
 export interface StaffMember {
+  mustChangePassword?: boolean; // signed in with a temporary password that someone else has seen
   id: string;
   partnerId: string;
   name: string;
