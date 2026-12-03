@@ -37,6 +37,8 @@ export default async function LandingPage() {
     <main id="main">
       <section className={styles.hero} aria-labelledby="landing-title">
         <picture>
+          <source media="(max-width: 480px)" type="image/avif" srcSet="/landing/night-football-mobile-480.avif 480w, /landing/night-football-mobile-768.avif 768w" sizes="100vw" />
+          <source media="(max-width: 480px)" type="image/webp" srcSet="/landing/night-football-mobile-480.webp 480w, /landing/night-football-mobile-768.webp 768w" sizes="100vw" />
           <source type="image/avif" srcSet="/landing/night-football-640.avif 640w, /landing/night-football-960.avif 960w, /landing/night-football-1440.avif 1440w, /landing/night-football-2200.avif 2200w" sizes="(max-width: 1440px) 100vw, 1440px" />
           <source type="image/webp" srcSet="/landing/night-football-640.webp 640w, /landing/night-football-960.webp 960w, /landing/night-football-1440.webp 1440w, /landing/night-football-2200.webp 2200w" sizes="(max-width: 1440px) 100vw, 1440px" />
           <Image src="/landing/night-football.jpg" alt="An aerial view of a floodlit football pitch at night" fill unoptimized loading="eager" fetchPriority="high" className={styles.heroPhoto} />
