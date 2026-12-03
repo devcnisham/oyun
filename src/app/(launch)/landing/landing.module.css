@@ -53,8 +53,7 @@
  .owner { grid-template-columns:1fr; margin:0 16px 48px; }.ownerImage { min-height:260px; }.ownerCopy { padding:36px 26px; }.owner h2 { font-size:39px; }
 
 }
-@media(prefers-reduced-motion:no-preference) { .heroContent { animation:arrive .7s ease-out both; }.button,.lightButton,.outlineButton { transition:background .2s,transform .2s; }.button:hover,.lightButton:hover,.outlineButton:hover { transform:translateY(-2px); } }
-@keyframes arrive { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+@media(prefers-reduced-motion:no-preference) {.button,.lightButton,.outlineButton { transition:background .2s,transform .2s; }.button:hover,.lightButton:hover,.outlineButton:hover { transform:translateY(-2px); } }
 
 .offers { max-width:1312px; margin:0 auto; padding:20px 32px 70px; }
 .offersHead { display:flex; justify-content:space-between; align-items:end; gap:24px; margin-bottom:28px; }.offersHead .eyebrow { color:#966c62; margin-bottom:12px; }.offersHead h2 { font-size:clamp(30px,3.5vw,44px); line-height:1.1; letter-spacing:-.045em; margin:0; }
@@ -62,7 +61,5 @@
 .offersEmpty { border:1px solid #e3dcd6; border-radius:18px; padding:30px; display:flex; align-items:center; justify-content:space-between; gap:24px; }.offersEmpty h3 { font-size:24px; margin:0 0 10px; letter-spacing:-.035em; }.offersEmpty p { font-size:14px; line-height:1.7; color:#7a6c67; margin:0; max-width:510px; }.offersEmpty .button { background:#4a0000; color:#fff; flex-shrink:0; }
 @media(max-width:760px) { .offers { padding:15px 24px 44px; }.offersHead { align-items:start; flex-direction:column; gap:18px; }.offersHead h2 { font-size:31px; }.offerGrid { grid-template-columns:1fr; gap:14px; }.offerGrid article { padding:25px; }.offersEmpty { flex-direction:column; align-items:start; padding:24px; }.offersEmpty h3 { font-size:23px; } }
 
-/* Keep the brand intro without covering the page for the full booking splash. */
-@media (prefers-reduced-motion: no-preference) {
-  :global(body:has([data-marketing-landing]) > [data-startup-splash]) { animation-duration: .4s; }
-}
+/* Let the marketing hero paint and receive input immediately. */
+:global(body:has([data-marketing-landing]) > [data-startup-splash]) { display: none; }
