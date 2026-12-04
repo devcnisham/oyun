@@ -1,6 +1,6 @@
 # OYUN staging preview
 
-The [current staging preview](https://oyun-d7ph9rf8k-nishams-projects-12e66ec9.vercel.app/) is a Vercel-protected deployment of `main` at `a0203f0`. Sign in with a Vercel account that has access to the OYUN project if prompted. The preview uses the app’s built-in fixtures and temporary, per-instance storage. Use it for UI checks. Shared bookings, realtime updates, and production sign-in are outside its coverage.
+The [current staging preview](https://oyun-gg6kvqtcl-nishams-projects-12e66ec9.vercel.app/) is a Vercel-protected deployment of `main` at `baa1107`. Sign in with a Vercel account that has access to the OYUN project if prompted. The preview uses the app’s built-in fixtures and temporary, per-instance storage. Use it for UI checks. Shared bookings, realtime updates, and production sign-in are outside its coverage.
 
 ## Redeploy from main
 
