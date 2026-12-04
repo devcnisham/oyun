@@ -21,6 +21,8 @@ Market: Mangalore only (launch 31 Oct 2026). Canonical host: `https://www.oyun.c
 | `/list-turf` | list your turf | turf management software India, turf owner booking app |
 | `/faq`, `/help` | how to book a turf online | turf cancellation policy, rain refund turf |
 
+The `/` landing page (4 Dec 2026) targets "Oyun turf booking" and "turf booking Mangalore": that phrase is in its title and H1, and it links to every public venue, area and sport, with Organization, WebSite and ItemList data.
+
 ## Desktop and phone (25 Oct 2026)
 - `/` opens the same venue browsing and booking feed on desktop and phone. The `/m` rewrite remains a compatible home route with canonical `/`.
 - Booking and account pages are accessible on every screen size; there is no desktop QR gate or bypass cookie.

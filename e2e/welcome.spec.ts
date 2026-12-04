@@ -26,7 +26,7 @@ test('first-visit guide can be skipped, remembered and replayed with keyboard su
 
 test('landing introduces the service without replacing the booking home', async ({ page }) => {
   await page.goto('/landing');
-  await expect(page.getByRole('heading', { name: 'PLAY BEYOND.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /PLAY\s*BEYOND/ })).toBeVisible();
   expect(new URL((await page.locator('link[rel="canonical"]').getAttribute('href'))!).pathname).toBe('/');
   await expect(page.getByText('Launching soon')).toHaveCount(0);
   await page.locator('[data-startup-splash]').waitFor({ state: 'detached' });
