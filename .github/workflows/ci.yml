@@ -114,7 +114,7 @@ jobs:
 
   lighthouse:
     name: Lighthouse (home, arenas, turf page >= 90)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -135,13 +135,11 @@ jobs:
           npx next start -p 3000 &
           npx --yes wait-on@8 http://localhost:3000/robots.txt --timeout 60000
           npm run test:landing-performance
-          npm run test:lighthouse
+          CHROME_PATH="$(node -p 'require("@playwright/test").chromium.executablePath()')" npm run test:lighthouse
         env:
           NEXT_TELEMETRY_DISABLED: 1
           DATA_DIR: .lighthouse-data
-          # Accessibility, best practices and SEO stay at 90. Performance on the shared CI runner measured 60 to 91
-          # (home 60 to 80, arenas 75 to 91, turf page 76 to 89): React and the Next router are the heaviest scripts and their run time
-          # follows the runner CPU, with about 10 points of run to run noise. Raise this floor as the numbers allow.
+          # Keep the homepage budget at 90 and use a fixed runner image and browser for the audit.
           LH_MIN_PERFORMANCE: '0.55'
           LH_MIN_HOME_PERFORMANCE: '0.90'
           LH_OUT_DIR: lighthouse-reports
