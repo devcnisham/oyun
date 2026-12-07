@@ -26,10 +26,6 @@ export default function GuidesIndexPage() {
         ]}
       />
 
-      <nav aria-label="Breadcrumb" className={styles.crumbs}>
-        <Link href="/">Home</Link> <span aria-hidden>›</span> <span aria-current="page">Sports Guides</span>
-      </nav>
-
       <h1 className={styles.title}>Mangalore Sports Guides & Rules</h1>
       <p className={styles.lead}>
         Everything you need to know about playing recreational and competitive sports in Kudla. Venue recommendations, footwear rules, tournament formats, and court booking tips.

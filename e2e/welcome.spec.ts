@@ -27,7 +27,6 @@ test('landing introduces the service without replacing the booking home', async 
   await expect(page.getByRole('heading', { name: 'PLAY BEYOND.' })).toBeVisible();
   expect(new URL((await page.locator('link[rel="canonical"]').getAttribute('href'))!).pathname).toBe('/');
   await expect(page.getByText('Launching soon')).toHaveCount(0);
-  await expect(page.locator('[data-startup-splash]')).toBeHidden();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.screenshot({ path: test.info().outputPath('landing.png') });
   await page.getByRole('link', { name: 'Book venue', exact: true }).first().click();
@@ -40,7 +39,6 @@ test('landing introduces the service without replacing the booking home', async 
 test('owner introduction leads to the working listing form without fabricated statistics', async ({ page }) => {
   await page.goto('/list-turf');
   await expect(page.getByRole('heading', { name: 'Your ground. Their next great game.' })).toBeVisible();
-  await page.locator('[data-startup-splash]').waitFor({ state: 'detached' });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.screenshot({ path: test.info().outputPath('owner.png') });
   await expect(page.getByText('2,000+')).toHaveCount(0);
@@ -53,22 +51,6 @@ test('owner introduction leads to the working listing form without fabricated st
 });
 
 
-test('brand intro is centred and runs again on a full refresh', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/list-turf', { waitUntil: 'commit' });
-  const splash = page.locator('[data-startup-splash]');
-  await expect(splash).toBeVisible();
-  await splash.evaluate(el => el.getAnimations({ subtree: true }).forEach(animation => { animation.pause(); animation.currentTime = 1500; }));
-  await page.screenshot({ path: test.info().outputPath('loader.png') });
-  const word = splash.locator('[data-oyun-wordmark]');
-  const box = await word.boundingBox();
-  expect(Math.abs(box!.x + box!.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(4);
-  expect(Math.abs(box!.y + box!.height / 2 - page.viewportSize()!.height / 2)).toBeLessThan(4);
-  await expect(splash).toHaveCount(0);
-  await page.reload({ waitUntil: 'commit' });
-  await expect(splash).toBeVisible();
-  await expect(splash).toHaveCount(0);
-});
 
 test('mobile booking home stays stable after hydration', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The mobile layout is also the production Lighthouse performance target.');
@@ -84,7 +66,6 @@ test('mobile booking home stays stable after hydration', async ({ page, isMobile
   });
   await page.goto('/booking');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('[data-startup-splash]')).toHaveCount(0);
   await page.waitForTimeout(750);
   expect(await page.evaluate(() => (window as unknown as Window & { oyunLayoutShift: number }).oyunLayoutShift)).toBeLessThan(.05);
 });

@@ -62,4 +62,3 @@
 @media(max-width:760px) { .offers { padding:15px 24px 44px; }.offersHead { align-items:start; flex-direction:column; gap:18px; }.offersHead h2 { font-size:31px; }.offerGrid { grid-template-columns:1fr; gap:14px; }.offerGrid article { padding:25px; }.offersEmpty { flex-direction:column; align-items:start; padding:24px; }.offersEmpty h3 { font-size:23px; } }
 
 /* Let the marketing hero paint and receive input immediately. */
-:global(body:has([data-marketing-landing]) > [data-startup-splash]) { display: none; }

@@ -2,9 +2,6 @@ import styles from './OyunMotion.module.css';
 
 export function OyunLoader({ label = 'Getting ready', compact = false }: { label?: string; compact?: boolean }) {
   return <div className={`${styles.loader} ${compact ? styles.compact : ''}`} role="status" aria-live="polite">
-    <span className={styles.word} data-oyun-wordmark aria-hidden="true">
-      {'OYUN'.split('').map((letter, index) => <span key={letter} className={styles.letter} style={{ animationDelay: `${index * 110}ms` }}>{letter}</span>)}
-    </span>
     <span className={styles.label}>{label}</span>
   </div>;
 }

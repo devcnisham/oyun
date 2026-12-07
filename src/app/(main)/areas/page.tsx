@@ -32,9 +32,6 @@ export default async function AreasHubPage() {
   return (
     <div className={`container ${styles.page}`}>
       <JsonLd data={breadcrumbSchema([{ name: 'Home', path: '/' }, { name: `Areas in ${SITE_CITY}`, path: '/areas' }])} />
-      <nav aria-label="Breadcrumb" className={styles.crumbs}>
-        <Link href="/">Home</Link> <span aria-hidden>›</span> <span aria-current="page">Areas in {SITE_CITY}</span>
-      </nav>
       <h1 className={styles.title}>Venues and courts by area in {SITE_CITY}</h1>
       <p className={styles.lead}>
         {turfs.length} venues across {rows.length} neighbourhoods. Pick your area to see football venues, box cricket grounds, badminton and pickleball courts with live slots and prices.

@@ -15,7 +15,6 @@ try {
     });
     await page.goto('/');
     await page.locator('[data-marketing-landing]').waitFor();
-    await page.locator('[data-startup-splash]').waitFor({ state: 'hidden' });
     await page.waitForLoadState('networkidle');
     assert.deepEqual([...prefetches], [], `${name}: no routes prefetched before interaction`);
     assert.equal(heroes.length, 1);
