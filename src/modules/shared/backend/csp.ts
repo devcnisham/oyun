@@ -22,23 +22,25 @@ export function buildCsp(nonce?: string, isDev = process.env.NODE_ENV !== 'produ
   const clerkConnect = clerk ? ` ${clerk}` : '';
   const clerkFrame = clerk ? ` https://challenges.cloudflare.com` : '';
 
+  const cashfree = isDev && process.env.CASHFREE_SANDBOX_ENABLED === 'true';
+  const cashfreeFrames = cashfree ? ' https://sdk.cashfree.com https://sandbox.cashfree.com https://payments-test.cashfree.com' : '';
   const scriptSrc = nonce
     ? `script-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-eval'" : ''} https://cdnjs.cloudflare.com https://www.googletagmanager.com https://va.vercel-scripts.com${clerkScript}`
     : `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://cdnjs.cloudflare.com https://www.googletagmanager.com https://va.vercel-scripts.com${clerkScript}`;
 
   return [
     "default-src 'self'",
-    scriptSrc,
+    scriptSrc + (cashfree ? ' https://sdk.cashfree.com' : ''),
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob:",
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://vitals.vercel-insights.com${clerkConnect}${isDev ? ' ws:' : ''}`,
-    `frame-src https://www.google.com https://maps.google.com${clerkFrame}`,
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://vitals.vercel-insights.com${clerkConnect}${cashfreeFrames}${isDev ? ' ws:' : ''}`,
+    `frame-src https://www.google.com https://maps.google.com${clerkFrame}${cashfreeFrames}`,
     "worker-src 'self' blob:",
     "frame-ancestors 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    `form-action 'self'${cashfreeFrames}`,
   ].join('; ');
 }

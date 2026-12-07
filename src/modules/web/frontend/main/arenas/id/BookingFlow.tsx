@@ -1,11 +1,12 @@
 'use client';
 
+import CashfreeSandboxReturn from './CashfreeSandboxReturn';
 import PaymentPreview from './PaymentPreview';
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { createBookings, getSlotsForDate, holdSlots, releaseHolds } from '@/modules/web/backend/booking-actions';
+import { startCashfreeSandbox, createBookings, getSlotsForDate, holdSlots, releaseHolds } from '@/modules/web/backend/booking-actions';
 import { clearDraft, loadDraft, saveDraft } from '@/modules/web/frontend/hooks/booking-draft';
 import { addMyBookingIds, getProfile, saveProfile } from '@/modules/web/frontend/hooks/device';
 import { useAccount, useOpenClerkSignIn } from '@/modules/web/frontend/hooks/use-account';
@@ -36,9 +37,10 @@ export interface BookingFlowProps {
   rewards: { cashbackEnabled: boolean; cashbackPercent: number; cashbackMax: number; referralEnabled: boolean; refereeReward: number };
   initialReferral: string;
   addOns?: AddOn[];
+  cashfreeSandbox?: boolean;
 }
 
-export default function BookingFlow({ turf, dates, initialDate, initialSlots, rewards, initialReferral, addOns }: BookingFlowProps) {
+export default function BookingFlow({ turf, dates, initialDate, initialSlots, rewards, initialReferral, addOns, cashfreeSandbox }: BookingFlowProps) {
   const router = useRouter();
   const { bookables } = mapTurfToResourcesAndBookables(turf);
   const [selectedBookable, setSelectedBookable] = useState<Bookable | undefined>(() => bookables?.[0]);
@@ -366,6 +368,7 @@ export default function BookingFlow({ turf, dates, initialDate, initialSlots, re
 
   return (
     <div className={styles.flow}>
+      {cashfreeSandbox && <CashfreeSandboxReturn />}
       <div className={styles.layoutGrid}>
       <div className={styles.steps}>
       {/* 1 · Date strip */}
@@ -498,7 +501,9 @@ export default function BookingFlow({ turf, dates, initialDate, initialSlots, re
         />
       )}
 
-      {inCheckout && showPayment && form.quote && <PaymentPreview amount={form.quote.payNow} total={form.quote.total} venue={turf.name} full={form.paymentOption === 'full'} pending={paying} error={form.error} onBack={() => setShowPayment(false)} onReserve={() => reserve(form.name, form.phoneDigits)} />}
+      {inCheckout && showPayment && form.quote && <PaymentPreview amount={form.quote.payNow} total={form.quote.total} venue={turf.name} full={form.paymentOption === 'full'} pending={paying} error={form.error} onBack={() => setShowPayment(false)} onReserve={() => reserve(form.name, form.phoneDigits)} sandbox={cashfreeSandbox ? {
+        create: () => startCashfreeSandbox({ ...form.base, promoCode: form.promo, phone: form.phoneDigits }),
+      } : undefined} />}
 
       {showGate &&
         createPortal(
