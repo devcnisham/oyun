@@ -5,7 +5,6 @@ import { createPortal } from 'react-dom';
 import { ConfirmationMark } from '@/modules/shared/frontend/OyunMotion';
 import styles from './WelcomeGuide.module.css';
 
-const KEY = 'oyun-welcome-v1';
 const STEPS = [
   { title: 'Find your venue', text: 'Search by venue, area or sport. Open the map to explore places to play.', symbol: '⌕' },
   { title: 'Pick your time', text: 'Choose a date, pitch and available slot. Review the price before confirming.', symbol: '◷' },
@@ -26,23 +25,13 @@ function GuideDialog({ onClose }: { onClose: () => void }) {
 }
 
 export default function WelcomeGuide() {
-  // Include the first-visit prompt in the initial HTML so hydration cannot push the page down.
-  const [firstVisit, setFirstVisit] = useState(true);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => {
-      try { setFirstVisit(localStorage.getItem(KEY) !== 'done'); } catch { setFirstVisit(true); }
       if (new URLSearchParams(window.location.search).get('guide') === '1') setOpen(true);
     });
     return () => cancelAnimationFrame(id);
   }, []);
-  const dismiss = () => {
-    try { localStorage.setItem(KEY, 'done'); } catch { /* Storage can be unavailable in private browsers. */ }
-    setFirstVisit(false);
-    setOpen(false);
-  };
-  return <>
-    {firstVisit ? <aside className={styles.welcome} aria-label="Welcome to OYUN"><div><b>New to OYUN?</b><span>Your first game, in three steps.</span></div><div className={styles.actions}><button type="button" className={styles.primary} onClick={() => setOpen(true)}>Show me</button><button type="button" className={styles.secondary} onClick={dismiss}>Skip</button></div></aside> : null}
-    {open && <GuideDialog onClose={dismiss} />}
-  </>;
+
+  return open ? <GuideDialog onClose={() => setOpen(false)} /> : null;
 }

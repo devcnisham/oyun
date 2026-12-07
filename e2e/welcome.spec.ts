@@ -4,18 +4,16 @@ test.beforeEach(async ({ page }) => {
   await page.context().addCookies([{ name: 'oyun_consent', value: 'essential', domain: 'localhost', path: '/' }]);
 });
 
-test('first-visit guide can be skipped, remembered and replayed with keyboard support', async ({ page }) => {
+test('booking guide is available by direct link with keyboard support', async ({ page }) => {
   await page.goto('/booking');
-  await page.getByRole('button', { name: 'Show me', exact: true }).click();
+  await expect(page.getByText('New to OYUN?', { exact: true })).toHaveCount(0);
+  await page.goto('/booking?guide=1');
   const dialog = page.getByRole('dialog', { name: 'Find your venue' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Pick your time', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole('button', { name: 'Show me', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'How booking works', exact: true })).toHaveCount(0);
   await page.goto('/booking?guide=1');
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -72,7 +70,7 @@ test('brand intro is centred and runs again on a full refresh', async ({ page })
   await expect(splash).toHaveCount(0);
 });
 
-test('first-visit guide does not shift the mobile booking home after hydration', async ({ page, isMobile }) => {
+test('mobile booking home stays stable after hydration', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The mobile layout is also the production Lighthouse performance target.');
   await page.addInitScript(() => {
     const state = window as unknown as Window & { oyunLayoutShift: number };
@@ -85,7 +83,7 @@ test('first-visit guide does not shift the mobile booking home after hydration',
     }).observe({ type: 'layout-shift', buffered: true });
   });
   await page.goto('/booking');
-  await expect(page.getByRole('button', { name: 'Show me', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('[data-startup-splash]')).toHaveCount(0);
   await page.waitForTimeout(750);
   expect(await page.evaluate(() => (window as unknown as Window & { oyunLayoutShift: number }).oyunLayoutShift)).toBeLessThan(.05);
