@@ -83,10 +83,6 @@ export default async function AreaPage({ params }: Props) {
         ]}
       />
 
-      <nav aria-label="Breadcrumb" className={styles.crumbs}>
-        <Link href="/">Home</Link> <span aria-hidden>›</span> <Link href="/arenas">Venues in Mangalore</Link> <span aria-hidden>›</span> <span aria-current="page">{area}</span>
-      </nav>
-
       <h1 className={styles.title}>Venues and courts in {area}, Mangalore</h1>
       <p className={styles.lead}>
         {turfs.length} venue{turfs.length === 1 ? '' : 's'} for {areaSports(turfs)} in {area} from {rupees(from)} per hour

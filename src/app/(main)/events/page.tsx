@@ -15,7 +15,6 @@ export const revalidate = 300;
 export default function EventsPage() {
   return (
     <div className={`container ${styles.page}`}>
-      <nav className={styles.crumbs} aria-label="Breadcrumb"><Link href="/">Home</Link> / <span>Events</span></nav>
       <h1 className={styles.title}>Events</h1>
       <p className={styles.lead}>Play beyond a single booking: enter a tournament with your team, or join a game that is short of players.</p>
       <CommunityCards />

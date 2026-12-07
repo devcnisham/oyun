@@ -1,4 +1,7 @@
 .discovery { padding-top: 28px; }
+.searchDialog { width: min(640px, calc(100% - 24px)); margin: 84px auto auto; padding: 12px; border: 1px solid #dedee2; border-radius: 20px; overflow: visible; background: #fff; color: #301714; }
+.searchDialog::backdrop { background: #21000066; }
+.searchClose { display: block; min-height: 44px; margin: 4px 8px 0 auto; padding-inline: 8px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .search { display: flex; align-items: center; gap: 12px; padding: 7px; background: #fff; border: 1px solid #dedee2; border-radius: 999px; }
 .search:focus-within { border-color: #9c9ca2; }
 .searchField { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding-inline: 12px; cursor: text; }
@@ -31,7 +34,7 @@
 .discoveryMain { min-width: 0; }
 .sideAd { display: none; }
 @media(min-width:1100px) {
- .discoveryGrid { display: grid; grid-template-columns: minmax(180px,.7fr) minmax(0,2fr) minmax(180px,.7fr); gap: 22px; margin-top: 28px; align-items: stretch; }
+ .discoveryGrid { display: grid; grid-template-columns: minmax(180px,.7fr) minmax(0,2fr) minmax(180px,.7fr); gap: 22px; align-items: stretch; }
  .sideAd { display: block; min-width: 0; }
  .sideAd > aside { height: 100%; margin-top: 0; }
  .sideAd [aria-roledescription="slide"], .sideAd [data-ad-container] > div { min-height: 350px; }

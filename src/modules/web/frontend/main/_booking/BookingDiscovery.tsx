@@ -2,12 +2,10 @@ import type { ReactNode } from 'react';
 import Image from 'next/image';
 import { SPORTS } from '@/modules/web/lib/sports';
 import AdPlacement from './AdPlacement';
-import BookingSearch from './BookingSearch';
 import styles from './BookingDiscovery.module.css';
 
 export default function BookingDiscovery({ selectedSport, onSelectSport, children }: { selectedSport: string; onSelectSport: (sport: string) => void; children?: ReactNode }) {
   return <section className={styles.discovery} aria-label="Find a place to play">
-    <BookingSearch />
     <div className={styles.discoveryGrid}>
       <div className={styles.sideAd}><AdPlacement id="home-desktop-left" format="card" /></div>
       <div className={styles.discoveryMain}>

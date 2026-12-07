@@ -67,12 +67,6 @@ export default async function CuratedCollectionPage({ params }: Props) {
         ]}
       />
 
-      <nav aria-label="Breadcrumb" className={styles.crumbs}>
-        <Link href="/">Home</Link> <span aria-hidden>›</span>{' '}
-        <Link href="/arenas">Venues in {SITE_CITY}</Link> <span aria-hidden>›</span>{' '}
-        <span aria-current="page">{collection.badge}</span>
-      </nav>
-
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         <span style={{ fontSize: '32px' }}>{collection.icon}</span>
         <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--primary-700)', background: 'rgba(5, 150, 105, 0.1)', padding: '4px 10px', borderRadius: '6px' }}>
