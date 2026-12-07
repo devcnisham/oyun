@@ -1,9 +1,10 @@
+import { sandboxEnabled } from '@/modules/web/backend/cashfree-sandbox';
 import { platformOffersFor } from '@/modules/shared/lib/platform-offers';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getSlots } from '@/modules/shared/lib/pricing';
 import { getPublicTurf } from '@/modules/web/database/queries';
-import { getDb } from '@/modules/shared/database/store';
+import { getDb, storageInfo } from '@/modules/shared/database/store';
 import { BOOKING_DAYS, addDays, formatDate, istNow } from '@/modules/shared/lib/time';
 import JsonLd from '@/modules/web/frontend/JsonLd';
 import { breadcrumbSchema, turfSchema } from '@/modules/web/lib/schema';
@@ -76,6 +77,7 @@ export default async function TurfDetailPage({ params }: PageProps) {
       ]}
     />
     <TurfDetail
+      cashfreeSandbox={sandboxEnabled() && storageInfo().backend === 'local-file'}
       turf={turf}
       dates={dates}
       initialDate={initialDate}

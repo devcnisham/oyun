@@ -22,6 +22,7 @@ import type { Booking, Database, HalfNames, PitchPart, PitchSide, PitchSize, Slo
 import { findByReferralCode, refundDue, walletTxn } from '@/modules/shared/lib/wallet';
 import { notifyWaitlistWhenSlotFreed } from '@/modules/web/backend/waitlist';
 import { sendBookingConfirmation, sendOwnerAlert } from '@/modules/web/backend/notifications';
+import { openSandboxOrder, sandboxEnabled, verifySandboxOrder } from './cashfree-sandbox';
 import { clientIpFrom } from '@/modules/shared/backend/client-ip';
 
 const MAX_DAYS_AHEAD = BOOKING_DAYS - 1;
@@ -186,6 +187,34 @@ export async function quoteSelection(req: SelectionRequest): Promise<SelectionQu
     if (err instanceof ValidationError) return { error: err.message };
     console.error('[booking] quoteSelection error:', err);
     return { error: 'Could not calculate quote. Please try again in a moment.' };
+  }
+}
+
+export async function startCashfreeSandbox(req: SelectionRequest) {
+  if (!sandboxEnabled() || storageInfo().backend !== 'local-file') return { error: 'Cashfree sandbox is disabled.' };
+  try {
+    const holder = await deviceHolder(false);
+    if (!holder) return { error: 'Select and hold your slots first.' };
+    await throttle('cashfree-sandbox', 30, holder, 10);
+    const quote = await quoteSelection(req);
+    if ('error' in quote) return { error: quote.error };
+    if (quote.slotError || quote.promoError) return { error: quote.slotError || quote.promoError || '' };
+    const host = (await headers()).get('host') ?? '';
+    return { order: await openSandboxOrder(quote.payNow, holder, host, String(req.turfId)) };
+  } catch {
+    return { error: 'Could not open Cashfree sandbox checkout.' };
+  }
+}
+
+export async function checkCashfreeSandbox(orderId: string, paise: number, proof: string) {
+  if (!sandboxEnabled() || storageInfo().backend !== 'local-file') return { paid: false };
+  try {
+    const holder = await deviceHolder(false);
+    if (!holder) return { paid: false };
+    await throttle('cashfree-sandbox-status', 120, holder, 40);
+    return { paid: await verifySandboxOrder(orderId, paise, proof, holder) };
+  } catch {
+    return { paid: false };
   }
 }
 

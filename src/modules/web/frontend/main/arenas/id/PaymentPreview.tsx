@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { rupees } from '@/modules/shared/lib/format';
 import { ConfirmationMark, OyunLoader } from '@/modules/shared/frontend/OyunMotion';
+import { sandboxOrderKey } from './CashfreeSandboxReturn';
 import styles from './PaymentPreview.module.css';
 
 const METHODS = [
@@ -13,21 +14,85 @@ const METHODS = [
   { id: 'venue', title: 'Pay at venue', note: 'Reserve without an online payment', path: 'M3 7h18v12H3V7Zm3-3h12M8 13h8M12 10v6' },
 ] as const;
 
-export default function PaymentPreview({ amount, total, venue, full, pending, error, onBack, onReserve }: { amount: number; total: number; venue: string; full: boolean; pending: boolean; error: string; onBack: () => void; onReserve: () => void }) {
+type SandboxCheckout = {
+  create: () => Promise<{ order?: { orderId: string; paise: number; proof: string; sessionId: string }; error?: string }>;
+};
+
+type CashfreeWindow = Window & {
+  Cashfree?: (config: { mode: 'sandbox' }) => {
+    checkout: (options: { paymentSessionId: string; redirectTarget: '_self' }) => Promise<unknown>;
+  };
+};
+
+async function loadCashfree() {
+  const browser = window as CashfreeWindow;
+  if (!browser.Cashfree) {
+    const script = document.createElement('script');
+    script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+    try {
+      await new Promise<void>((resolve, reject) => {
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error('Cashfree SDK failed to load'));
+        document.head.append(script);
+      });
+    } finally {
+      script.remove();
+    }
+  }
+  if (!browser.Cashfree) throw new Error('Cashfree SDK is unavailable');
+  return browser.Cashfree({ mode: 'sandbox' });
+}
+
+export default function PaymentPreview({ amount, total, venue, full, pending, error, onBack, onReserve, sandbox }: { amount: number; total: number; venue: string; full: boolean; pending: boolean; error: string; onBack: () => void; onReserve: () => void; sandbox?: SandboxCheckout }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [method, setMethod] = useState<string>('upi');
   const [app, setApp] = useState('Google Pay');
   const [bank, setBank] = useState('HDFC');
   const [complete, setComplete] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [sandboxError, setSandboxError] = useState('');
+  const orderRef = useRef<Awaited<ReturnType<SandboxCheckout['create']>>['order']>(undefined);
+  const busy = pending || opening;
   useEffect(() => { ref.current?.showModal(); }, []);
-  return createPortal(<dialog ref={ref} className={styles.dialog} data-booking-checkout="true" aria-labelledby="payment-title" onCancel={e => { e.preventDefault(); if (!pending) onBack(); }}>
+
+  const payInSandbox = async () => {
+    if (!sandbox || opening) return;
+    setOpening(true);
+    setSandboxError('');
+    try {
+      const cashfree = await loadCashfree();
+      if (!orderRef.current) {
+        const result = await sandbox.create();
+        if (!result.order) {
+          setSandboxError(result.error ?? 'Could not create a test order.');
+          return;
+        }
+        orderRef.current = result.order;
+      }
+      const { orderId, paise, proof, sessionId } = orderRef.current;
+      sessionStorage.setItem(sandboxOrderKey(orderId), JSON.stringify({ paise, proof }));
+      await cashfree.checkout({ paymentSessionId: sessionId, redirectTarget: '_self' });
+      setSandboxError('Cashfree did not open. Try again.');
+    } catch {
+      setSandboxError('Could not complete Cashfree sandbox checkout. Try again.');
+    } finally {
+      setOpening(false);
+    }
+  };
+  return createPortal(<dialog ref={ref} className={styles.dialog} data-booking-checkout="true" aria-labelledby="payment-title" onCancel={e => { e.preventDefault(); if (!busy) onBack(); }}>
     <div className={styles.shell}>
-      <header className={styles.header}><button type="button" disabled={pending} onClick={onBack} aria-label="Back to checkout"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg></button><b>Checkout</b><span>TEST MODE</span></header>
+      <header className={styles.header}><button type="button" disabled={busy} onClick={onBack} aria-label="Back to checkout"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg></button><b>Checkout</b><span>TEST MODE</span></header>
       <div className={styles.body}>
         <section className={styles.order}><div className={styles.merchant}><span className={styles.merchantMark}>O</span><div><b>{venue}</b><span>{full ? 'Full payment' : '30% advance'}</span></div><strong>{rupees(amount)}</strong></div><details><summary>View order details</summary><dl><div><dt>Booking total</dt><dd>{rupees(total)}</dd></div><div><dt>{full ? 'Full amount' : '30% advance'}</dt><dd>{rupees(amount)}</dd></div><div><dt>Remaining balance</dt><dd>{rupees(total - amount)}</dd></div></dl></details></section>
         <h1 id="payment-title">{complete ? 'Preview complete' : 'Payment methods'}</h1>
-        {complete ? <section className={styles.result} role="status"><ConfirmationMark /><h2>No payment was collected</h2><p>This is a payment-screen preview. Your reservation has not been confirmed.</p><button type="button" className={styles.primary} onClick={() => setComplete(false)}>Choose another method</button></section> : <>
-          <fieldset className={styles.methods} disabled={pending}><legend className="sr-only">Choose a payment method</legend>{METHODS.map(item => <div className={`${styles.method} ${method === item.id ? styles.selected : ''}`} key={item.id}><label><span className={styles.methodIcon}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={item.path} /></svg></span><span className={styles.methodText}><b>{item.title}</b><small>{item.note}</small></span><input type="radio" name="paymentMethod" value={item.id} checked={method === item.id} onChange={() => setMethod(item.id)} /></label>
+        {sandbox ? <section className={styles.result}>
+            <p>Use Cashfree test payment details. This test does not reserve a venue.</p>
+            <button type="button" className={styles.primary} disabled={busy} onClick={payInSandbox}>
+              {opening ? 'Checking Cashfree…' : 'Pay with Cashfree sandbox'}
+            </button>
+            {sandboxError && <p role="alert" className={styles.error}>{sandboxError}</p>}
+        </section> : complete ? <section className={styles.result} role="status"><ConfirmationMark /><h2>No payment was collected</h2><p>This is a payment-screen preview. Your reservation has not been confirmed.</p><button type="button" className={styles.primary} onClick={() => setComplete(false)}>Choose another method</button></section> : <>
+          <fieldset className={styles.methods} disabled={busy}><legend className="sr-only">Choose a payment method</legend>{METHODS.map(item => <div className={`${styles.method} ${method === item.id ? styles.selected : ''}`} key={item.id}><label><span className={styles.methodIcon}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={item.path} /></svg></span><span className={styles.methodText}><b>{item.title}</b><small>{item.note}</small></span><input type="radio" name="paymentMethod" value={item.id} checked={method === item.id} onChange={() => setMethod(item.id)} /></label>
             {method === item.id && item.id === 'upi' && <div className={styles.methodBody}><div className={styles.apps} aria-label="UPI apps">{['Google Pay', 'PhonePe', 'Other UPI'].map((name, i) => <button key={name} type="button" aria-pressed={app === name} onClick={() => setApp(name)}><span className={styles.appMark} data-app={i} aria-hidden="true">{['G', 'P', 'UPI'][i]}</span><span>{name}</span></button>)}</div></div>}
             {method === item.id && item.id === 'card' && <div className={styles.methodBody}><div className={styles.demoCard}><span>Sample card</span><b>•••• &nbsp; •••• &nbsp; •••• &nbsp; 4242</b><div><span>MM / YY</span><span>•••</span></div></div><p className={styles.smallNote}>Card entry becomes available when online payments are connected.</p></div>}
             {method === item.id && item.id === 'bank' && <div className={styles.methodBody}><div className={styles.banks} aria-label="Bank preview">{['HDFC', 'ICICI', 'SBI', 'Axis'].map(name => <button type="button" key={name} aria-pressed={bank === name} onClick={() => setBank(name)}>{name}</button>)}</div></div>}
@@ -35,7 +100,7 @@ export default function PaymentPreview({ amount, total, venue, full, pending, er
           {error && <p role="alert" className={styles.error}>{error}</p>}
         </>}
       </div>
-      {!complete && <footer className={styles.footer}><div className={styles.footerAmount}><strong>{rupees(amount)}</strong><span>{full ? 'Full payment' : '30% advance'}</span></div><button type="button" className={styles.primary} disabled={pending} onClick={() => method === 'venue' ? onReserve() : setComplete(true)}>{pending ? <OyunLoader compact label="Confirming booking…" /> : method === 'venue' ? 'Confirm reservation' : 'Continue'}</button><p>{method === 'venue' ? 'No online payment will be collected.' : 'Test checkout · No money will be collected.'}</p></footer>}
+      {!sandbox && !complete && <footer className={styles.footer}><div className={styles.footerAmount}><strong>{rupees(amount)}</strong><span>{full ? 'Full payment' : '30% advance'}</span></div><button type="button" className={styles.primary} disabled={busy} onClick={() => method === 'venue' ? onReserve() : setComplete(true)}>{pending ? <OyunLoader compact label="Confirming booking…" /> : method === 'venue' ? 'Confirm reservation' : 'Continue'}</button><p>{method === 'venue' ? 'No online payment will be collected.' : 'Test checkout · No money will be collected.'}</p></footer>}
     </div>
   </dialog>, document.body);
 }
