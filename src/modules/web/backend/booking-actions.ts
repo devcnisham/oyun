@@ -23,6 +23,7 @@ import { findByReferralCode, refundDue, walletTxn } from '@/modules/shared/lib/w
 import { notifyWaitlistWhenSlotFreed } from '@/modules/web/backend/waitlist';
 import { sendBookingConfirmation, sendOwnerAlert } from '@/modules/web/backend/notifications';
 import { openSandboxOrder, sandboxEnabled, verifySandboxOrder } from './cashfree-sandbox';
+import { readPreviewTickets, savePreviewTicket, sealPreviewTicket } from './preview-ticket';
 import { clientIpFrom } from '@/modules/shared/backend/client-ip';
 
 const MAX_DAYS_AHEAD = BOOKING_DAYS - 1;
@@ -252,7 +253,7 @@ export async function createBookings(req: BookingRequest): Promise<{ ids?: strin
 
     // Where the player first came from (saved on the booking for the legacy store; the v2 relational path does not store it yet)
     const acquisition = decodeAttribution((await cookies()).get(ATTRIBUTION_COOKIE)?.value);
-    const ids = await mutate((db) => {
+    const tickets = await mutate((db) => {
       purgeExpiredHolds(db);
       const { bookings, quote } = planBooking(db, req, holder, true, accountId);
       if (quote.slotError) throw new ValidationError(quote.slotError);
@@ -262,8 +263,12 @@ export async function createBookings(req: BookingRequest): Promise<{ ids?: strin
         b.accountId = accountId;
         b.acquisition = acquisition;
       }
-      return bookings.map((b) => b.id);
+      return bookings.map((booking) => ({ id: booking.id, preview: sealPreviewTicket(booking, holder) }));
     });
+    for (const { id, preview } of tickets) {
+      if (preview) await savePreviewTicket(id, preview);
+    }
+    const ids = tickets.map(({ id }) => id);
 
     refreshAll();
     await notifyNewBooking(req.turfId, ids);
@@ -501,8 +506,10 @@ export async function getBookingSummaries(ids: string[]): Promise<BookingSummary
   const accountId = await currentAccountId();
   if (wanted.size === 0 && !accountId) return [];
   const db = await getDb();
-  return db.bookings
-    .filter((b) => wanted.has(b.id) || (accountId !== null && b.accountId === accountId))
+  const stored = db.bookings.filter((b) => wanted.has(b.id) || (accountId !== null && b.accountId === accountId));
+  const storedIds = new Set(stored.map((b) => b.id));
+  const preview = await readPreviewTickets([...wanted].filter((id) => !storedIds.has(id)));
+  return [...stored, ...preview]
     .map((b) => {
       const turf = db.turfs.find((t) => t.id === b.turfId);
       return {
