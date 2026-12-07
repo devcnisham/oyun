@@ -22,27 +22,27 @@
     "test:landing-performance": "node scripts/check-landing-performance.mjs"
   },
   "dependencies": {
-    "@clerk/nextjs": "^7.10.10",
+    "@clerk/nextjs": "^7.11.0",
     "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.119.2",
+    "@supabase/supabase-js": "^2.120.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.0",
     "jscpd": "^5.4.3",
-    "knip": "^6.49.0",
+    "knip": "^6.51.0",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
