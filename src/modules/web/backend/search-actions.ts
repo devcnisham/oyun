@@ -1,5 +1,6 @@
 'use server';
 
+import { isTestTurf } from '@/modules/web/lib/seo';
 import { getDb } from '@/modules/shared/database/store';
 import type { SearchEntry } from '@/modules/web/backend/search';
 
@@ -7,6 +8,6 @@ import type { SearchEntry } from '@/modules/web/backend/search';
 export async function getSearchIndex(): Promise<SearchEntry[]> {
   const db = await getDb();
   return db.turfs
-    .filter((t) => t.status === 'active')
+    .filter((t) => t.status === 'active' && !isTestTurf(t.id))
     .map((t) => ({ id: t.id, name: t.name, area: t.area, location: t.location, sports: t.sports }));
 }

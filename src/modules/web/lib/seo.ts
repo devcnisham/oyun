@@ -5,6 +5,7 @@ import { SITE_NAME } from '@/modules/web/lib/site';
 
 // Test and placeholder venues must not be indexed: they are not real places a visitor can book.
 const TEST_TURF_IDS = new Set(['oyun-club-test']);
+export const isTestTurf = (id: string) => TEST_TURF_IDS.has(id);
 export const isIndexableTurf = (t: Pick<Turf, 'id' | 'location'>) => !TEST_TURF_IDS.has(t.id) && !/(^|[-_])(test|demo)([-_]|$)/i.test(t.id) && !/demo address/i.test(t.location);
 
 // The countdown page only has a purpose before launch, so it leaves the sitemap afterwards.

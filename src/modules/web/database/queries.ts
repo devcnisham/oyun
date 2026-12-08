@@ -1,3 +1,4 @@
+import { isTestTurf } from '@/modules/web/lib/seo';
 import { getSlots } from '@/modules/shared/lib/pricing';
 import { toPublicTurf } from '@/modules/web/database/public-turf';
 import { getDb } from '@/modules/shared/database/store';
@@ -9,7 +10,7 @@ export async function listPublicTurfs(): Promise<TurfSummary[]> {
   const db = await getDb();
   const now = istNow();
   return db.turfs
-    .filter((t) => t.status === 'active')
+    .filter((t) => t.status === 'active' && !isTestTurf(t.id))
     .map((t) => ({ ...toPublicTurf(t), availableToday: getSlots(db, t, now.date, now).filter((s) => s.available).length }));
 }
 

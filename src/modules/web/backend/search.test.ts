@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSuggestions, filtersToParams, matchesExtras, matchesQuery, parseMaxPrice, type ArenaFilters, type SearchEntry } from '@/modules/web/backend/search';
+import { buildSuggestions, filtersToParams, matchesExtras, matchesQuery, parseMaxPrice, venueText, type ArenaFilters, type SearchEntry } from '@/modules/web/backend/search';
 
 const entries: SearchEntry[] = [
   { id: 't1', name: 'Perfect Pass', area: 'Kodialbail', location: 'Kodialbail, Mangalore', sports: ['Football'] },
@@ -30,6 +30,23 @@ describe('buildSuggestions', () => {
   it('finds a sport and an area', () => {
     expect(buildSuggestions(entries, 'pickle').some((s) => s.kind === 'sport' && s.label === 'Pickleball')).toBe(true);
     expect(buildSuggestions(entries, 'kadri').some((s) => s.kind === 'area' && s.href === '/arenas?area=Kadri')).toBe(true);
+  });
+});
+
+describe('audit fixes', () => {
+  const find = (q: string) => entries.filter((e) => matchesQuery(venueText(e), q)).map((e) => e.id);
+  it('understands turf, court, shuttle and joined sport names', () => {
+    expect(find('turf')).toEqual(['t1']);
+    expect(find('court')).toEqual(['t2']);
+    expect(find('shuttle')).toEqual(['t2']);
+    expect(find('pickle ball')).toEqual(['t2']);
+    expect(matchesQuery(venueText({ ...entries[0], sports: ['Box Cricket'] }), 'boxcricket')).toBe(true);
+  });
+  it('does not suggest a sport that has no venue', () => {
+    expect(buildSuggestions(entries, 'padel')).toEqual([]);
+  });
+  it('says 1 venue, not 1 venues', () => {
+    expect(buildSuggestions(entries, 'kadri').find((s) => s.kind === 'area')?.hint).toBe('1 venue');
   });
 });
 
