@@ -1,3 +1,4 @@
+import { readPreviewTickets } from '@/modules/web/backend/preview-ticket';
 import { notFound } from 'next/navigation';
 import Invoice from '@/modules/shared/frontend/Invoice';
 import PrintButton from '@/modules/shared/frontend/PrintButton';
@@ -7,7 +8,7 @@ import BackButton from '@/modules/web/frontend/BackButton';
 export default async function BookingInvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const db = await getDb();
-  const booking = db.bookings.find((b) => b.id === id);
+  const booking = db.bookings.find((b) => b.id === id) ?? (await readPreviewTickets([id]))[0];
   const turf = booking && db.turfs.find((t) => t.id === booking.turfId);
   if (!booking || !turf) notFound();
   const partner = db.partners.find((p) => p.id === turf.partnerId) ?? null;
