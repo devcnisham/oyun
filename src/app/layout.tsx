@@ -47,6 +47,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
   formatDetection: { telephone: false },
+  // AdSense site ownership. The ID is public; no ad script loads until the site is approved. See public/ads.txt.
+  other: { "google-adsense-account": "ca-pub-7098118424306918" },
   ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
