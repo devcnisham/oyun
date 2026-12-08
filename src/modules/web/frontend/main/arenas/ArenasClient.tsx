@@ -9,7 +9,7 @@ import type { TurfSummary } from '@/modules/shared/database/types';
 import styles from '@/app/(main)/arenas/page.module.css';
 import { VENUE_SORT_OPTIONS as sortOptions } from '@/modules/web/lib/venue-search-options';
 import { SPORTS, sportInfo } from '@/modules/web/lib/sports';
-import { filtersToParams, matchesExtras, matchesQuery, parseMaxPrice } from '@/modules/web/backend/search';
+import { filtersToParams, matchesExtras, matchesQuery, venueText, venueCount, parseMaxPrice } from '@/modules/web/backend/search';
 import { getOpenHours } from '@/modules/web/backend/availability-actions';
 import { hasOpenSlot, isTimeWindow, type TimeWindow } from '@/modules/web/lib/availability';
 import { istNow } from '@/modules/shared/lib/time';
@@ -123,7 +123,7 @@ function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: str
 
     // Filter by search
     if (searchQuery.trim()) {
-      result = result.filter((t) => matchesQuery(`${t.name} ${t.location} ${t.area} ${t.sports.join(' ')}`, searchQuery));
+      result = result.filter((t) => matchesQuery(venueText(t), searchQuery));
     }
 
     // Sort
@@ -239,7 +239,7 @@ function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: str
 
       {viewMode === 'grid' && <div className={`container ${styles.mobileFilters}`}>
         <div className={styles.sportRail} role="group" aria-label="Filter venues by sport">{['All Sports', ...SPORTS.map(s => s.value)].map(s => <button type="button" key={s} aria-pressed={selectedSport === s} onClick={() => setSelectedSport(s)}>{s === 'All Sports' ? 'All' : s}</button>)}</div>
-        <div className={styles.mobileSort}><strong>{filtered.length} venues</strong><div>
+        <div className={styles.mobileSort}><strong>{venueCount(filtered.length)}</strong><div>
           <button type="button" aria-pressed={sortBy === 'nearest'} onClick={() => { if (!navigator.geolocation) { setLocationError('Location is unavailable in this browser.'); return; } navigator.geolocation.getCurrentPosition(p => { if (!turfs.some(t => typeof t.lat === 'number' && typeof t.lng === 'number')) { setLocationError('Venue coordinates are not available yet.'); return; } setPosition({lat:p.coords.latitude,lng:p.coords.longitude}); setSortBy('nearest'); setLocationError(''); }, () => setLocationError('Allow location access to sort nearby venues.'), { timeout: 10000 }); }}>Nearest</button>
           <button type="button" aria-pressed={sortBy === 'rating'} onClick={() => setSortBy('rating')}>Top rated</button>
           <button type="button" aria-pressed={sortBy === 'price-low'} onClick={() => setSortBy('price-low')}>Price</button>
@@ -264,7 +264,7 @@ function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: str
             </div>
           ) : (
             <>
-            <h2 className="sr-only">{filtered.length} venues found</h2>
+            <h2 className="sr-only">{venueCount(filtered.length)} found</h2>
             <div className={styles.grid}>
               {filtered.map((turf, i) => (
                 // Above-the-fold cards paint at once: a fade-in starts at opacity 0 and would hold back the LCP image
