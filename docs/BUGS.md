@@ -2,6 +2,10 @@
 
 Every defect found while building goes here, including ones introduced and fixed in the same session. Newest first. Format: what happened, how it was found, the fix, what now prevents it.
 
+## 2026-12-08
+
+- **Two old addresses returned 404 and sport FAQs showed the old name.** Search Console reported `/turfs/mangalore` and `/curated` as not found, and sport page FAQs still said "Slot Arena" and listed Kadri, which has no public venue. Fixed: both addresses redirect to `/arenas`, FAQs say OYUN and drop Kadri. Prevention: `src/test/cross-cutting/search-redirects.test.ts`.
+
 ## 2026-10-22
 
 - **Service worker served the home page for any failed request.** The offline fallback returned the cached `/` HTML for every failed GET, so an offline `/api/*` call got HTML instead of an error, and cross-origin requests (Clerk, analytics) were intercepted too. Found in a mobile-web audit reading `public/sw.js`. Fixed: only same-origin requests are handled and only page navigations fall back to `/`; other failures return a network error. Prevention: `src/test/cross-cutting/service-worker.test.ts` runs the worker in a stubbed context.
