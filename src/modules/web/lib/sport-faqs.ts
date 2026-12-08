@@ -11,7 +11,7 @@ export const SPORT_FAQS: Record<string, SportFaq[]> = {
     },
     {
       q: 'Which football turfs in Mangalore are open for late-night matches?',
-      a: 'Venues in Bejai, Kadri, Pandeshwar, and Neermarga feature high-intensity LED floodlights with night slots running past midnight. You can check live availability and book night slots directly on Slot Arena.',
+      a: 'Venues in Bejai, Pandeshwar, and Neermarga feature high-intensity LED floodlights with night slots running past midnight. You can check live availability and book night slots directly on OYUN.',
     },
     {
       q: 'Do football turfs in Mangalore provide balls and bibs?',
@@ -33,7 +33,7 @@ export const SPORT_FAQS: Record<string, SportFaq[]> = {
     },
     {
       q: 'Can we host corporate tournaments or league matches on Mangalore turfs?',
-      a: 'Yes. Venues with spectator seating, dugouts, and dedicated parking can be booked for multi-hour blocks or weekend tournament packages through Slot Arena.',
+      a: 'Yes. Venues with spectator seating, dugouts, and dedicated parking can be booked for multi-hour blocks or weekend tournament packages through OYUN.',
     },
     {
       q: 'What are the standard rules for box cricket on turf?',
@@ -51,7 +51,7 @@ export const SPORT_FAQS: Record<string, SportFaq[]> = {
     },
     {
       q: 'Can I book single hourly slots without a monthly membership?',
-      a: 'Yes! On Slot Arena you can book flexible single hourly slots whenever you want without lock-in subscriptions. Early morning (6 AM – 9 AM) and evening slots can be reserved online.',
+      a: 'Yes! On OYUN you can book flexible single hourly slots whenever you want without lock-in subscriptions. Early morning (6 AM – 9 AM) and evening slots can be reserved online.',
     },
     {
       q: 'Are there badminton coaching classes available in Mangalore?',
@@ -79,7 +79,7 @@ export const SPORT_FAQS: Record<string, SportFaq[]> = {
   padel: [
     {
       q: 'Is there a padel tennis court currently open in Mangalore?',
-      a: 'Mangalore’s first dedicated padel courts with glass enclosures are currently under development. Slot Arena partners with venue developers across coastal Karnataka to bring you real-time bookings as soon as courts launch.',
+      a: 'Mangalore’s first dedicated padel courts with glass enclosures are currently under development. OYUN partners with venue developers across coastal Karnataka to bring you real-time bookings as soon as courts launch.',
     },
     {
       q: 'How is padel different from pickleball and tennis?',
@@ -91,7 +91,7 @@ export const SPORT_FAQS: Record<string, SportFaq[]> = {
     },
     {
       q: 'How can I get notified when padel courts launch in Mangalore?',
-      a: 'Check this page on Slot Arena regularly or sign up for launch alerts to receive early-bird slot access, tournament invitations, and discounted opening rates.',
+      a: 'Check this page on OYUN regularly or sign up for launch alerts to receive early-bird slot access, tournament invitations, and discounted opening rates.',
     },
   ],
 };
@@ -99,7 +99,7 @@ export const SPORT_FAQS: Record<string, SportFaq[]> = {
 export function getSportFaqs(sportSlug: string): SportFaq[] {
   return SPORT_FAQS[sportSlug] ?? [
     {
-      q: `How do I book a court on Slot Arena in Mangalore?`,
+      q: `How do I book a court on OYUN in Mangalore?`,
       a: `Select your preferred venue, pick an open date and time slot, and confirm your booking instantly online. You will receive an immediate confirmation code.`,
     },
     {

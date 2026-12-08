@@ -37,6 +37,9 @@ const nextConfig: NextConfig = {
       { source: "/turfs", destination: "/arenas?type=turf", permanent: false },
       { source: "/courts", destination: "/arenas?type=court", permanent: false },
       { source: "/venues", destination: "/arenas", permanent: false },
+      // Old addresses Search Console reports as 404
+      { source: "/turfs/mangalore", destination: "/arenas", permanent: false },
+      { source: "/curated", destination: "/arenas", permanent: false },
     ];
   },
   async headers() {
