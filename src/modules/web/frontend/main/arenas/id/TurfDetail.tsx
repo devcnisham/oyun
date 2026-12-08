@@ -85,7 +85,7 @@ export default function TurfDetail({ turf, dates, initialDate, initialSlots, boo
           </div>
         </div>
 
-        <div className={styles.locationHours}><p className={styles.addressBlock}>Mangalore</p><p className={styles.hoursText}>{formatTime(...turf.openTime.split(':').map(Number) as [number, number])} – {formatTime(...turf.closeTime.split(':').map(Number) as [number, number])}</p></div>
+        <div className={styles.locationHours}><p className={styles.addressBlock}>{turf.area}, {turf.city}</p><p className={styles.hoursText}>{formatTime(...turf.openTime.split(':').map(Number) as [number, number])} – {formatTime(...turf.closeTime.split(':').map(Number) as [number, number])}</p></div>
 
         {(turf.isVerified || turf.reviewCount > 0) && (
           <ul className={styles.facts}>

@@ -126,10 +126,11 @@ export default function CheckoutSheet({ turf, size, bookableName, dateLabel, sel
 
           <section className={styles.venueNote}>
             <h3>Payment</h3>
+            <p className={styles.muted}>Nothing is charged online. Pay at the venue by cash or UPI.</p>
             <fieldset className={styles.paymentOptions} disabled={paying}>
               <legend className="sr-only">Choose payment option</legend>
               <label><input type="radio" name="paymentOption" value="advance" checked={form.paymentOption === 'advance'} onChange={() => form.setPaymentOption('advance')} /><span><b>30% advance</b></span></label>
-              <label><input type="radio" name="paymentOption" value="full" checked={form.paymentOption === 'full'} onChange={() => form.setPaymentOption('full')} /><span><b>Full payment</b></span></label>
+              <label><input type="radio" name="paymentOption" value="full" checked={form.paymentOption === 'full'} onChange={() => form.setPaymentOption('full')} /><span><b>Full amount</b></span></label>
             </fieldset>
           </section>
 
@@ -138,7 +139,7 @@ export default function CheckoutSheet({ turf, size, bookableName, dateLabel, sel
           <div className={`${styles.ticket} ${checkout.ticket}`}><p className={checkout.ticketLabel}>Your session</p>
             <div>
               <b>{turf.name}</b>
-              <span className={styles.muted}>Mangalore · {bookableName ?? (size === 'half' ? 'Half pitch' : turf.size)}</span>
+              <span className={styles.muted}>{turf.area}, {turf.city} · {bookableName ?? (size === 'half' ? 'Half pitch' : turf.size)}</span>
             </div>
             <div className={styles.ticketRow}>
               <span>{dateLabel}</span>
@@ -167,7 +168,7 @@ export default function CheckoutSheet({ turf, size, bookableName, dateLabel, sel
               {quote.walletDeduction > 0 && <div className={styles.discount}><span>Wallet</span><span>−{rupees(quote.walletDeduction)}</span></div>}
               <div><span>Total (incl. GST)</span><span>{rupees(quote.total)}</span></div>
               <div className={styles.billTotal}>
-                <span>{form.paymentOption === 'full' ? 'Full payment at the venue' : '30% advance at the venue'}</span>
+                <span>{form.paymentOption === 'full' ? 'Full amount on arrival' : '30% advance on arrival'}</span>
                 <span>{rupees(quote.payNow)}</span>
               </div>
               <div className={styles.billBalance}><span>Balance after you play</span><span>{rupees(quote.payAtVenue)}</span></div>
@@ -179,7 +180,7 @@ export default function CheckoutSheet({ turf, size, bookableName, dateLabel, sel
             <div className={`${styles.sheetFoot} ${styles.footDesktop} ${checkout.foot}`}>
 <div className={styles.barInfo}>
                 <b>{quote ? rupees(quote.payNow) : '…'}</b>
-                <span>{form.paymentOption === 'full' ? 'Full amount due at the venue' : '30% advance due at the venue'}</span>
+                <span>{form.paymentOption === 'full' ? 'Pay at the venue on arrival' : '30% on arrival at the venue'}</span>
               </div>
               <button className={styles.primary} onClick={onPay} disabled={!quote || paying}>
                 {paying ? <OyunLoader compact label="Confirming booking…" /> : signedIn ? 'Confirm booking' : 'Sign in to confirm'}
@@ -191,7 +192,7 @@ export default function CheckoutSheet({ turf, size, bookableName, dateLabel, sel
         <div className={`${styles.sheetFoot} ${styles.footMobile} ${checkout.foot}`}>
           <div className={styles.barInfo}>
             <b>{quote ? rupees(quote.payNow) : '…'}</b>
-            <span>{form.paymentOption === 'full' ? 'Full amount due at the venue' : '30% advance due at the venue'}</span>
+            <span>{form.paymentOption === 'full' ? 'Pay at the venue on arrival' : '30% on arrival at the venue'}</span>
           </div>
           <button className={styles.primary} onClick={onPay} disabled={!quote || paying}>
             {paying ? <OyunLoader compact label="Confirming booking…" /> : signedIn ? 'Confirm booking' : 'Sign in to confirm'}
