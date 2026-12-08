@@ -1,0 +1,20 @@
+.dialog { width: min(560px, calc(100% - 24px)); margin: 80px auto auto; padding: 0; border: 0; border-radius: 24px; overflow: visible; background: #fff; color: #210000; box-shadow: 0 30px 80px #21000040; }
+.dialog::backdrop { background: #21000080; backdrop-filter: blur(4px); }
+.panel { padding: 20px; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.title { margin: 0; font-size: 20px; font-weight: 800; }
+.close { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: #f5f2f1; color: inherit; cursor: pointer; }
+.field { display: flex; align-items: center; gap: 10px; padding: 5px 5px 5px 14px; border: 2px solid #eae4e2; border-radius: 16px; }
+.field:focus-within { border-color: #9e0a0a; }
+.icon { width: 20px; height: 20px; flex: none; color: #7a6c69; }
+.submit { min-height: 44px; flex: none; padding-inline: 20px; border: 0; border-radius: 12px; background: #4a0000; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.submit:hover { background: #210000; }
+.label { margin: 20px 0 10px; font-size: 13px; font-weight: 700; color: #7a6c69; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 16px; border: 1px solid #eae4e2; border-radius: 999px; color: inherit; font-size: 14px; font-weight: 600; text-decoration: none; }
+.chips a:hover { border-color: #4a0000; background: #fbf7f6; }
+.all { display: block; margin-top: 18px; padding-block: 12px; border-top: 1px solid #eae4e2; color: #9e0a0a; font-size: 14px; font-weight: 700; text-decoration: none; }
+@media (max-width: 600px) { .dialog { margin-top: 12px; } .panel { padding: 16px; } }
+.field input { border: 0 !important; box-shadow: none !important; background-image: none !important; border-radius: 0; outline: none; }
+/* Stretch the suggestions across the whole field, not only the input. */
+.field [id] { top: calc(100% + 10px); left: -46px; right: -94px; }

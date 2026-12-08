@@ -1,15 +1,4 @@
 .discovery { padding-top: 28px; }
-.searchDialog { width: min(640px, calc(100% - 24px)); margin: 84px auto auto; padding: 12px; border: 1px solid #dedee2; border-radius: 20px; overflow: visible; background: #fff; color: #301714; }
-.searchDialog::backdrop { background: #21000066; }
-.searchClose { display: block; min-height: 44px; margin: 4px 8px 0 auto; padding-inline: 8px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.search { display: flex; align-items: center; gap: 12px; padding: 7px; background: #fff; border: 1px solid #dedee2; border-radius: 999px; }
-.search:focus-within { border-color: #9c9ca2; }
-.searchField { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding-inline: 12px; cursor: text; }
-.searchIcon { width: 21px; height: 21px; flex: none; color: #737379; }
-.searchField input { width: 100%; min-width: 0; min-height: 44px; border: 0; background: transparent; color: #1d1d1f; font: inherit; font-size: 16px; box-shadow: none; }
-.searchField input::placeholder { color: #6e6e73; }
-.searchButton { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 24px; border: 0; border-radius: 999px; background: #210000; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; flex: none; }
-.searchButton:hover { background: #4a0000; }
 .discovery :is(a, button):focus-visible { outline: 3px solid #6e6e73; outline-offset: 4px; }
 .categories { display: grid; grid-template-columns: repeat(4, minmax(0, 160px)); justify-content: center; gap: 20px; padding-top: 24px; }
 .category { display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 0; border: 0; background: none; color: #1d1d1f; font: inherit; text-align: center; cursor: pointer; }
@@ -23,9 +12,6 @@
 .upcoming small { color: #dfc9c5; font-size: 13px; }
 @media (max-width: 760px) {
  .discovery { padding-top: 18px; }
- .search { border: 0; gap: 6px; padding: 6px; box-shadow: 0 8px 30px #21000008; }
- .searchField { padding-inline: 10px; gap: 8px; }
- .searchButton { padding-inline: 16px; font-size: 13px; }
  .categories { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; padding-top: 22px; }
  .photo { aspect-ratio: 1.15; border-radius: 11px; }
  .name { font-size: 11px; }
@@ -49,8 +35,6 @@
  .category { transition: transform .2s; }
  .category:active { transform: scale(.96); }
  .category[aria-pressed="true"] .photo { box-shadow: 0 0 0 2px #9e0a0a; }
- .searchButton { transition: background .2s, transform .2s; }
- .searchButton:active { transform: scale(.97); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
  .category:hover .photo img { transform: scale(1.06); }
