@@ -24,6 +24,7 @@ Market: Mangalore only (launch 31 Oct 2026). Canonical host: `https://www.oyun.c
 ## Desktop and phone (25 Oct 2026)
 - `/` opens the same venue browsing and booking feed on desktop and phone. The `/m` rewrite remains a compatible home route with canonical `/`.
 - Booking and account pages are accessible on every screen size; there is no desktop QR gate or bypass cookie.
+- `HOME_PAUSED=1` (Vercel env, read at build) sends `/` to `/arenas` with a temporary redirect and drops `/` from the sitemap. Unset it and redeploy to bring the homepage back.
 - The desktop marketing landing page and phone demo have been removed. Public routes, sitemap membership and robots rules are unchanged.
 
 ## KPIs (review weekly in Search Console and GA4)
