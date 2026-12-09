@@ -4,7 +4,7 @@ import nextConfig from '../../../next.config';
 import { SPORT_FAQS } from '../../modules/web/lib/sport-faqs';
 
 describe('addresses Google has indexed', () => {
-  it.each(['/turfs/mangalore', '/curated'])('%s redirects to the venue list', async (source) => {
+  it.each(['/turfs/mangalore', '/turfs/kadri', '/curated'])('%s redirects to the venue list', async (source) => {
     const redirects = await nextConfig.redirects!();
     expect(redirects).toContainEqual({ source, destination: '/arenas', permanent: false });
   });
