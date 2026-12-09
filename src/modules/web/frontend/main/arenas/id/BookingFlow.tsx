@@ -6,7 +6,7 @@ import PaymentPreview from './PaymentPreview';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { startCashfreeSandbox, createBookings, getSlotsForDate, holdSlots, releaseHolds } from '@/modules/web/backend/booking-actions';
+import { startCashfreeSandbox, startRazorpaySandbox, verifyRazorpaySandbox, createBookings, getSlotsForDate, holdSlots, releaseHolds } from '@/modules/web/backend/booking-actions';
 import { clearDraft, loadDraft, saveDraft } from '@/modules/web/frontend/hooks/booking-draft';
 import { addMyBookingIds, getProfile, saveProfile } from '@/modules/web/frontend/hooks/device';
 import { useAccount, useOpenClerkSignIn } from '@/modules/web/frontend/hooks/use-account';
@@ -39,11 +39,12 @@ export interface BookingFlowProps {
   initialReferral: string;
   addOns?: AddOn[];
   cashfreeSandbox?: boolean;
+  razorpaySandbox?: boolean;
   // The venue is not officially listed yet: Book and Checkout show a "not yet listed" popup instead of holding slots
   comingSoon?: boolean;
 }
 
-export default function BookingFlow({ turf, dates, initialDate, initialSlots, rewards, initialReferral, addOns, cashfreeSandbox, comingSoon }: BookingFlowProps) {
+export default function BookingFlow({ turf, dates, initialDate, initialSlots, rewards, initialReferral, addOns, cashfreeSandbox, razorpaySandbox, comingSoon }: BookingFlowProps) {
   const router = useRouter();
   const [showComingSoon, setShowComingSoon] = useState(false);
   const { bookables } = mapTurfToResourcesAndBookables(turf);
@@ -513,6 +514,9 @@ export default function BookingFlow({ turf, dates, initialDate, initialSlots, re
 
       {inCheckout && showPayment && form.quote && <PaymentPreview amount={form.quote.payNow} total={form.quote.total} venue={turf.name} full={form.paymentOption === 'full'} pending={paying} error={form.error} onBack={() => setShowPayment(false)} onReserve={() => reserve(form.name, form.phoneDigits)} sandbox={cashfreeSandbox ? {
         create: () => startCashfreeSandbox({ ...form.base, promoCode: form.promo, phone: form.phoneDigits }),
+      } : undefined} razorpay={razorpaySandbox ? {
+        create: () => startRazorpaySandbox({ ...form.base, promoCode: form.promo, phone: form.phoneDigits }),
+        verify: verifyRazorpaySandbox,
       } : undefined} />}
 
       {showGate &&

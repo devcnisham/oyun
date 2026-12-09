@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { buildCsp } from '@/modules/shared/backend/csp';
 
 describe('Content Security Policy (CSP)', () => {
@@ -29,5 +29,18 @@ describe('Content Security Policy (CSP)', () => {
   test('allows Google Maps frames without opening arbitrary frame origins', () => {
     const frameSrc = buildCsp('abc', false).split(';').find((d) => d.trim().startsWith('frame-src')) ?? '';
     expect(frameSrc.trim()).toBe("frame-src https://www.google.com https://maps.google.com");
+  });
+});
+
+describe('Razorpay test checkout', () => {
+  test('opens the Razorpay hosts only in development with the sandbox switch on', () => {
+    vi.stubEnv('RAZORPAY_SANDBOX_ENABLED', 'true');
+    const dev = buildCsp('n', true);
+    expect(dev).toContain('https://checkout.razorpay.com');
+    expect(dev).toContain('https://api.razorpay.com');
+    expect(buildCsp('n', false)).not.toContain('razorpay');
+    vi.stubEnv('RAZORPAY_SANDBOX_ENABLED', 'false');
+    expect(buildCsp('n', true)).not.toContain('razorpay');
+    vi.unstubAllEnvs();
   });
 });
