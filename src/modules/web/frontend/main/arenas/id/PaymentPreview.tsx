@@ -131,7 +131,15 @@ export default function PaymentPreview({ amount, total, venue, full, pending, er
         return;
       }
       const { orderId, paise, proof, sessionId } = result.order;
-      const outcome = await cashfree.checkout({ paymentSessionId: sessionId, redirectTarget: '_modal' }) as { error?: { message?: string } } | undefined;
+      // This sheet is a modal <dialog> in the top layer, so Cashfree's window (added to the page body) would sit behind it
+      // and could not be clicked. Close the sheet while the test window is open and bring it back afterwards.
+      ref.current?.close();
+      let outcome: { error?: { message?: string } } | undefined;
+      try {
+        outcome = await cashfree.checkout({ paymentSessionId: sessionId, redirectTarget: '_modal' }) as typeof outcome;
+      } finally {
+        if (ref.current && !ref.current.open) ref.current.showModal();
+      }
       // The test window reports a closed or failed payment as a result, not as an exception
       if (outcome?.error) {
         setSandboxError(`Cashfree: ${outcome.error.message || 'the payment was not completed'}. Try again.`);
