@@ -37,4 +37,13 @@ describe('redesigned landing page', async () => {
     expect(html).not.toContain('From browsing to playing');
     expect(html).not.toContain('Get ready to play');
   });
+
+  it('preloads the hero image for phones and for wider screens so it starts downloading early', () => {
+    const links = html.match(/<link[^>]*rel="preload"[^>]*>/g) ?? [];
+    const hero = links.filter(link => link.includes('as="image"') && link.includes('night-football'));
+    expect(hero).toHaveLength(2);
+    expect(hero.some(link => link.includes('night-football-mobile-480.avif') && link.includes('max-width: 480px'))).toBe(true);
+    expect(hero.some(link => link.includes('night-football-640.avif') && link.includes('min-width: 481px'))).toBe(true);
+    expect(hero.every(link => /fetchPriority="high"|fetchpriority="high"/i.test(link))).toBe(true);
+  });
 });
