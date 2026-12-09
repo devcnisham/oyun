@@ -20,12 +20,9 @@ try {
     assert.equal(heroes.length, 1);
     assert.match(heroes[0], /\.(avif|webp)$/);
     assert.ok(await page.locator('picture img').evaluate(img => img.complete && img.naturalWidth > 0));
-    await page.getByRole('link', { name: 'Book venue', exact: true }).first().click();
-    const dialog = page.getByRole('dialog', { name: 'Welcome to OYUN' });
-    await dialog.waitFor();
-    await dialog.getByRole('link', { name: 'Skip for now' }).click();
-    await page.waitForURL('**/booking');
-    console.log(`${name}: no eager route prefetch, one responsive hero, booking works`);
+    await page.getByRole('link', { name: 'Browse venues', exact: true }).first().click();
+    await page.waitForURL('**/arenas');
+    console.log(`${name}: no eager route prefetch, one responsive hero, venue list opens`);
     await context.close();
   }
 } finally { await browser.close(); }
