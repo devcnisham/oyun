@@ -26,6 +26,7 @@ Never point local or preview at the production database with the secret key unle
 | `GOOGLE_SITE_VERIFICATION`, `NEXT_PUBLIC_GA_ID` | Search Console tag; GA4 id (loads only after cookie consent) | public |
 | `ERROR_WEBHOOK_URL` | Slack or Discord error alerts (optional) | **secret** |
 | `DATA_DIR`, `ALLOW_HTTP` | Local overrides | internal |
+| `DEMO_MODE` | `true` only on the demo deployment (`docs/DEMO-SITE.md`): test-mode banner, noindex, Cashfree test payments that create staging bookings. The real hosts refuse it. | internal |
 | `ALLOW_EPHEMERAL_BOOKINGS` | Set to `true` only on a demo deployment with no database: it keeps booking open although bookings can vanish (see below) | internal |
 
 Rules: a secret never gets a `NEXT_PUBLIC_` prefix; `.env*` is git-ignored except `.env.example`, which lists names with no values. Add a new variable to `.env.example`, `src/modules/shared/backend/env.ts`, this file and `docs/GO-LIVE.md`.

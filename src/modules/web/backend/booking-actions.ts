@@ -23,6 +23,7 @@ import { findByReferralCode, refundDue, walletTxn } from '@/modules/shared/lib/w
 import { notifyWaitlistWhenSlotFreed } from '@/modules/web/backend/waitlist';
 import { sendBookingConfirmation, sendOwnerAlert } from '@/modules/web/backend/notifications';
 import { openSandboxOrder, sandboxEnabled, verifySandboxOrder } from './cashfree-sandbox';
+import { demoHostAllowed, demoPaymentsEnabled } from '@/modules/shared/backend/demo';
 import { openRazorpayOrder, razorpaySandboxEnabled, verifyRazorpayPayment } from './razorpay-sandbox';
 import { readPreviewTickets, savePreviewTicket, sealPreviewTicket } from './preview-ticket';
 import { clientIpFrom } from '@/modules/shared/backend/client-ip';
@@ -246,6 +247,46 @@ export async function verifyRazorpaySandbox(orderId: string, paymentId: string, 
     return { paid: await verifyRazorpayPayment(orderId, paymentId, signature, paise, proof, holder) };
   } catch {
     return { paid: false };
+  }
+}
+
+// Demo site only (investors, venue owners): a Cashfree test payment that turns into a real booking in the staging database.
+async function requestHost() {
+  const h = await headers();
+  return h.get('x-forwarded-host') ?? h.get('host') ?? '';
+}
+
+export async function startDemoPayment(req: SelectionRequest) {
+  if (!demoPaymentsEnabled()) return { error: 'Test payments are not available.' };
+  try {
+    const host = await requestHost();
+    if (!demoHostAllowed(host)) return { error: 'Test payments are not available.' };
+    const holder = await deviceHolder(false);
+    if (!holder) return { error: 'Select and hold your slots first.' };
+    await throttle('demo-payment', 30, holder, 10);
+    const quote = await quoteSelection(req);
+    if ('error' in quote) return { error: quote.error };
+    if (quote.slotError || quote.promoError) return { error: quote.slotError || quote.promoError || '' };
+    return { order: await openSandboxOrder(quote.payNow, holder, host, String(req.turfId)) };
+  } catch {
+    return { error: 'Could not open the test payment. Please try again.' };
+  }
+}
+
+export async function confirmDemoPayment(req: BookingRequest, orderId: string, paise: number, proof: string): Promise<{ ids?: string[]; error?: string }> {
+  if (!demoPaymentsEnabled()) return { error: 'Test payments are not available.' };
+  try {
+    if (!demoHostAllowed(await requestHost())) return { error: 'Test payments are not available.' };
+    const holder = await deviceHolder(false);
+    if (!holder) return { error: 'Select and hold your slots first.' };
+    await throttle('demo-payment-confirm', 60, holder, 20);
+    const quote = await quoteSelection(req);
+    if ('error' in quote) return { error: quote.error };
+    if (Math.round(quote.payNow * 100) !== paise) return { error: 'The price changed. Please start the payment again.' };
+    if (!(await verifySandboxOrder(orderId, paise, proof, holder))) return { error: 'Cashfree has not confirmed this test payment.' };
+    return await createBookings(req);
+  } catch {
+    return { error: 'Could not confirm the test payment. Please try again.' };
   }
 }
 

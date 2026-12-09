@@ -49,3 +49,27 @@ test('blocks the sandbox API in production even with credentials configured', as
   await expect(openSandboxOrder(150, 'first-device', 'localhost:3290', 'fixture')).rejects.toThrow('disabled');
   expect(fetchMock).not.toHaveBeenCalled();
 });
+
+test('a demo deployment (not development) opens test orders on its own https address, never on the real hosts', async () => {
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('DEMO_MODE', 'true');
+  vi.stubEnv('CASHFREE_SANDBOX_ENABLED', '');
+  const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+    const body = JSON.parse(init.body as string);
+    expect(body.order_meta.return_url).toBe('https://demo.oyun.co.in/arenas/fixture?cashfree_order={order_id}');
+    return Response.json({ order_id: body.order_id, payment_session_id: 'session_fixture' });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  await expect(openSandboxOrder(150, 'first-device', 'demo.oyun.co.in', 'fixture')).resolves.toMatchObject({ paise: 15000 });
+  await expect(openSandboxOrder(150, 'first-device', 'www.oyun.co.in', 'fixture')).rejects.toThrow();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test('the sandbox stays off in production without demo mode', async () => {
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('CASHFREE_SANDBOX_ENABLED', 'true');
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  await expect(openSandboxOrder(150, 'first-device', 'demo.oyun.co.in', 'fixture')).rejects.toThrow('disabled');
+  expect(fetchMock).not.toHaveBeenCalled();
+});

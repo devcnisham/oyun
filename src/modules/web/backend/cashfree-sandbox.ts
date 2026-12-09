@@ -1,8 +1,11 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { demoHostAllowed, demoPaymentsEnabled } from '@/modules/shared/backend/demo';
 
 const api = 'https://sandbox.cashfree.com/pg';
 
+// Test payments run on a developer's machine, or on a demo deployment (DEMO_MODE=true). Never on the real site.
 export function sandboxEnabled() {
+  if (demoPaymentsEnabled()) return true;
   return process.env.NODE_ENV === 'development' &&
     process.env.CASHFREE_SANDBOX_ENABLED === 'true' &&
     Boolean(process.env.CASHFREE_SANDBOX_APP_ID && process.env.CASHFREE_SANDBOX_SECRET);
@@ -34,10 +37,12 @@ async function request(path: string, body?: object) {
 export async function openSandboxOrder(amount: number, holder: string, host: string, turfId: string) {
   const paise = Math.round(amount * 100);
   if (!Number.isSafeInteger(paise) || paise < 100) throw new Error('Invalid sandbox amount');
-  if (!/^(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?$/.test(host)) {
-    throw new Error('Cashfree sandbox checkout requires a local address');
+  if (!sandboxEnabled()) throw new Error('Cashfree sandbox is disabled');
+  const local = /^(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?$/.test(host);
+  if (!local && !(demoPaymentsEnabled() && demoHostAllowed(host))) {
+    throw new Error('Cashfree sandbox checkout requires a local or demo address');
   }
-  const returnUrl = new URL(`/arenas/${encodeURIComponent(turfId)}`, `http://${host}`);
+  const returnUrl = new URL(`/arenas/${encodeURIComponent(turfId)}`, `${local ? 'http' : 'https'}://${host}`);
   returnUrl.search = '?cashfree_order={order_id}';
   const orderId = `oyun_test_${randomUUID()}`;
   const order = await request('/orders', {

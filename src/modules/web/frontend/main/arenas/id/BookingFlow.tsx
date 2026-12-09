@@ -6,7 +6,7 @@ import PaymentPreview from './PaymentPreview';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { startCashfreeSandbox, startRazorpaySandbox, verifyRazorpaySandbox, createBookings, getSlotsForDate, holdSlots, releaseHolds } from '@/modules/web/backend/booking-actions';
+import { startCashfreeSandbox, startRazorpaySandbox, verifyRazorpaySandbox, startDemoPayment, confirmDemoPayment, createBookings, getSlotsForDate, holdSlots, releaseHolds } from '@/modules/web/backend/booking-actions';
 import { clearDraft, loadDraft, saveDraft } from '@/modules/web/frontend/hooks/booking-draft';
 import { addMyBookingIds, getProfile, saveProfile } from '@/modules/web/frontend/hooks/device';
 import { useAccount, useOpenClerkSignIn } from '@/modules/web/frontend/hooks/use-account';
@@ -40,11 +40,12 @@ export interface BookingFlowProps {
   addOns?: AddOn[];
   cashfreeSandbox?: boolean;
   razorpaySandbox?: boolean;
+  demoPayments?: boolean;
   // The venue is not officially listed yet: Book and Checkout show a "not yet listed" popup instead of holding slots
   comingSoon?: boolean;
 }
 
-export default function BookingFlow({ turf, dates, initialDate, initialSlots, rewards, initialReferral, addOns, cashfreeSandbox, razorpaySandbox, comingSoon }: BookingFlowProps) {
+export default function BookingFlow({ turf, dates, initialDate, initialSlots, rewards, initialReferral, addOns, cashfreeSandbox, razorpaySandbox, demoPayments, comingSoon }: BookingFlowProps) {
   const router = useRouter();
   const [showComingSoon, setShowComingSoon] = useState(false);
   const { bookables } = mapTurfToResourcesAndBookables(turf);
@@ -364,11 +365,15 @@ export default function BookingFlow({ turf, dates, initialDate, initialSlots, re
         form.setError(result.error ?? 'Could not complete the booking');
         return;
       }
-      saveProfile({ name: playerName.trim(), phone: playerPhone });
-      addMyBookingIds(result.ids);
-      clearDraft(turf.id);
-      router.push(result.ids.length === 1 ? `/bookings/${result.ids[0]}` : `/bookings?new=${result.ids.join(',')}`);
+      finishBooking(result.ids, playerName, playerPhone);
     });
+  };
+
+  const finishBooking = (ids: string[], playerName: string, playerPhone: string) => {
+    saveProfile({ name: playerName.trim(), phone: playerPhone });
+    addMyBookingIds(ids);
+    clearDraft(turf.id);
+    router.push(ids.length === 1 ? `/bookings/${ids[0]}` : `/bookings?new=${ids.join(',')}`);
   };
 
   const cashback =
@@ -514,6 +519,20 @@ export default function BookingFlow({ turf, dates, initialDate, initialSlots, re
 
       {inCheckout && showPayment && form.quote && <PaymentPreview amount={form.quote.payNow} total={form.quote.total} venue={turf.name} full={form.paymentOption === 'full'} pending={paying} error={form.error} onBack={() => setShowPayment(false)} onReserve={() => reserve(form.name, form.phoneDigits)} sandbox={cashfreeSandbox ? {
         create: () => startCashfreeSandbox({ ...form.base, promoCode: form.promo, phone: form.phoneDigits }),
+      } : undefined} demo={demoPayments ? {
+        create: () => startDemoPayment({ ...form.base, promoCode: form.promo, phone: form.phoneDigits }),
+        confirm: async (orderId, paise, proof) => {
+          const result = await confirmDemoPayment({
+            ...form.base,
+            promoCode: form.promo,
+            phone: form.phoneDigits,
+            name: form.name,
+            referralCode: rewards.referralEnabled && form.referral?.status === 'valid' ? form.code : null,
+          }, orderId, paise, proof);
+          if (!result.ids) return { error: result.error ?? 'Could not complete the booking' };
+          finishBooking(result.ids, form.name, form.phoneDigits);
+          return {};
+        },
       } : undefined} razorpay={razorpaySandbox ? {
         create: () => startRazorpaySandbox({ ...form.base, promoCode: form.promo, phone: form.phoneDigits }),
         verify: verifyRazorpaySandbox,
