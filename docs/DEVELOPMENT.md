@@ -26,6 +26,7 @@ That's all: with no `.env.local` the app stores data in `.data/db.json` (startin
 - **Use Supabase locally:** copy `.env.example` to `.env.local`, fill in `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` for a development project (never production), and run the files in `supabase/migrations/` in filename order in the Supabase SQL editor. If the tables are missing, dev falls back to the local file and prints how to fix it.
 - **Sign-in with Clerk (optional):** set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` together (the publishable key alone turns Clerk on, and server auth then fails without the secret). With no publishable key players use a device name-and-phone fallback.
 - **Try test checkout (optional):** set `CASHFREE_SANDBOX_ENABLED=true`, `CASHFREE_SANDBOX_APP_ID` and `CASHFREE_SANDBOX_SECRET`. Test credentials only.
+- **Try Razorpay test checkout (optional):** set `RAZORPAY_SANDBOX_ENABLED=true`, `RAZORPAY_SANDBOX_KEY_ID` (must start with `rzp_test_`) and `RAZORPAY_SANDBOX_KEY_SECRET`. Development only; it never reserves a venue.
 - **Start local data over:** stop the server and delete `.data/`.
 - **Something looks stale after pulling:** `npm install`, delete `.next/`, restart.
 

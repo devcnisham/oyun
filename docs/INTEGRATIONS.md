@@ -14,6 +14,7 @@ Every outside service OYUN uses or will need. Status is as of 2026-12-09. Secret
 | Google Workspace | admin@oyun.co.in mail, SPF/DKIM/DMARC | none | Live |
 | GoDaddy | DNS for oyun.co.in | none | Live |
 | Cashfree | Online payments | `CASHFREE_SANDBOX_*` (sandbox only) | Sandbox only. Needs KYC (business PAN and bank details, done by the owner) before live payments. |
+| Razorpay | Online payments (candidate to replace Cashfree) | `RAZORPAY_SANDBOX_*` (test keys, development only) | Test checkout only. The owner must complete Razorpay KYC and a settlement bank account before live payments. |
 | Google AdSense | Ads | `NEXT_PUBLIC_ADSENSE_ENABLED`, `NEXT_PUBLIC_ADSENSE_SLOT_BANNER`, `NEXT_PUBLIC_ADSENSE_SLOT_CARD` | Waiting for Google to approve the site. See `docs/ADSENSE.md`. |
 
 ## Code is ready, service not connected

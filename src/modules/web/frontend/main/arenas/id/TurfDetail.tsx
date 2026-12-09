@@ -23,6 +23,7 @@ interface TurfDetailProps {
   bookable: boolean;
   comingSoon?: boolean;
   cashfreeSandbox?: boolean;
+  razorpaySandbox?: boolean;
   rewards: BookingFlowProps['rewards'];
   initialReferral: string;
   reviews: PublicReview[];
@@ -30,7 +31,7 @@ interface TurfDetailProps {
 }
 
 
-export default function TurfDetail({ turf, dates, initialDate, initialSlots, bookable, comingSoon, rewards, initialReferral, reviews, addOns, cashfreeSandbox }: TurfDetailProps) {
+export default function TurfDetail({ turf, dates, initialDate, initialSlots, bookable, comingSoon, rewards, initialReferral, reviews, addOns, cashfreeSandbox, razorpaySandbox }: TurfDetailProps) {
   const [imgIdx, setImgIdx] = useState(0);
   const images = turf.images && turf.images.length > 0 ? turf.images : ['/turfs/turf_0.jpg'];
   const imageSrc = images[imgIdx] || images[0];
@@ -111,6 +112,7 @@ export default function TurfDetail({ turf, dates, initialDate, initialSlots, boo
           <BookingFlow
             comingSoon={comingSoon}
             cashfreeSandbox={cashfreeSandbox}
+            razorpaySandbox={razorpaySandbox}
             turf={turf}
             dates={dates}
             initialDate={initialDate}

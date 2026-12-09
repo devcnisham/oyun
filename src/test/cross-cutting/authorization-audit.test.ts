@@ -33,6 +33,8 @@ const PUBLIC_ACTIONS: Record<string, { why: string; needs: string[] }> = {
   quoteSelection: { why: 'rate limited, prices a throwaway copy and writes nothing', needs: ['throttle(', 'structuredClone(db)'] },
   startCashfreeSandbox: { why: 'local-only test order, rate limited and priced on the server', needs: ['sandboxEnabled()', 'storageInfo()', 'deviceHolder(false)', 'throttle(', 'quoteSelection('] },
   checkCashfreeSandbox: { why: 'local-only status check, rate limited and bound to the browser', needs: ['sandboxEnabled()', 'storageInfo()', 'deviceHolder(false)', 'throttle(', 'verifySandboxOrder('] },
+  startRazorpaySandbox: { why: 'local-only test order, rate limited and priced on the server', needs: ['razorpaySandboxEnabled()', 'storageInfo()', 'deviceHolder(false)', 'throttle(', 'quoteSelection('] },
+  verifyRazorpaySandbox: { why: 'local-only payment check, rate limited, bound to the browser and confirmed with Razorpay', needs: ['razorpaySandboxEnabled()', 'storageInfo()', 'deviceHolder(false)', 'throttle(', 'verifyRazorpayPayment('] },
   createBookings: { why: 'rate limited, signed-in only when Clerk is on, refused when bookings would not be saved', needs: ['throttle(', 'assertBookingsAreSaved()', 'clerkEnabled'] },
   cancelMyBooking: { why: 'unguessable booking id, rate limited, owner account or booking phone checked, 2 hour cutoff', needs: ['bk_[a-f0-9]{12}', 'throttle(', 'proveBookingOwner(', 'canSelfCancel('] },
   rescheduleBooking: { why: 'unguessable booking id, rate limited, owner account or booking phone checked, 2 hour cutoff', needs: ['bk_[a-f0-9]{12}', 'throttle(', 'proveBookingOwner(', 'canSelfCancel('] },

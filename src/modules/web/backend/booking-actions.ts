@@ -23,6 +23,7 @@ import { findByReferralCode, refundDue, walletTxn } from '@/modules/shared/lib/w
 import { notifyWaitlistWhenSlotFreed } from '@/modules/web/backend/waitlist';
 import { sendBookingConfirmation, sendOwnerAlert } from '@/modules/web/backend/notifications';
 import { openSandboxOrder, sandboxEnabled, verifySandboxOrder } from './cashfree-sandbox';
+import { openRazorpayOrder, razorpaySandboxEnabled, verifyRazorpayPayment } from './razorpay-sandbox';
 import { readPreviewTickets, savePreviewTicket, sealPreviewTicket } from './preview-ticket';
 import { clientIpFrom } from '@/modules/shared/backend/client-ip';
 import { COMING_SOON_MESSAGE, bookingsOpen } from '@/modules/shared/backend/listing';
@@ -216,6 +217,33 @@ export async function checkCashfreeSandbox(orderId: string, paise: number, proof
     if (!holder) return { paid: false };
     await throttle('cashfree-sandbox-status', 120, holder, 40);
     return { paid: await verifySandboxOrder(orderId, paise, proof, holder) };
+  } catch {
+    return { paid: false };
+  }
+}
+
+export async function startRazorpaySandbox(req: SelectionRequest) {
+  if (!razorpaySandboxEnabled() || storageInfo().backend !== 'local-file') return { error: 'Razorpay test checkout is disabled.' };
+  try {
+    const holder = await deviceHolder(false);
+    if (!holder) return { error: 'Select and hold your slots first.' };
+    await throttle('razorpay-sandbox', 30, holder, 10);
+    const quote = await quoteSelection(req);
+    if ('error' in quote) return { error: quote.error };
+    if (quote.slotError || quote.promoError) return { error: quote.slotError || quote.promoError || '' };
+    return { order: await openRazorpayOrder(quote.payNow, holder) };
+  } catch {
+    return { error: 'Could not open Razorpay test checkout.' };
+  }
+}
+
+export async function verifyRazorpaySandbox(orderId: string, paymentId: string, signature: string, paise: number, proof: string) {
+  if (!razorpaySandboxEnabled() || storageInfo().backend !== 'local-file') return { paid: false };
+  try {
+    const holder = await deviceHolder(false);
+    if (!holder) return { paid: false };
+    await throttle('razorpay-sandbox-status', 120, holder, 40);
+    return { paid: await verifyRazorpayPayment(orderId, paymentId, signature, paise, proof, holder) };
   } catch {
     return { paid: false };
   }

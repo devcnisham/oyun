@@ -1,4 +1,5 @@
 import { sandboxEnabled } from '@/modules/web/backend/cashfree-sandbox';
+import { razorpaySandboxEnabled } from '@/modules/web/backend/razorpay-sandbox';
 import { platformOffersFor } from '@/modules/shared/lib/platform-offers';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -79,6 +80,7 @@ export default async function TurfDetailPage({ params }: PageProps) {
     />
     <TurfDetail
       cashfreeSandbox={sandboxEnabled() && storageInfo().backend === 'local-file'}
+      razorpaySandbox={razorpaySandboxEnabled() && storageInfo().backend === 'local-file'}
       turf={turf}
       dates={dates}
       initialDate={initialDate}
