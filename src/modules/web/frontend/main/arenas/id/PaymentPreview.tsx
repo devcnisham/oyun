@@ -61,22 +61,34 @@ type CashfreeWindow = Window & {
   };
 };
 
+const CASHFREE_SDK_URL = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+const SDK_BLOCKED_MESSAGE = 'The payment window could not load. An ad blocker, privacy extension or network filter may be blocking sdk.cashfree.com. Allow it or try a private window, then try again.';
+
+class SdkLoadError extends Error {}
+
+function injectCashfreeScript(attempt: number) {
+  return new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    // A retry bypasses a cached failed response
+    script.src = attempt === 0 ? CASHFREE_SDK_URL : `${CASHFREE_SDK_URL}?retry=${attempt}`;
+    script.async = true;
+    script.onload = () => { script.remove(); resolve(); };
+    script.onerror = () => { script.remove(); reject(new SdkLoadError('Cashfree SDK failed to load')); };
+    document.head.append(script);
+  });
+}
+
 async function loadCashfree() {
   const browser = window as CashfreeWindow;
   if (!browser.Cashfree) {
-    const script = document.createElement('script');
-    script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
     try {
-      await new Promise<void>((resolve, reject) => {
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('Cashfree SDK failed to load'));
-        document.head.append(script);
-      });
-    } finally {
-      script.remove();
+      await injectCashfreeScript(0);
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await injectCashfreeScript(1);
     }
   }
-  if (!browser.Cashfree) throw new Error('Cashfree SDK is unavailable');
+  if (!browser.Cashfree) throw new SdkLoadError('Cashfree SDK is unavailable');
   return browser.Cashfree({ mode: 'sandbox' });
 }
 
@@ -112,8 +124,8 @@ export default function PaymentPreview({ amount, total, venue, full, pending, er
       sessionStorage.setItem(sandboxOrderKey(orderId), JSON.stringify({ paise, proof }));
       await cashfree.checkout({ paymentSessionId: sessionId, redirectTarget: '_self' });
       setSandboxError('Cashfree did not open. Try again.');
-    } catch {
-      setSandboxError('Could not complete Cashfree sandbox checkout. Try again.');
+    } catch (error) {
+      setSandboxError(error instanceof SdkLoadError ? SDK_BLOCKED_MESSAGE : 'Could not complete Cashfree sandbox checkout. Try again.');
     } finally {
       setOpening(false);
     }
@@ -150,6 +162,10 @@ export default function PaymentPreview({ amount, total, venue, full, pending, er
       if (done.error) setSandboxError(done.error);
     } catch (error) {
       console.error('demo payment failed', error);
+      if (error instanceof SdkLoadError) {
+        setSandboxError(SDK_BLOCKED_MESSAGE);
+        return;
+      }
       const reason = error instanceof Error && error.message ? ` (${error.message.slice(0, 120)})` : '';
       setSandboxError(`Could not complete the test payment${reason}. Try again.`);
     } finally {
@@ -211,7 +227,7 @@ export default function PaymentPreview({ amount, total, venue, full, pending, er
             {sandboxError && <p role="alert" className={styles.error}>{sandboxError}</p>}
         </section> : razorpay ? null : complete ? <section className={styles.result} role="status"><ConfirmationMark /><h2>No payment was collected</h2><p>This is a payment-screen preview. Your reservation has not been confirmed.</p><button type="button" className={styles.primary} onClick={() => setComplete(false)}>Choose another method</button></section> : <>
           <fieldset className={styles.methods} disabled={busy}><legend className="sr-only">Choose a payment method</legend>{METHODS.map(item => <div className={`${styles.method} ${method === item.id ? styles.selected : ''}`} key={item.id}><label><span className={styles.methodIcon}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={item.path} /></svg></span><span className={styles.methodText}><b>{item.title}</b><small>{item.note}</small></span><input type="radio" name="paymentMethod" value={item.id} checked={method === item.id} onChange={() => setMethod(item.id)} /></label></div>)}</fieldset>
-          {selected && <div className={styles.methodBody}>
+          {selected && <div key={selected.id} className={styles.methodBody}>
             {selected.id === 'upi' && <div className={styles.apps} aria-label="UPI apps">{['Google Pay', 'PhonePe', 'Other UPI'].map((name, i) => <button key={name} type="button" aria-pressed={app === name} onClick={() => setApp(name)}><span className={styles.appMark} data-app={i} aria-hidden="true">{['G', 'P', 'UPI'][i]}</span><span>{name}</span></button>)}</div>}
             {selected.id === 'card' && <><div className={styles.demoCard}><span>Sample card</span><b>•••• &nbsp; •••• &nbsp; •••• &nbsp; 4242</b><div><span>MM / YY</span><span>•••</span></div></div><p className={styles.smallNote}>{demo ? 'Card details are entered in the secure Cashfree test window.' : 'Card entry becomes available when online payments are connected.'}</p></>}
             {selected.id === 'bank' && <div className={styles.banks} aria-label="Bank preview">{['HDFC', 'ICICI', 'SBI', 'Axis'].map(name => <button type="button" key={name} aria-pressed={bank === name} onClick={() => setBank(name)}>{name}</button>)}</div>}
@@ -219,7 +235,7 @@ export default function PaymentPreview({ amount, total, venue, full, pending, er
           </div>}
         </>}
         {!complete && <section className={styles.order} aria-label="Order summary"><div className={styles.merchant}><span className={styles.merchantMark}>O</span><div><b>{venue}</b><span>{due}</span></div></div><dl><div><dt>Booking total</dt><dd>{rupees(total)}</dd></div><div><dt>{due}</dt><dd>{rupees(amount)}</dd></div><div><dt>Remaining at venue</dt><dd>{rupees(total - amount)}</dd></div><div className={styles.totalRow}><dt>Pay now</dt><dd>{rupees(amount)}</dd></div></dl></section>}
-        {(error || sandboxError) && !sandbox && !complete && <p role="alert" className={styles.error}>{error || sandboxError}</p>}
+        {(error || sandboxError) && !sandbox && !complete && <p key={error || sandboxError} role="alert" className={styles.error}>{error || sandboxError}</p>}
       </div>
       {!test && !complete && <footer className={styles.footer}><button type="button" className={styles.primary} disabled={busy} onClick={() => method === 'venue' ? onReserve() : demo ? payInDemo() : setComplete(true)}>{pending || (demo && opening) ? <OyunLoader compact label={demo && opening ? 'Processing test payment…' : 'Confirming booking…'} /> : method === 'venue' ? 'Confirm reservation' : demo ? `Pay ${rupees(amount)} (test)` : 'Continue'}</button><p>{method === 'venue' ? 'No online payment will be collected.' : 'Test checkout · No money will be collected.'}</p></footer>}
     </div>
