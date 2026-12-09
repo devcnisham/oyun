@@ -1,4 +1,5 @@
 import { adsEnabled } from './ads';
+import { POSTHOG_ASSETS, POSTHOG_HOST, posthogKey } from './posthog';
 
 // Clerk's Frontend API host is encoded in the publishable key (pk_test_/pk_live_ + base64("host$"))
 export function clerkFrontendApi(): string {
@@ -30,9 +31,12 @@ export function buildCsp(nonce?: string, isDev = process.env.NODE_ENV !== 'produ
   const adScripts = ads ? ' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.google.com https://*.doubleclick.net https://*.adtrafficquality.google' : '';
   const adConnect = ads ? ' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google' : '';
   const adFrames = ads ? ' https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.googlesyndication.com https://*.adtrafficquality.google' : '';
+  const ph = posthogKey() ? true : false;
+  const phScripts = ph ? ` ${POSTHOG_ASSETS}` : '';
+  const phConnect = ph ? ` ${POSTHOG_HOST} ${POSTHOG_ASSETS}` : '';
   const scriptSrc = nonce
-    ? `script-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-eval'" : ''} https://cdnjs.cloudflare.com https://www.googletagmanager.com https://va.vercel-scripts.com${clerkScript}`
-    : `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://cdnjs.cloudflare.com https://www.googletagmanager.com https://va.vercel-scripts.com${clerkScript}`;
+    ? `script-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-eval'" : ''} https://cdnjs.cloudflare.com https://www.googletagmanager.com https://va.vercel-scripts.com${clerkScript}${phScripts}`
+    : `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://cdnjs.cloudflare.com https://www.googletagmanager.com https://va.vercel-scripts.com${clerkScript}${phScripts}`;
 
   return [
     "default-src 'self'",
@@ -41,7 +45,7 @@ export function buildCsp(nonce?: string, isDev = process.env.NODE_ENV !== 'produ
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob:",
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://vitals.vercel-insights.com${clerkConnect}${cashfreeFrames}${adConnect}${isDev ? ' ws:' : ''}`,
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://vitals.vercel-insights.com${phConnect}${clerkConnect}${cashfreeFrames}${adConnect}${isDev ? ' ws:' : ''}`,
     `frame-src https://www.google.com https://maps.google.com${clerkFrame}${cashfreeFrames}${adFrames}`,
     "worker-src 'self' blob:",
     "frame-ancestors 'self'",

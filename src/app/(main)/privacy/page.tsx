@@ -37,7 +37,7 @@ export default async function PrivacyPage() {
             <li><strong>Venue owners and staff:</strong> name, email, phone, business name, GSTIN and address, and the details of the venue you list.</li>
             <li><strong>Device data:</strong> a random device identifier cookie used to hold slots during checkout, and the name, number and booking list you choose to save on your device.</li>
             <li><strong>Technical data:</strong> IP address, browser type and pages requested, kept in server logs for security and to fix errors.</li>
-            <li><strong>Analytics (only with your consent):</strong> anonymous usage statistics such as pages visited and device type.</li>
+            <li><strong>Analytics (only with your consent):</strong> anonymous usage statistics such as pages visited and device type, measured with Vercel Analytics, Google Analytics and PostHog.</li>
           </ul>
           <p>We do not collect card or UPI details ourselves. When online payments are enabled they are handled by a licensed payment gateway.</p>
 
