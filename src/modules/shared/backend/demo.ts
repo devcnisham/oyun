@@ -1,4 +1,4 @@
-import { roleForHost } from '@/modules/shared/backend/hosts';
+import { roleForHost } from './hosts';
 
 type Env = Record<string, string | undefined>;
 
