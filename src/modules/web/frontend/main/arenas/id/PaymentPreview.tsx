@@ -131,11 +131,27 @@ export default function PaymentPreview({ amount, total, venue, full, pending, er
         return;
       }
       const { orderId, paise, proof, sessionId } = result.order;
-      await cashfree.checkout({ paymentSessionId: sessionId, redirectTarget: '_modal' });
+      // This sheet is a modal <dialog> in the top layer, so Cashfree's window (added to the page body) would sit behind it
+      // and could not be clicked. Close the sheet while the test window is open and bring it back afterwards.
+      ref.current?.close();
+      let outcome: { error?: { message?: string } } | undefined;
+      try {
+        outcome = await cashfree.checkout({ paymentSessionId: sessionId, redirectTarget: '_modal' }) as typeof outcome;
+      } finally {
+        if (ref.current && !ref.current.open) ref.current.showModal();
+      }
+      // The test window reports a closed or failed payment as a result, not as an exception
+      if (outcome?.error) {
+        const reason = (outcome.error.message || 'The payment was not completed').trim().replace(/[.\s]+$/, '');
+        setSandboxError(/try again/i.test(reason) ? `Cashfree: ${reason}.` : `Cashfree: ${reason}. Please try again.`);
+        return;
+      }
       const done = await demo.confirm(orderId, paise, proof);
       if (done.error) setSandboxError(done.error);
-    } catch {
-      setSandboxError('Could not complete the test payment. Try again.');
+    } catch (error) {
+      console.error('demo payment failed', error);
+      const reason = error instanceof Error && error.message ? ` (${error.message.slice(0, 120)})` : '';
+      setSandboxError(`Could not complete the test payment${reason}. Try again.`);
     } finally {
       setOpening(false);
     }
@@ -168,11 +184,17 @@ export default function PaymentPreview({ amount, total, venue, full, pending, er
       setOpening(false);
     }
   };
+  const due = full ? 'Full amount' : '30% advance';
+  const selected = METHODS.find(item => item.id === method);
   return createPortal(<dialog ref={ref} className={styles.dialog} data-booking-checkout="true" aria-labelledby="payment-title" onCancel={e => { e.preventDefault(); if (!busy) onBack(); }}>
     <div className={styles.shell}>
       <header className={styles.header}><button type="button" disabled={busy} onClick={onBack} aria-label="Back to checkout"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg></button><b>Checkout</b><span>TEST MODE</span></header>
+      <ol className={styles.steps} aria-label="Checkout steps">
+        <li data-state="done"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg></span>Booking details</li>
+        <li data-state={complete ? 'done' : 'current'} aria-current={complete ? undefined : 'step'}><span aria-hidden="true">{complete ? <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg> : '2'}</span>Payment method</li>
+        <li data-state={complete ? 'current' : 'todo'}><span aria-hidden="true">3</span>Confirmation</li>
+      </ol>
       <div className={styles.body}>
-        <section className={styles.order}><div className={styles.merchant}><span className={styles.merchantMark}>O</span><div><b>{venue}</b><span>{full ? 'Full payment' : '30% advance'}</span></div><strong>{rupees(amount)}</strong></div><details><summary>View order details</summary><dl><div><dt>Booking total</dt><dd>{rupees(total)}</dd></div><div><dt>{full ? 'Full amount' : '30% advance'}</dt><dd>{rupees(amount)}</dd></div><div><dt>Remaining balance</dt><dd>{rupees(total - amount)}</dd></div></dl></details></section>
         <h1 id="payment-title">{complete ? 'Preview complete' : 'Payment methods'}</h1>
         {razorpay && <section className={styles.result}>
             <p>Use Razorpay test payment details. This test does not reserve a venue.</p>
@@ -188,15 +210,18 @@ export default function PaymentPreview({ amount, total, venue, full, pending, er
             </button>
             {sandboxError && <p role="alert" className={styles.error}>{sandboxError}</p>}
         </section> : razorpay ? null : complete ? <section className={styles.result} role="status"><ConfirmationMark /><h2>No payment was collected</h2><p>This is a payment-screen preview. Your reservation has not been confirmed.</p><button type="button" className={styles.primary} onClick={() => setComplete(false)}>Choose another method</button></section> : <>
-          <fieldset className={styles.methods} disabled={busy}><legend className="sr-only">Choose a payment method</legend>{METHODS.map(item => <div className={`${styles.method} ${method === item.id ? styles.selected : ''}`} key={item.id}><label><span className={styles.methodIcon}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={item.path} /></svg></span><span className={styles.methodText}><b>{item.title}</b><small>{item.note}</small></span><input type="radio" name="paymentMethod" value={item.id} checked={method === item.id} onChange={() => setMethod(item.id)} /></label>
-            {method === item.id && item.id === 'upi' && <div className={styles.methodBody}><div className={styles.apps} aria-label="UPI apps">{['Google Pay', 'PhonePe', 'Other UPI'].map((name, i) => <button key={name} type="button" aria-pressed={app === name} onClick={() => setApp(name)}><span className={styles.appMark} data-app={i} aria-hidden="true">{['G', 'P', 'UPI'][i]}</span><span>{name}</span></button>)}</div></div>}
-            {method === item.id && item.id === 'card' && <div className={styles.methodBody}><div className={styles.demoCard}><span>Sample card</span><b>•••• &nbsp; •••• &nbsp; •••• &nbsp; 4242</b><div><span>MM / YY</span><span>•••</span></div></div><p className={styles.smallNote}>{demo ? 'Card details are entered in the secure Cashfree test window.' : 'Card entry becomes available when online payments are connected.'}</p></div>}
-            {method === item.id && item.id === 'bank' && <div className={styles.methodBody}><div className={styles.banks} aria-label="Bank preview">{['HDFC', 'ICICI', 'SBI', 'Axis'].map(name => <button type="button" key={name} aria-pressed={bank === name} onClick={() => setBank(name)}>{name}</button>)}</div></div>}
-          </div>)}</fieldset>
-          {(error || sandboxError) && <p role="alert" className={styles.error}>{error || sandboxError}</p>}
+          <fieldset className={styles.methods} disabled={busy}><legend className="sr-only">Choose a payment method</legend>{METHODS.map(item => <div className={`${styles.method} ${method === item.id ? styles.selected : ''}`} key={item.id}><label><span className={styles.methodIcon}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={item.path} /></svg></span><span className={styles.methodText}><b>{item.title}</b><small>{item.note}</small></span><input type="radio" name="paymentMethod" value={item.id} checked={method === item.id} onChange={() => setMethod(item.id)} /></label></div>)}</fieldset>
+          {selected && <div className={styles.methodBody}>
+            {selected.id === 'upi' && <div className={styles.apps} aria-label="UPI apps">{['Google Pay', 'PhonePe', 'Other UPI'].map((name, i) => <button key={name} type="button" aria-pressed={app === name} onClick={() => setApp(name)}><span className={styles.appMark} data-app={i} aria-hidden="true">{['G', 'P', 'UPI'][i]}</span><span>{name}</span></button>)}</div>}
+            {selected.id === 'card' && <><div className={styles.demoCard}><span>Sample card</span><b>•••• &nbsp; •••• &nbsp; •••• &nbsp; 4242</b><div><span>MM / YY</span><span>•••</span></div></div><p className={styles.smallNote}>{demo ? 'Card details are entered in the secure Cashfree test window.' : 'Card entry becomes available when online payments are connected.'}</p></>}
+            {selected.id === 'bank' && <div className={styles.banks} aria-label="Bank preview">{['HDFC', 'ICICI', 'SBI', 'Axis'].map(name => <button type="button" key={name} aria-pressed={bank === name} onClick={() => setBank(name)}>{name}</button>)}</div>}
+            {selected.id === 'venue' && <p className={styles.smallNote}>Reserve the slot now and pay at the venue. No online payment is collected.</p>}
+          </div>}
         </>}
+        {!complete && <section className={styles.order} aria-label="Order summary"><div className={styles.merchant}><span className={styles.merchantMark}>O</span><div><b>{venue}</b><span>{due}</span></div></div><dl><div><dt>Booking total</dt><dd>{rupees(total)}</dd></div><div><dt>{due}</dt><dd>{rupees(amount)}</dd></div><div><dt>Remaining at venue</dt><dd>{rupees(total - amount)}</dd></div><div className={styles.totalRow}><dt>Pay now</dt><dd>{rupees(amount)}</dd></div></dl></section>}
+        {(error || sandboxError) && !sandbox && !complete && <p role="alert" className={styles.error}>{error || sandboxError}</p>}
       </div>
-      {!test && !complete && <footer className={styles.footer}><div className={styles.footerAmount}><strong>{rupees(amount)}</strong><span>{full ? 'Full payment' : '30% advance'}</span></div><button type="button" className={styles.primary} disabled={busy} onClick={() => method === 'venue' ? onReserve() : demo ? payInDemo() : setComplete(true)}>{pending || (demo && opening) ? <OyunLoader compact label={demo && opening ? 'Processing test payment…' : 'Confirming booking…'} /> : method === 'venue' ? 'Confirm reservation' : demo ? `Pay ${rupees(amount)} (test)` : 'Continue'}</button><p>{method === 'venue' ? 'No online payment will be collected.' : 'Test checkout · No money will be collected.'}</p></footer>}
+      {!test && !complete && <footer className={styles.footer}><button type="button" className={styles.primary} disabled={busy} onClick={() => method === 'venue' ? onReserve() : demo ? payInDemo() : setComplete(true)}>{pending || (demo && opening) ? <OyunLoader compact label={demo && opening ? 'Processing test payment…' : 'Confirming booking…'} /> : method === 'venue' ? 'Confirm reservation' : demo ? `Pay ${rupees(amount)} (test)` : 'Continue'}</button><p>{method === 'venue' ? 'No online payment will be collected.' : 'Test checkout · No money will be collected.'}</p></footer>}
     </div>
   </dialog>, document.body);
 }
