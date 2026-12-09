@@ -25,6 +25,7 @@ import { sendBookingConfirmation, sendOwnerAlert } from '@/modules/web/backend/n
 import { openSandboxOrder, sandboxEnabled, verifySandboxOrder } from './cashfree-sandbox';
 import { readPreviewTickets, savePreviewTicket, sealPreviewTicket } from './preview-ticket';
 import { clientIpFrom } from '@/modules/shared/backend/client-ip';
+import { COMING_SOON_MESSAGE, bookingsOpen } from '@/modules/shared/backend/listing';
 
 const MAX_DAYS_AHEAD = BOOKING_DAYS - 1;
 const HOLD_MINUTES = 8;
@@ -93,6 +94,7 @@ export async function holdSlots(turfId: string, date: string, hours: number[], s
   const pitchSize = cleanSize(size);
   const pitchSide = pitchSize === 'half' ? cleanSide(side) : undefined;
   try {
+    if (!bookingsOpen(turfId)) throw new ValidationError(COMING_SOON_MESSAGE);
     assertBookingsAreSaved();
     await throttle('hold', 60, holder, 15);
     if (!checkDate(String(date))) throw new ValidationError('Pick a date within the next week');
@@ -234,6 +236,7 @@ async function notifyNewBooking(turfId: string, ids: string[] | undefined) {
 
 export async function createBookings(req: BookingRequest): Promise<{ ids?: string[]; error?: string }> {
   try {
+    if (!bookingsOpen(String(req.turfId))) throw new ValidationError(COMING_SOON_MESSAGE);
     assertBookingsAreSaved();
     // With Clerk set up, only signed-in players can book, and the booking is saved to their account
     const accountId = await currentAccountId();
