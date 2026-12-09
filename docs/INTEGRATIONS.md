@@ -41,3 +41,7 @@ Every outside service OYUN uses or will need. Status is as of 2026-12-09. Secret
 - Add its hosts to `src/modules/shared/backend/csp.ts`, and mention it on the privacy page.
 - Keep it off by default behind an environment variable, as AdSense is.
 - Add the row above in the same change.
+
+## Launch interest list
+
+The home page form ("Be first on the ground") saves a mobile number or email to the `interest_signups` table (migration `20261211000000_interest_signups.sql`, must be applied to Supabase before the form works in production). Read the list in Supabase; there is no admin screen yet. No messages are sent automatically.

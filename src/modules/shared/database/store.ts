@@ -49,6 +49,7 @@ const LIST_TABLES = {
   openMatches: 'open_matches',
   tournaments: 'tournaments',
   activity: 'activity',
+  interestSignups: 'interest_signups',
 } as const;
 
 type Table = (typeof LIST_TABLES)[keyof typeof LIST_TABLES] | 'promo_codes' | 'pricing' | 'app_config';

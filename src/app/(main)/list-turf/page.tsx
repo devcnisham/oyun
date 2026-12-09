@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import OwnerIntroduction from '@/modules/web/frontend/main/list-turf/OwnerIntroduction';
 import { OyunLoader } from '@/modules/shared/frontend/OyunMotion';
 import Link from 'next/link';
 import { submitApplication } from '@/modules/web/backend/booking-actions';
@@ -96,25 +95,12 @@ export default function ListTurfPage() {
 
   return (
     <div className={styles.page}>
-      <OwnerIntroduction />
-
       <div id="list-form" style={{ scrollMarginTop: '80px' }}>
-        <div className={styles.header}>
-        <div className="container">
-          <div className={styles.headerInner}>
-            <div>
-              <p className="section-label">For Venue Owners</p>
-              <h2 className={styles.pageTitle}>List Your Venue on OYUN</h2>
-              <p className={styles.pageDesc}>
-                Tell us about your venue. Our team will review your application.
-              </p>
-              <p className={styles.pageDesc}>
-                Already a partner? <Link href="/partner/login">Log in here</Link>
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+        <header className={styles.intro}>
+          <h1>List your venue</h1>
+          <p>Tell us about your venue and our team will review your application.</p>
+          <p>Already a partner? <Link href="/partner/login">Log in here</Link></p>
+        </header>
 
       <div className={`container ${styles.body}`}>
         {/* Right: Form */}
