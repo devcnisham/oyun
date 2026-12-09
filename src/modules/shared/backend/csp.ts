@@ -1,4 +1,5 @@
 import { adsEnabled } from './ads';
+import { demoPaymentsEnabled } from './demo';
 import { POSTHOG_ASSETS, POSTHOG_HOST, posthogKey } from './posthog';
 
 // Clerk's Frontend API host is encoded in the publishable key (pk_test_/pk_live_ + base64("host$"))
@@ -25,7 +26,7 @@ export function buildCsp(nonce?: string, isDev = process.env.NODE_ENV !== 'produ
   const clerkConnect = clerk ? ` ${clerk}` : '';
   const clerkFrame = clerk ? ` https://challenges.cloudflare.com` : '';
 
-  const cashfree = isDev && process.env.CASHFREE_SANDBOX_ENABLED === 'true';
+  const cashfree = (isDev && process.env.CASHFREE_SANDBOX_ENABLED === 'true') || demoPaymentsEnabled();
   const cashfreeFrames = cashfree ? ' https://sdk.cashfree.com https://sandbox.cashfree.com https://payments-test.cashfree.com' : '';
   const razorpay = isDev && process.env.RAZORPAY_SANDBOX_ENABLED === 'true';
   const razorpayHosts = razorpay ? ' https://checkout.razorpay.com https://api.razorpay.com' : '';

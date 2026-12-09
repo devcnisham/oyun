@@ -44,3 +44,17 @@ describe('Razorpay test checkout', () => {
     vi.unstubAllEnvs();
   });
 });
+
+describe('Cashfree test checkout on the demo site', () => {
+  test('opens the Cashfree test hosts on a demo deployment even though it is built as production', () => {
+    vi.stubEnv('DEMO_MODE', 'true');
+    vi.stubEnv('CASHFREE_SANDBOX_APP_ID', 'app_fixture');
+    vi.stubEnv('CASHFREE_SANDBOX_SECRET', 'secret_fixture');
+    const csp = buildCsp('n', false);
+    expect(csp).toContain('https://sdk.cashfree.com');
+    expect(csp).toContain('https://sandbox.cashfree.com');
+    vi.stubEnv('DEMO_MODE', '');
+    expect(buildCsp('n', false)).not.toContain('cashfree');
+    vi.unstubAllEnvs();
+  });
+});
