@@ -3,13 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import styles from './AdPlacement.module.css';
+import { adSlot } from '@/modules/shared/backend/ads';
+import { CONSENT_EVENT, readConsent } from '@/modules/web/frontend/consent/consent';
+import AdUnit from './AdUnit';
 
 const bannerSlides = [
   { photo: 'photo-1752614654887-0b8d59c076b0', title: 'Your game. Your ground.' },
   { photo: 'photo-1779862758053-0d4e29f93105', title: 'Find your next great deal.' },
   { photo: 'photo-1778180883969-073d6361fea3', title: 'Find your next game.' },
 ];
-/** Sample creatives; no ad-network requests until a publisher is configured. */
+/** OYUN promos by default. A Google ad replaces them only when ads are switched on and the visitor accepted all cookies. */
 export default function AdPlacement({ id, format = 'banner' }: { id: string; format?: 'banner' | 'card' }) {
   const slides = id.includes('desktop-right') ? [
     { photo: 'photo-1599058917212-d750089bc07e', title: 'Book. Show up. Play.' },
@@ -20,6 +23,14 @@ export default function AdPlacement({ id, format = 'banner' }: { id: string; for
     { photo: 'photo-1534438327276-14e5300c3a48', title: 'Crazy about the game?' },
     { photo: 'photo-1517836357463-d25dfeac3438', title: 'More play. Less planning.' },
   ] : bannerSlides;
+  const slot = adSlot(format);
+  const [consent, setConsent] = useState<string | null>(null);
+  useEffect(() => {
+    const update = () => setConsent(readConsent());
+    queueMicrotask(update);
+    window.addEventListener(CONSENT_EVENT, update);
+    return () => window.removeEventListener(CONSENT_EVENT, update);
+  }, []);
   const track = useRef<HTMLDivElement>(null);
   const interacting = useRef(false);
   const pause = () => { interacting.current = true; setPaused(true); };
@@ -34,6 +45,7 @@ export default function AdPlacement({ id, format = 'banner' }: { id: string; for
     return () => window.clearInterval(timer);
   },[paused,hovered,reduced,slides.length]);
   const go = (n:number) => { pause(); track.current?.scrollTo({left:n*track.current.clientWidth,behavior:reduced?'auto':'smooth'}); };
+  if (slot && consent === 'all') return <aside className={format === 'card' ? styles.card : undefined} aria-label="Advertisement" data-ad-placement={id}><AdUnit key={id} slot={slot} /></aside>;
   return <aside data-home-reveal className={`${styles.carousel} ${format === 'card' ? styles.card : ''}`} aria-label="OYUN advertisement" aria-roledescription="carousel" data-ad-placement={id} data-ad-format={format} onMouseEnter={()=>setHovered(true)} onMouseLeave={()=>setHovered(false)}>
     <div ref={track} className={styles.track} data-swipe-rail onPointerDown={pause} onTouchStart={pause} onWheel={pause} onFocusCapture={pause} onScroll={e => setIndex(Math.round(e.currentTarget.scrollLeft/e.currentTarget.clientWidth))}>
       {slides.map((slide,i) => <div key={slide.photo} className={styles.slide} role="group" aria-label={`Advertisement ${i+1} of ${slides.length}`} aria-roledescription="slide" data-ad-container={`${id}-${i}`}>

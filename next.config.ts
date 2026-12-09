@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
+import { adsEnabled } from "./src/modules/shared/backend/ads";
 import { buildCsp } from "./src/modules/shared/backend/csp";
 
 const isDev = process.env.NODE_ENV !== "production";
@@ -82,7 +83,8 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Cross-Origin-Opener-Policy',
-            value: 'same-origin',
+            // Ad clicks open a new window
+            value: adsEnabled() ? 'same-origin-allow-popups' : 'same-origin',
           },
           {
             key: 'Cross-Origin-Resource-Policy',
@@ -90,7 +92,8 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Cross-Origin-Embedder-Policy',
-            value: 'require-corp',
+            // Ad frames do not opt into cross-origin isolation
+            value: adsEnabled() ? 'unsafe-none' : 'require-corp',
           },
         ],
       },
