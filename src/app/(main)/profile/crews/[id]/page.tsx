@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import Link from 'next/link';
 import Image from 'next/image';
 import { canOptimize } from '@/modules/shared/backend/images';
@@ -30,6 +31,7 @@ export default async function CrewPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ repeat?: string; error?: string }>;
 }) {
+  await connection(); // Account pages are rendered per request, never prebuilt.
   const { id } = await params;
   const { repeat, error } = await searchParams;
   const { db, crew, captain, accountId } = await requireCrew(id);

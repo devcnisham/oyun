@@ -1,9 +1,11 @@
+import { connection } from 'next/server';
 import Link from 'next/link';
 import { canCreateCrew, crewDatabase, crewsPath, requireCrewAccount } from '@/modules/web/backend/crew-access';
 import { createCrew } from '@/modules/web/backend/crew-actions';
 import styles from '@/modules/web/frontend/main/profile/Account.module.css';
 
 export default async function CrewsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  await connection(); // Account pages are rendered per request, never prebuilt.
   const accountId = await requireCrewAccount();
   const { error: formError } = await searchParams;
   const { data, error } = await crewDatabase().from('player_crews')

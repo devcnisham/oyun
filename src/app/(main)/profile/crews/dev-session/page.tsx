@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { crewDevCookie, crewsPath, isLocalCrewRequest } from '@/modules/web/backend/crew-access';
@@ -17,6 +18,7 @@ async function chooseLocalPlayer(returnTo: string, form: FormData) {
 }
 
 export default async function CrewDevSession({ searchParams }: { searchParams: Promise<{ returnTo?: string }> }) {
+  await connection(); // Account pages are rendered per request, never prebuilt.
   if (!(await isLocalCrewRequest())) notFound();
   const returnTo = crewReturnPath((await searchParams).returnTo);
   const role = (await cookies()).get(crewDevCookie)?.value;

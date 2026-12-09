@@ -1,24 +1,24 @@
-create table public.player_crews (
+create table if not exists public.player_crews (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 2 and 80),
   captain_id text not null
 );
 
-create table public.player_crew_members (
+create table if not exists public.player_crew_members (
   crew_id uuid not null references public.player_crews on delete cascade,
   account_id text not null,
   display_name text not null check (char_length(display_name) between 1 and 80),
   primary key (crew_id, account_id)
 );
-create index player_crew_members_account_idx on public.player_crew_members (account_id);
+create index if not exists player_crew_members_account_idx on public.player_crew_members (account_id);
 
-create table public.player_crew_invites (
+create table if not exists public.player_crew_invites (
   token_hash text primary key,
   crew_id uuid not null references public.player_crews on delete cascade,
   expires_at timestamptz not null
 );
 
-create table public.player_crew_games (
+create table if not exists public.player_crew_games (
   id uuid primary key default gen_random_uuid(),
   crew_id uuid not null references public.player_crews on delete cascade,
   sport text not null,
@@ -29,7 +29,7 @@ create table public.player_crew_games (
   unique (crew_id, id)
 );
 
-create table public.player_crew_rsvps (
+create table if not exists public.player_crew_rsvps (
   crew_id uuid not null,
   game_id uuid not null,
   account_id text not null,
@@ -50,7 +50,7 @@ revoke all on public.player_crews, public.player_crew_members, public.player_cre
 grant select, insert, update, delete on public.player_crews, public.player_crew_members, public.player_crew_invites,
   public.player_crew_games, public.player_crew_rsvps to service_role;
 
-create function public.create_player_crew(p_account text, p_name text, p_display_name text)
+create or replace function public.create_player_crew(p_account text, p_name text, p_display_name text)
 returns uuid language plpgsql set search_path = '' as $$
 declare new_crew_id uuid;
 begin
@@ -61,7 +61,7 @@ begin
 end;
 $$;
 
-create function public.redeem_player_crew_invite(p_token_hash text, p_account text, p_display_name text)
+create or replace function public.redeem_player_crew_invite(p_token_hash text, p_account text, p_display_name text)
 returns uuid language plpgsql set search_path = '' as $$
 declare invited_crew_id uuid;
 begin
