@@ -1,378 +1,187 @@
 .page {
-  min-height: 100vh;
-  background-color: var(--bg-primary);
+  --venue-ink: #491016;
+  --venue-maroon: #790b1b;
+  --venue-gold: #f8d549;
+  --venue-border: #e1d5ca;
+  min-height: 70vh;
+  background: #fbf5ea;
+  color: var(--venue-ink);
 }
 
-/* Header */
-.header {
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border);
-  padding: 24px 0 0;
-}
-
-.headerInner {
-  margin-bottom: 24px;
-}
-
-.pageTitle {
-  font-family: 'Inter', system-ui, sans-serif;
-  font-size: clamp(28px, 4vw, 42px);
-  font-weight: 900;
-  color: var(--text-primary);
-  letter-spacing: -0.03em;
-  margin-bottom: 6px;
-}
-
-.pageDesc {
-  font-size: 15px;
-  color: var(--text-muted);
-}
-
-/* Filter bar: row 1 search + sort + view, row 2 area chip + sports */
-.filterBar {
-  display: flex;
-  gap: 8px;
-  padding-bottom: 12px;
-}
-
-.searchInputWrap {
-  flex: 1;
-  min-width: 0;
+.banner {
   position: relative;
+  overflow: hidden;
+  border-bottom: 4px solid var(--venue-gold);
+  border-radius: 0 0 35% 12% / 0 0 14% 10%;
+  background: radial-gradient(ellipse at 50% 100%, #9c1426, #510711 75%);
+  color: #fff9ef;
+}
+
+.banner::after {
+  position: absolute;
+  inset: -70% 8% -60% auto;
+  width: 33%;
+  border: 2px solid #ffffff29;
+  background: radial-gradient(ellipse closest-side, transparent 42%, #ffffff29 44%, transparent 46%), linear-gradient(90deg, transparent 49.5%, #ffffff29 50%, transparent 50.5%);
+  transform: rotate(-29deg);
+  pointer-events: none;
+  content: '';
+}
+
+.bannerInner {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
+  gap: clamp(.65rem, 2vw, 1.3rem);
+  min-height: 106px;
+  padding-block: 1rem 1.25rem;
 }
 
-.searchIcon {
-  position: absolute;
-  left: 12px;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-.searchInput {
-  width: 100%;
-  height: 44px;
-  padding: 0 36px 0 38px;
-  background: var(--bg-muted);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  font-size: 16px; /* 16px prevents iOS auto-zoom */
-  color: var(--text-primary);
-  transition: border-color 0.2s, background 0.2s;
-}
-.searchInput::-webkit-search-cancel-button { display: none; }
-.searchInput::placeholder { color: var(--text-muted); }
-.searchInput:focus {
-  outline: none;
-  background: var(--bg-card);
-  border-color: #6e6e73;
-  box-shadow: 0 0 0 3px rgba(110,110,115,.12);
-}
-
-.searchClear {
-  position: absolute;
-  right: 6px;
-  width: 30px;
-  height: 30px;
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  font-size: 12px;
-  cursor: pointer;
-  border-radius: 50%;
-}
-.searchClear:hover { background: var(--border); color: var(--text-primary); }
-
-.ctrlBtn {
-  position: relative;
+.brand {
   flex: none;
-  height: 44px;
-  min-width: 44px;
-  padding: 0 12px;
+  padding-inline-end: clamp(.65rem, 2vw, 1.3rem);
+  border-inline-end: 1px solid #fff5;
+  font-size: clamp(1.35rem, 5.5vw, 2.7rem);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -.06em;
+}
+
+.bannerTitle { flex: 1; min-width: 0; }
+.bannerTitle h1 { margin: 0; color: inherit; font-size: clamp(1.12rem, 4.7vw, 2.45rem); line-height: 1.1; }
+.bannerTitle p { display: flex; align-items: center; gap: .28rem; margin: .28rem 0 0; font-weight: 650; font-size: clamp(.8rem, 3.3vw, 1.05rem); }
+.bannerTitle p svg { color: var(--venue-gold); }
+
+.mapButton, .chip, .select, .viewSlots {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.ctrlBtn:hover { border-color: var(--text-muted); }
-.ctrlBtn:focus-within { border-color: #6e6e73; }
-
-/* Invisible native select stretched over its button: keeps the OS picker and keyboard support */
-.overlaySelect {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 16px;
-}
-
-.chipRowWrap {
-  margin: 0 -32px;
-  padding: 0 32px 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.chipRowWrap::-webkit-scrollbar { display: none; }
-
-.chipRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: max-content;
-}
-
-.chip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  background: var(--bg-card);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  border-radius: 99px;
-  cursor: pointer;
+  gap: .35rem;
+  border: 1px solid var(--venue-border);
+  border-radius: 100px;
+  color: var(--venue-ink);
+  background: #fffdfa;
   white-space: nowrap;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  font-weight: 750;
 }
-.chip:hover { border-color: #a1a1a6; color: var(--accent-text); }
-.chipOn, .chipOn:hover {
-  background: var(--primary-700);
-  border-color: #a1a1a6;
-  color: #fff;
-}
-.caret { font-size: 11px; opacity: 0.8; }
-.chipDivider { width: 1px; height: 20px; background: var(--border); flex: none; }
+.mapButton, .chip { min-height: 42px; padding: .4rem .8rem; cursor: pointer; }
+.mapButton { flex: none; }
+.page svg { flex: none; }
 
-/* Body */
-.body {
-  display: block;
-  padding-top: 16px;
-  padding-bottom: 64px;
-}
-
-/* Main Grid */
-.main {}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
-}
-
-/* Empty state */
-.emptyState {
-  text-align: center;
-  padding: 80px 32px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-}
-
-.emptyIcon {
-  font-size: 56px;
-  margin-bottom: 16px;
-  display: block;
-  opacity: 0.5;
-}
-
-.emptyTitle {
-  font-family: 'Inter', system-ui, sans-serif;
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 8px;
-}
-
-.emptyDesc {
-  font-size: 15px;
-  color: var(--text-muted);
-  margin-bottom: 24px;
-}
-
-.loading {
+.body { padding-block: .85rem 2rem; }
+.search {
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-height: 60vh;
-  font-size: 16px;
-  color: var(--text-muted);
-  padding-top: 68px;
+  gap: .65rem;
+  padding-inline: 1rem;
+  min-height: 50px;
+  border: 1px solid var(--venue-border);
+  border-radius: 100px;
+  background: #fff;
+  box-shadow: 0 2px 5px #4711180a;
 }
+.search input { width: 100%; min-width: 0; min-height: 46px; border: 0; background: transparent; font: inherit; color: inherit; }
+.search input::-webkit-search-cancel-button { appearance: none; }
+.search button { background: transparent; border: 0; font-size: 1.4rem; color: inherit; cursor: pointer; }
 
-/* ===== MAP VIEW ===== */
-.mapContainer {
-  width: 100%;
+.sports { display: flex; gap: .45rem; margin-block: .8rem; overflow-x: auto; scrollbar-width: none; padding: 3px; }
+.sports::-webkit-scrollbar { display: none; }
+.sports button { flex-shrink: 0; padding-inline: clamp(.65rem, 2.5vw, 1.3rem); }
+.chip[aria-pressed="true"], .viewSlots { background: linear-gradient(110deg, #990d24, #680812); color: #fff; border-color: transparent; }
+.filters { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; font-size: .83rem; }
+.filters .chip { padding-inline: .55rem; }
+.filters svg { width: 15px; height: 15px; }
+.select { padding-inline: .5rem; min-height: 42px; min-width: 0; }
+.select select { max-width: 100%; min-width: 0; min-height: 40px; background: transparent; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.filters .select select { max-width: 5.75rem; }
+.more { margin-inline-start: auto; }
+.more summary { list-style: none; background: #ffe99a; }
+.more summary::-webkit-details-marker { display: none; }
+.morePanel {
+  position: absolute;
+  z-index: 4;
+  inset-inline-end: max(1rem, calc((100vw - 1180px) / 2));
+  width: min(305px, calc(100vw - 2rem));
+  max-height: 55vh;
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid var(--venue-border);
+  border-radius: 1rem;
+  background: #fffdfa;
+  box-shadow: 0 8px 24px #49101630;
 }
+.morePanel label { display: flex; align-items: center; gap: .45rem; padding-block: .25rem; }
+.morePanel select { max-width: 100%; }
+.morePanel fieldset { margin: .6rem 0 0; border: 1px solid var(--venue-border); }
 
-.mapPlaceholder {
-  width: 100%;
-  height: 100%;
-  background: var(--bg-secondary);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+.results { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-block: 1rem .75rem; }
+.results h2 { margin: 0; color: inherit; font-size: clamp(1.35rem, 5vw, 2rem); }
+.results .select { padding-inline: .65rem; font-size: .85rem; background: transparent; }
+.results select { max-width: 10rem; }
+.feedback { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-block: .55rem; font-size: .85rem; }
+.feedback button { border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; min-height: 32px; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.card {
   position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid var(--venue-border);
+  box-shadow: 0 4px 10px #50131710;
+  background: #fffdfa;
 }
-
-.mapPlaceholderIcon {
-  font-size: 48px;
-  margin-bottom: 16px;
-  opacity: 0.8;
-}
-
-.mapPlaceholder h3 {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 8px;
-}
-
-.mapPlaceholder p {
-  color: var(--text-secondary);
-}
-
-.mapPinsMock {
+.card:focus-within { outline: 2px solid var(--venue-maroon); outline-offset: 2px; }
+.cardLink { display: flex; flex-direction: column; height: 100%; color: inherit; text-decoration: none; }
+.photo { position: relative; aspect-ratio: 2.65; overflow: hidden; background: linear-gradient(140deg, #6a0a16, #9c1d29); color: white; }
+.photo img { object-fit: cover; }
+.photoFallback { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.4rem; font-weight: 750; }
+.save {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
+  z-index: 2;
+  top: .55rem;
+  right: .65rem;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--venue-border);
+  border-radius: 50%;
+  background: #fffdfa;
+  color: var(--venue-maroon);
+  cursor: pointer;
+}
+.featured { position: absolute; top: .65rem; left: .65rem; border-radius: 100px; background: var(--venue-gold); color: var(--venue-ink); padding: .3rem .65rem; font-size: .75rem; text-transform: uppercase; font-weight: 850; }
+.slotOverlay { position: absolute; inset: auto 0 0; display: flex; flex-wrap: wrap; gap: .35rem .75rem; align-items: center; padding: 1.5rem .8rem .5rem; background: linear-gradient(transparent, #160a06ed); font-size: .82rem; font-weight: 750; }
+.slotOverlay > span { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.slotOverlay > span + span { border-inline-start: 1px solid #fff7; padding-inline-start: .75rem; }
+.slotOverlay i { width: 9px; height: 9px; border-radius: 50%; background: #f7d376; }
+.slotOverlay i[data-open="true"] { background: #abf048; }
+.slotOverlay svg { width: 15px; height: 15px; }
+.cardBody { display: flex; flex: 1; flex-direction: column; padding: .65rem .8rem .8rem; }
+.cardBody h3 { margin: 0; color: inherit; font-size: clamp(1.25rem, 5vw, 1.65rem); line-height: 1.16; }
+.location { display: flex; align-items: center; gap: .3rem; margin: .24rem 0 .45rem; color: #64544b; font-size: .87rem; }
+.location svg { width: 15px; height: 15px; }
+.tags { display: flex; flex-wrap: wrap; gap: .25rem .4rem; margin-bottom: .32rem; }
+.tags span { padding: .19rem .5rem; border-radius: 50px; background: #fff0bc; color: #531a17; font-size: .75rem; font-weight: 700; }
+.amenities span { background: #f3ede3; color: #56463d; font-weight: 550; }
+.cardFooter { display: flex; align-items: center; justify-content: space-between; gap: .55rem; margin-top: auto; padding-top: .55rem; border-top: 1px solid var(--venue-border); }
+.price { line-height: 1; white-space: nowrap; }
+.price small { display: block; margin-bottom: .24rem; }
+.price strong { font-size: clamp(1.35rem, 5.8vw, 1.75rem); }
+.price > span { font-size: .82rem; margin-left: .18rem; }
+.viewSlots { min-height: 44px; padding: .4rem clamp(.7rem, 3.5vw, 1.4rem); font-size: .9rem; }
+.viewSlots svg { width: 16px; height: 16px; }
+.emptyState, .loading { padding: 2rem 1rem; text-align: center; }
+
+@media (min-width: 700px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .body { padding-top: 1.25rem; }
+  .filters { gap: .6rem; }
+  .more { margin-inline-start: 0; position: relative; }
+  .morePanel { inset-inline: 0 auto; }
 }
 
-.mapPinMock {
-  position: absolute;
-  background: var(--text-primary);
-  color: #fff;
-  padding: 6px 12px;
-  border-radius: var(--radius-full);
-  font-size: 13px;
-  font-weight: 700;
-  box-shadow: var(--shadow-md);
-}
-
-.mapPinMock:nth-child(1) { top: 30%; left: 40%; }
-.mapPinMock:nth-child(2) { top: 50%; left: 60%; }
-.mapPinMock:nth-child(3) { top: 60%; left: 30%; }
-.mapPinMock:nth-child(4) { top: 40%; left: 75%; }
-.mapPinMock:nth-child(5) { top: 75%; left: 55%; }
-.mapPinMock:nth-child(6) { top: 20%; left: 50%; }
-
-/* Responsive */
-@media (max-width: 1024px) {
-  .grid { grid-template-columns: minmax(0, 1fr); }
-}
-
-@media (max-width: 768px) {
-  .header { padding-top: 12px; }
-  .headerInner { margin-bottom: 12px; }
-  .pageTitle { font-size: 24px; margin-bottom: 2px; }
-  .pageDesc { font-size: 13px; }
-  .cityLabel { display: none; } /* the header's "Playing in" strip already says it */
-  .ctrlLabel { display: none; } /* icon-only controls on phones */
-  .ctrlBtn { padding: 0; width: 44px; }
-  .chipRowWrap { margin: 0 -16px; padding: 0 16px 12px; }
-}
-
-/* Map view: real map embed with a list of turf links underneath */
-.mapContainer .mapPinsMock {
-  position: static;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-  inset: auto;
-  transform: none;
-}
-
-.mapContainer .mapPinsMock .mapPinMock {
-  position: static;
-  text-decoration: none;
-  transform: none;
-  animation: none;
-}
-
-.mapContainer:has(iframe) {
-  height: auto;
-  position: static;
-  border: none;
-  overflow: visible;
-}
-
-.mapNote { margin-top: 8px; font-size: 13px; color: var(--text-muted); }
-
-/* Booking platform results: readable groups instead of one clipped filter rail. */
-.page { background: #faf9f7; }
-.header { background: #faf9f7; padding-top: 34px; }
-.headerInner { margin-bottom: 26px; }
-.pageTitle { font-size: clamp(32px, 4vw, 52px); letter-spacing: -.05em; line-height: 1.08; font-weight: 800; }
-.pageDesc { margin-top: 12px; font-size: 15px; }
-.filterBar { gap: 12px; padding-bottom: 18px; }
-.searchInput { height: 50px; border-radius: 16px; background: #fff; border-color: #ded6d0; }
-.ctrlBtn { height: 50px; border-radius: 14px; border-color: #ded6d0; }
-.chipRowWrap { overflow: visible; margin: 0; padding: 0 0 24px; }
-.chipRow { width: auto; flex-wrap: wrap; gap: 8px; }
-.chip { min-height: 44px; height: auto; padding: 10px 16px; font-size: 13px; border-color: #e5dfda; }
-.chipOn, .chipOn:hover { background: var(--logo-from); border-color: #a1a1a6; }
-.chipDivider { margin-inline: 3px; }
-.body { padding-top: 28px; }
-.grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
-.grid > * { min-width: 0; display: flex; flex-direction: column; }
-.grid > * > article { flex: 1; }
-.emptyState { padding: 60px 28px; border-radius: 24px; background: #fff; }
-@media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 768px) {
-  .header { padding-top: 20px; }
-  .headerInner { margin-bottom: 20px; }
-  .pageTitle { font-size: 34px; }
-  .filterBar { gap: 8px; }
-  .ctrlBtn { width: 48px; min-width: 48px; padding: 0; }
-  .chipRowWrap { margin: 0; padding: 0 0 20px; }
-  .chip { padding: 9px 12px; font-size: 12px; }
-  .chipDivider { display: none; }
-  .body { padding-top: 20px; }
-  .grid { gap: 18px; }
-}
-@media (max-width: 600px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: no-preference) { .headerInner { animation: resultEnter .4s ease backwards; } }
-@keyframes resultEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.clearFilters { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 12px; margin-left: 12px; border: 1px solid #e5dfda; border-radius: 999px; background: #fff; color: var(--logo-from); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
-.clearFilters:hover { border-color: #a1a1a6; }
-.clearFilters:focus-visible { outline: 3px solid #6e6e73; outline-offset: 3px; }
-.headerInner { margin-bottom: 0; }
-.headerInner .pageDesc { margin: 0 0 16px; }
-@media (max-width: 768px) { .searchInputWrap { display: none; } }
-@media (max-width: 768px) { .filterBar { display: none; } }
-@media (max-width: 768px) { .chipRowWrap { display: none; } }
-@media (max-width: 768px) { .header { padding-top: 0; border-bottom: 0; } .body { padding-top: 14px; } .headerInner:has(.pageDesc) { padding-top: 12px; } }
-.mobileFilters { display: none; }
-@media (max-width: 768px) {
- .mobileFilters { display: block; padding-top: 18px; }
- .sportRail { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 16px; scrollbar-width: none; }
- .sportRail button, .mobileSort button { flex: none; min-height: 40px; padding: 9px 16px; border: 1px solid #e5e2df; border-radius: 999px; background: #fff; color: #242424; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; }
- .sportRail button[aria-pressed=true], .mobileSort button[aria-pressed=true] { background: #210000; color: #fff; border-color: #210000; }
- .mobileSort { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
- .mobileSort strong { font-size: 14px; white-space: nowrap; }
- .mobileSort > div { display: flex; gap: 6px; }
- .mobileSort button { font-size: 11px; padding: 8px 10px; min-height: 36px; }
- .locationError { font-size: 12px; color: #646469; margin-top: 10px; }
-}
-@media (max-width: 768px) {
-  .mapView { min-height: 0; }
-  .mapView .body { padding: 0; max-width: none; }
+@media (min-width: 1060px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

@@ -53,9 +53,6 @@ export default async function PriceBandPage({ params }: { params: Promise<{ band
           itemListSchema(turfs, `Venues under ${rupees(band)} per hour in ${SITE_CITY}`),
         ]}
       />
-      <nav aria-label="Breadcrumb" className={styles.crumbs}>
-        <Link href="/">Home</Link> <span aria-hidden>›</span> <Link href="/areas">Areas in {SITE_CITY}</Link> <span aria-hidden>›</span> <span aria-current="page">Under {rupees(band)}</span>
-      </nav>
       <h1 className={styles.title}>Venues under {rupees(band)} per hour in {SITE_CITY}</h1>
       <p className={styles.lead}>
         {turfs.length} venue{turfs.length === 1 ? '' : 's'} at {rupees(band)} per hour or less, starting at {rupees(turfs[0].pricePerHour)}. Prices are per hour for the whole venue or court; evening peak slots can cost a little more.

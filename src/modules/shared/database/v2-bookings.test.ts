@@ -42,6 +42,11 @@ describe('mapV2Booking', () => {
     const b = mapV2Booking(row({ booking_items: [{ id: 'i', during: EVENING, price: 1, bookables: { name: 'Half pitch B' } }] }))!;
     expect(b.pitch).toBe('B');
   });
+  test('only labels the booking with a sport when every slot agrees', () => {
+    const item = { id: 'a', during: EVENING, price: 1, bookables: { name: 'Court 1', sport: 'badminton' } };
+    expect(mapV2Booking(row({ booking_items: [item] }))?.sport).toBe('badminton');
+    expect(mapV2Booking(row({ booking_items: [item, { ...item, id: 'b', bookables: { sport: 'football' } }] }))?.sport).toBeUndefined();
+  });
   test('multi-hour order keeps every hour, sorted', () => {
     const b = mapV2Booking(row({ booking_items: [
       { id: 'b', during: '["2026-10-20 13:30:00+00","2026-10-20 14:30:00+00")', price: 1, bookables: null },

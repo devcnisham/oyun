@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import HeaderBack from './HeaderBack';
 import HeaderMenu from './HeaderMenu';
+import BookingSearch from './main/_booking/BookingSearch';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
@@ -43,6 +44,7 @@ export default function Navbar() {
             <Link href="/about" aria-current={pathname === '/about' ? 'page' : undefined}>About us</Link>
           </div>
           <div className={styles.actions}>
+            {logoOnly && <BookingSearch className={styles.menuButton} />}
             {clerkEnabled && ClerkAccount ? <ClerkAccount className={styles.account} /> : <Link href={signedIn ? '/profile' : '/login'} className={styles.account}>{signedIn ? `Hi, ${firstName || 'player'}` : 'Sign in'}</Link>}
             <HeaderMenu signedIn={signedIn} firstName={firstName} />
           </div>

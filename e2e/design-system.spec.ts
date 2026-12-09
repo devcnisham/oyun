@@ -36,13 +36,13 @@ test('venue cards align their actions while keeping names close to the city', as
       const title = el.querySelector('h3')!;
       const city = title.nextElementSibling!;
       const link = el.querySelector('a')!;
-      const action = [...link.querySelectorAll('span')].find(span => span.textContent?.startsWith('Book now'))!;
+      const action = [...link.querySelectorAll('span')].find(span => span.textContent?.startsWith('View slots'))!;
       const rect = el.getBoundingClientRect();
       return { top: Math.round(rect.top), bottom: rect.bottom, cityGap: city.getBoundingClientRect().top - title.getBoundingClientRect().bottom, city: city.textContent, actionBottom: action.getBoundingClientRect().bottom, actionHeight: action.getBoundingClientRect().height };
     }));
     expect(cards.length).toBeGreaterThan(1);
     for (const card of cards) {
-      expect(card.city).toBe('Mangalore');
+      expect(card.city).toMatch(/Mangalore$/);
       expect(card.cityGap).toBeLessThanOrEqual(8);
       expect(card.actionHeight).toBeGreaterThanOrEqual(44);
       for (const peer of cards.filter(other => other.top === card.top)) {
@@ -54,12 +54,14 @@ test('venue cards align their actions while keeping names close to the city', as
   }
 });
 
-test('venue results keep only sport categories and can clear incoming search preferences', async ({ page, isMobile }) => {
+test('venue directory shows booking filters and can clear incoming search preferences', async ({ page }) => {
   await page.goto('/arenas?area=Kodialbail');
-  await expect(page.getByRole('button', { name: isMobile ? 'All' : 'All sports', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Morning', exact: true })).toHaveCount(0);
-  await expect(page.getByLabel('Maximum price per hour')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Clear search preferences' }).click();
+  await expect(page.getByRole('heading', { name: 'Find a venue' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'All', exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Booking date' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Time of day' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Maximum hourly price' })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
   await expect(page).not.toHaveURL(/[?&]area=/);
 });
 
@@ -137,27 +139,24 @@ test('home shows a real live-slot total without duplicate venue cards', async ({
   await expect(live.getByText(/\d+ open slots/)).toBeVisible({ timeout: 30_000 });
 });
 
-test('Google map selects venues and the mobile search bar toggles it', async ({ page, isMobile }) => {
+test('Google map selects venues and the mobile directory header toggles it', async ({ page, isMobile }) => {
   await page.goto('/arenas?view=map');
   const map = page.getByRole('region', { name: 'Venues on map' });
   await expect(map.locator('iframe')).toHaveAttribute('src', /^https:\/\/www\.google\.com\/maps\/embed/);
   await map.getByRole('button', { name: 'Show Mangala Magnus on Google Maps' }).click();
   await expect(map.locator('iframe')).toHaveAttribute('title', 'Google Maps: Mangala Magnus');
-  if (isMobile) { await page.getByRole('searchbox', { name: 'Search venue, area or sport' }).fill('Perfect Pass'); await page.getByRole('searchbox', { name: 'Search venue, area or sport' }).press('Enter'); }
-  else await page.getByRole('searchbox', { name: 'Search venues or sports' }).fill('Perfect Pass');
+  await page.getByRole('searchbox', { name: 'Search venue, area or sport' }).pressSequentially('Perfect Pass');
   await expect(map.getByRole('button', { name: /Show .* on Google Maps/ })).toHaveCount(1);
   if (isMobile) {
     const nav = page.getByRole('navigation', { name: 'Main', exact: true });
     await expect(nav).toHaveCount(0);
-    const search = page.getByRole('search', { name: 'Search venues', exact: true });
-    await search.getByRole('button', { name: 'Show venue cards', exact: true }).click();
+    await page.getByRole('button', { name: 'Show venue cards', exact: true }).click();
     await expect(page).not.toHaveURL(/view=map/);
     await expect(nav.getByRole('link')).toHaveCount(4);
     await expect(nav.getByRole('link', { name: 'Map', exact: true })).toHaveCount(0);
     await expect(nav.getByRole('link', { name: 'Venues', exact: true })).toHaveAttribute('aria-current', 'page');
-    await expect(search.getByRole('button', { name: 'Show venue map', exact: true })).toHaveCSS('color', 'rgb(29, 29, 31)');
     await expect(page).toHaveURL(/q=Perfect(?:%20|\+)Pass/);
-    await search.getByRole('button', { name: 'Show venue map', exact: true }).click();
+    await page.getByRole('button', { name: 'Show venue map', exact: true }).click();
     await expect(page).toHaveURL(/view=map/);
     await expect(nav).toHaveCount(0);
   }

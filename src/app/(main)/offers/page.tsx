@@ -17,7 +17,6 @@ export default async function OffersPage() {
   const none = platform.length === 0 && turf.length === 0;
   return (
     <div className={`container ${styles.page}`}>
-      <nav className={styles.crumbs} aria-label="Breadcrumb"><Link href="/">Home</Link> / <span>Offers</span></nav>
       <h1 className={styles.title}>Offers</h1>
 
       {none && <p className={styles.empty}>No offers are running at the moment. Check back soon, or browse venues to see prices and open slots.</p>}

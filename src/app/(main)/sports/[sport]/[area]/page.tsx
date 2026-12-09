@@ -122,13 +122,6 @@ export default async function SportAreaPage({ params }: Props) {
         ]}
       />
 
-      <nav aria-label="Breadcrumb" className={styles.crumbs}>
-        <Link href="/">Home</Link> <span aria-hidden>›</span>{' '}
-        <Link href="/arenas">Venues in {SITE_CITY}</Link> <span aria-hidden>›</span>{' '}
-        <Link href={`/sports/${sportParam}`}>{sport.label}</Link> <span aria-hidden>›</span>{' '}
-        <span aria-current="page">{area}</span>
-      </nav>
-
       <h1 className={styles.title}>
         {sport.label} {sport.place}s in {area}, {SITE_CITY}
       </h1>

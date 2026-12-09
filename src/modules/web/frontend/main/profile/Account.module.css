@@ -419,3 +419,70 @@
 .shortcuts b { font-size: 15px; }
 .groups { gap: 18px; }
 @media (max-width: 899px) { .layout { gap: 16px; } }
+
+.passportPage { max-width: 820px; color: #301814; }
+.passportHeader { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; min-height: 48px; }
+.passportHeader > span { padding-inline-end: 12px; border-inline-end: 1px solid #ddceca; color: #700d24; font-size: clamp(1.12rem, 4.5vw, 1.65rem); font-weight: 900; letter-spacing: -.04em; }
+.passportHeader h1 { font-size: clamp(1.06rem, 4vw, 1.55rem); font-weight: 850; line-height: 1.15; }
+.passportSettings { display: grid; place-items: center; min-width: 44px; min-height: 44px; margin-inline-start: auto; border: 1px solid #e5d8d1; border-radius: 50%; color: #650d24; background: #fffdfb; }
+
+.passportIdentity {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #4a0000, #80132d);
+  color: #fff;
+}
+
+.passportIdentity::before {
+  content: '';
+  position: absolute;
+  top: -26px;
+  right: -34px;
+  z-index: -1;
+  width: 200px;
+  height: 140px;
+  border: 2px solid #f8d4a240;
+  transform: rotate(19deg);
+  background: radial-gradient(circle at center, transparent 22px, #f8d4a240 23px 24px, transparent 25px),
+    linear-gradient(90deg, transparent calc(50% - 1px), #f8d4a240 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+}
+
+.passportIdentity .whoText h2 { font-size: clamp(1.4rem, 6vw, 2.25rem); line-height: 1.05; overflow-wrap: anywhere; }
+.passportIdentity .whoText span { color: #f2dddd; }
+.passportIdentity :is(.avatar, .photo) { border: 2px solid #fff1dc; }
+.passportIdentity .avatar, .passportIdentity .signInIcon { color: #600b21; background: #f9e5c2; }
+.passportIdentity :is(.cardActions, .editForm) { border-color: #ffffff40; }
+.passportIdentity .primaryBtn { background: #f9dfa3; color: #480916; }
+.passportIdentity .primaryBtn:hover { background: #ffeab9; }
+.passportIdentity .error { color: #ffdeb4; }
+.passportIdentity .cardActions, .passportIdentity .authRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.passportIdentity .input { color: var(--text-primary); background: #fff; }
+
+.passportStats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.passportStats a { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 76px; padding: 10px; border: 1px solid #eaded8; border-radius: 14px; color: #301814; background: #fffdfb; text-decoration: none; }
+.passportStats svg { box-sizing: content-box; flex: none; padding: 6px; border-radius: 9px; background: #e1f2e7; color: #215538; }
+.passportStats a:nth-child(2) svg { background: #f9e7bd; color: #774918; }
+.passportStats a div { display: grid; min-width: 0; }
+.passportStats strong { color: #650d24; font-size: 1.45rem; line-height: 1; }
+.passportStats span { color: #66554e; font-size: .78rem; line-height: 1.2; margin-top: 4px; }
+
+.passportSection > h2 { margin: 0 0 8px; color: #650d24; font-size: .94rem; letter-spacing: .04em; text-transform: uppercase; }
+.passportGame { display: grid; grid-template-columns: minmax(0, 30%) minmax(0, 1fr); align-items: center; gap: 14px; padding: 14px; background: #fffdfb; border-color: #eaded8; }
+.passportVenuePhoto { position: relative; min-height: 104px; height: 100%; border-radius: 12px; overflow: hidden; background: #f3ede5; }
+.passportVenuePhoto img { object-fit: cover; }
+.passportGame h3 { font-size: 1.12rem; line-height: 1.2; overflow-wrap: anywhere; }
+.passportGame p { font-size: .875rem; color: #66554e; margin-top: 4px; }
+.passportGame .primaryBtn { margin-top: 8px; }
+.passportRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 14px; background: #fffdfb; border-color: #eaded8; }
+.passportLink { flex-wrap: nowrap; justify-content: start; min-height: 52px; color: #650d24; text-decoration: none; }
+.passportLink span { margin-inline-start: auto; }
+
+@media (max-width: 520px) {
+  .passportPage { padding-top: 14px; }
+  .passportStats a { flex-direction: column; align-items: flex-start; }
+  .passportHeader { gap: 8px; }
+  .passportIdentity .ghostBtn, .passportIdentity .primaryBtn { padding-inline: 6px; font-size: .82rem; }
+}

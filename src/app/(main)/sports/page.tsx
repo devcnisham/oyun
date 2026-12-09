@@ -19,7 +19,6 @@ export default async function SportsIndexPage() {
   const games = SPORTS.filter((s) => s.value !== 'Padel');
   return (
     <div className={`container ${styles.page}`}>
-      <nav className={styles.crumbs} aria-label="Breadcrumb"><Link href="/">Home</Link> / <span>Sports</span></nav>
       <h1 className={styles.title}>Sports in {SITE_CITY}</h1>
       <p className={styles.lead}>Choose a sport to see the venues that offer it, their prices and today&apos;s open slots.</p>
       <ul className={styles.cards} style={{ margin: 0, padding: 0, listStyle: 'none' }}>

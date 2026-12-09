@@ -26,7 +26,6 @@ export default async function MembershipPage() {
   if (student.active) perks.push({ title: 'Student price', text: `${student.percentOff}% off for approved students. Send your student ID once at checkout.` });
   return (
     <div className={`container ${styles.page}`}>
-      <nav className={styles.crumbs} aria-label="Breadcrumb"><Link href="/">Home</Link> / <span>Account</span></nav>
       <h1 className={styles.title}>Your OYUN account</h1>
       <p className={styles.lead}>There is no paid membership. A free account gives you the following.</p>
       <ul className={styles.perks}>

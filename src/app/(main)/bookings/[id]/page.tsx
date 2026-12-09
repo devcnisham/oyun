@@ -1,4 +1,6 @@
 import { ConfirmationMark } from '@/modules/shared/frontend/OyunMotion';
+import BookingPassMark from '@/modules/web/frontend/main/bookings/BookingPassMark';
+import { bookingPassSport } from '@/modules/web/lib/booking-pass-sport';
 import BookingCountdown from '@/modules/web/frontend/main/bookings/id/BookingCountdown';
 import BookingActionIcon from '@/modules/web/frontend/main/bookings/id/BookingActionIcon';
 import { maskPhone } from '@/modules/shared/lib/phone';
@@ -79,7 +81,10 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
       <div className={styles.card}>
         <header className={styles.ticketHeader}>
           <div className={styles.ticketTitleRow}>
-          <h1 className={styles.turf}>{turf.name}</h1>
+          <div className={styles.passIdentity}>
+            <BookingPassMark sport={bookingPassSport(booking.sport, turf.sports)} onDark />
+            <h1 className={styles.turf}>{turf.name}</h1>
+          </div>
           <div className={`${styles.status} ${active || booking.status === 'checked_in' ? styles.ok : styles.off}`}>
             {active && <ConfirmationMark />}{STATUS_TEXT[booking.status]}
           </div>

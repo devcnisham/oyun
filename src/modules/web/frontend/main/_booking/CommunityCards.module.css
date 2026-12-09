@@ -1,7 +1,8 @@
 .section { margin-top: 36px; }
 .heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
 .heading h2 { font-size: clamp(26px, 2.7vw, 38px); line-height: 1.15; letter-spacing: -.045em; }
-.heading > a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #a40000; font-weight: 700; text-decoration: none; }
+.actions { display: flex; flex-wrap: wrap; column-gap: 16px; }
+.actions a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #a40000; font-weight: 700; text-decoration: none; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 .card { min-width: 0; overflow: hidden; border-radius: 20px; background: #fff; border: 1px solid #e5dfda; }
 .image { position: relative; aspect-ratio: 1.9; }
@@ -16,7 +17,7 @@
 .body a:hover { border-color: #a1a1a6; }
 .section a:focus-visible { outline: 3px solid #6e6e73; outline-offset: 4px; }
 @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } .heading { align-items: flex-start; } .heading > a { flex: none; font-size: 12px; } }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } .heading { flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 12px; } }
 @media (max-width: 768px) {
   .grid { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-inline: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 8px; }
   .grid::-webkit-scrollbar { display: none; }

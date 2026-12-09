@@ -1,5 +1,4 @@
 import { OyunLoader } from '@/modules/shared/frontend/OyunMotion';
-import StudentIdBox from '@/modules/web/frontend/main/arenas/id/StudentIdBox';
 import { createPortal } from 'react-dom';
 import { useDialogFocus } from '@/modules/web/frontend/hooks/use-dialog-focus';
 import type { AddOn, PitchSize, PublicTurf, Slot } from '@/modules/shared/database/types';
@@ -55,7 +54,6 @@ export default function CheckoutSheet({ turf, size, bookableName, dateLabel, sel
               <label className={checkout.field}><span>Mobile number</span><input className={styles.input} name="phone" type="tel" aria-label="10-digit mobile number" placeholder="10-digit mobile number" inputMode="numeric" value={phone} onChange={(e) => form.setPhone(e.target.value)} autoComplete="tel-national" /></label>
             </div>
           </section>
-          <StudentIdBox name={name} phone={phone} />
 
           <section>
             <div className={checkout.sectionTitle}><h3>Offers &amp; rewards</h3><span>Optional</span></div>

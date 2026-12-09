@@ -1,9 +1,13 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
-import TurfCard from '@/modules/web/frontend/TurfCard';
+import Image from 'next/image';
+import Link from 'next/link';
+import FavouriteButton from '@/modules/web/frontend/FavouriteButton';
+import { canOptimize } from '@/modules/shared/backend/images';
+import { rupees } from '@/modules/shared/lib/format';
 import PageSkeleton from '@/modules/shared/frontend/PageSkeleton';
 import type { TurfSummary } from '@/modules/shared/database/types';
 import styles from '@/app/(main)/arenas/page.module.css';
@@ -11,23 +15,30 @@ import { VENUE_SORT_OPTIONS as sortOptions } from '@/modules/web/lib/venue-searc
 import { SPORTS, sportInfo } from '@/modules/web/lib/sports';
 import { filtersToParams, matchesExtras, matchesQuery, parseMaxPrice } from '@/modules/web/backend/search';
 import { getOpenHours } from '@/modules/web/backend/availability-actions';
-import { hasOpenSlot, isTimeWindow, type TimeWindow } from '@/modules/web/lib/availability';
-import { istNow } from '@/modules/shared/lib/time';
+import { hasOpenSlot, isTimeWindow, TIME_WINDOWS, type TimeWindow } from '@/modules/web/lib/availability';
+import { addDays, BOOKING_DAYS, formatTime, istNow } from '@/modules/shared/lib/time';
 
 // Load the map view only when requested.
 const TurfMap = dynamic(() => import('@/modules/web/frontend/TurfMap'), { ssr: false, loading: () => <PageSkeleton variant="content" /> });
 
 
 
-// The list reads its filters from the address bar in the browser, so the page itself can be prebuilt and cached.
-// Re-keying on the filters that come from other pages (home search, top bar) restarts the list state when they change.
+// External navigation replaces the list state. Edits from this page keep focus and location.
 export default function ArenasClient(props: { turfs: TurfSummary[]; areaNames: string[] }) {
-  const sp = useSearchParams();
-  const key = ['q', 'area', 'sport', 'date', 'type', 'sort', 'view'].map((k) => sp.get(k) ?? '').join('|');
-  return <ArenasList key={key} {...props} />;
+  const query = useSearchParams().toString();
+  const [source, setSource] = useState({ query, revision: 0 });
+  const onQueryChange = useCallback((next: string) => setSource(current => ({ ...current, query: next })), [setSource]);
+  if (query !== source.query && query === new URLSearchParams(typeof window === 'undefined' ? query : window.location.search).toString()) {
+    setSource({ query, revision: source.revision + 1 });
+  }
+  return <ArenasList key={source.revision} {...props} onQueryChange={onQueryChange} />;
 }
 
-function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: string[] }) {
+function ArenasList({ turfs, areaNames, onQueryChange }: {
+  turfs: TurfSummary[];
+  areaNames: string[];
+  onQueryChange: (query: string) => void;
+}) {
   const searchParams = useSearchParams();
   const areas = ['All Areas', ...areaNames];
 
@@ -44,6 +55,7 @@ function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: str
 
   const [selectedArea, setSelectedArea] = useState(defaultArea);
   const [selectedSport, setSelectedSport] = useState(urlSport || 'All Sports');
+  const [indoor, setIndoor] = useState(searchParams.get('indoor') === '1');
   const [position, setPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [locationError, setLocationError] = useState('');
   const [sortBy, setSortBy] = useState(sortOptions.some((o) => o.value === urlSort) ? urlSort! : 'featured');
@@ -71,27 +83,29 @@ function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: str
       time,
       view: viewMode,
     });
+    if (indoor) next.set('indoor', '1');
+    else next.delete('indoor');
     const qs = next.toString();
+    if (qs === new URLSearchParams(window.location.search).toString()) return;
+    onQueryChange(qs);
     window.history.replaceState(null, '', qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
-  }, [searchQuery, selectedArea, selectedSport, sortBy, maxPrice, amenities, date, time, viewMode]);
+  }, [searchQuery, selectedArea, selectedSport, sortBy, maxPrice, amenities, date, time, viewMode, indoor, onQueryChange]);
 
-  // Open slots for the chosen day (today when only a time of day is chosen), fetched when the choice changes
+  // Show next slots for today by default without filtering venues until a day or time is selected.
   const today = useMemo(() => istNow().date, []);
-  const queryDate = date || (time ? today : '');
-  const [openSlots, setOpenSlots] = useState<{ date: string; hours: Record<string, number[]> } | null>(null);
+  const queryDate = date || today;
+  const [openSlots, setOpenSlots] = useState<{ date: string; hours: Awaited<ReturnType<typeof getOpenHours>> | null } | null>(null);
   useEffect(() => {
-    if (!queryDate) return;
     let cancelled = false;
     getOpenHours(queryDate)
       .then((hours) => !cancelled && setOpenSlots({ date: queryDate, hours }))
-      .catch(() => {});
+      .catch(() => { if (!cancelled) setOpenSlots({ date: queryDate, hours: null }); });
     return () => {
       cancelled = true;
     };
   }, [queryDate]);
-  const checking = queryDate !== '' && openSlots?.date !== queryDate;
-  // An empty answer means the day is outside the booking window: show everything rather than nothing
-  const openHours = !checking && openSlots && Object.keys(openSlots.hours).length > 0 ? openSlots.hours : null;
+  const checking = Boolean(date || time) && openSlots?.date !== queryDate;
+  const openHours = openSlots?.date === queryDate && openSlots.hours ? openSlots.hours : null;
 
   const filtered = useMemo(() => {
     let result = [...turfs];
@@ -116,10 +130,12 @@ function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: str
       result = result.filter((t) => t.sports.includes(selectedSport));
     }
 
+    if (indoor) result = result.filter((t) => [t.name, t.surface, t.description, ...t.amenities].some((value) => /\bindoor\b/i.test(value)));
+
     result = result.filter((t) => matchesExtras(t, { maxPrice, amenities }));
 
     // Filter by open slots on the chosen day and time of day
-    if (openHours) result = result.filter((t) => hasOpenSlot(openHours[t.id] ?? [], time));
+    if ((date || time) && openHours) result = result.filter((t) => !openHours[t.id] || hasOpenSlot(openHours[t.id].hours, time));
 
     // Filter by search
     if (searchQuery.trim()) {
@@ -141,142 +157,201 @@ function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: str
         result.sort((a, b) => b.pricePerHour - a.pricePerHour);
         break;
       case 'availability':
-        result.sort((a, b) => b.availableToday - a.availableToday);
+        result.sort((a, b) => (openHours?.[b.id]?.hours.filter(hour => hasOpenSlot([hour], time)).length ?? b.availableToday) - (openHours?.[a.id]?.hours.filter(hour => hasOpenSlot([hour], time)).length ?? a.availableToday));
         break;
       default:
         result.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
     }
 
     return result;
-  }, [position, turfs, selectedCity, selectedArea, selectedSport, sortBy, searchQuery, maxPrice, amenities, openHours, time, placeType]);
+  }, [position, turfs, selectedCity, selectedArea, selectedSport, sortBy, searchQuery, maxPrice, amenities, openHours, date, time, placeType, indoor]);
 
-  const hasSearchPreferences = selectedArea !== 'All Areas' || maxPrice > 0 || amenities.length > 0 || Boolean(date || time);
+  const hasFilters = selectedArea !== 'All Areas' || maxPrice > 0 || amenities.length > 0 || Boolean(date || time || indoor);
+  const prices = [...new Set([500, 750, 1000, 1500, 2000, ...(maxPrice ? [maxPrice] : [])])].sort((a, b) => a - b);
 
+  function clearPreferences() {
+    setSelectedArea('All Areas');
+    setMaxPrice(0);
+    setAmenities([]);
+    setDate('');
+    setTime('');
+    setIndoor(false);
+  }
+
+  function changeSort(value: string) {
+    if (value !== 'nearest') {
+      setSortBy(value);
+      setLocationError('');
+      return;
+    }
+    if (!navigator.geolocation || !turfs.some(t => typeof t.lat === 'number' && typeof t.lng === 'number')) {
+      setLocationError('Venue distances are currently unavailable.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setPosition({ lat: coords.latitude, lng: coords.longitude });
+        setSortBy('nearest');
+        setLocationError('');
+      },
+      () => setLocationError('Allow location access to sort nearby venues.'),
+      { timeout: 10000 },
+    );
+  }
 
   return (
-    <div className={`${styles.page} ${viewMode === 'map' ? styles.mapView : ''}`}>
-      {/* Header */}
-      <div className={styles.header}>
-        <div className="container">
-          <div className={styles.headerInner}>
-            <div>
-
-              <h1 className="sr-only">{selectedSport === 'All Sports' ? 'Sports Arenas' : selectedSport + ' Arenas'}</h1>
-              {(checking || hasSearchPreferences) && <div className={styles.pageDesc}>
-                {checking && <span role="status">Checking open slots…</span>}
-                {hasSearchPreferences && <button type="button" className={styles.clearFilters} onClick={() => { setSelectedArea('All Areas'); setMaxPrice(0); setAmenities([]); setDate(''); setTime(''); }}>Clear search preferences</button>}
-              </div>}
-            </div>
+    <div className={styles.page}>
+      <header className={styles.banner}>
+        <div className={`container ${styles.bannerInner}`}>
+          <div className={styles.brand} aria-hidden="true">OYUN</div>
+          <div className={styles.bannerTitle}>
+            <h1>Find a venue</h1>
+            <p><Icon name="pin" />{selectedCity}</p>
           </div>
-
-          {/* Row 1: search, sort, grid/map */}
-          <div className={styles.filterBar}>
-            <div className={styles.searchInputWrap}>
-              <svg className={styles.searchIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="18" height="18" aria-hidden>
-                <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" strokeLinecap="round" />
-              </svg>
-              <input
-                id="arena-search"
-                type="search"
-                placeholder="Search venues or sports"
-                aria-label="Search venues or sports"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className={styles.searchInput}
-                enterKeyHint="search"
-              />
-              {searchQuery && (
-                <button className={styles.searchClear} onClick={() => setSearchQuery('')} aria-label="Clear search">✕</button>
-              )}
-            </div>
-
-            {/* Native select laid over a compact button: icon-only on phones, with the label on desktop */}
-            <label className={styles.ctrlBtn} title="Sort">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" />
-              </svg>
-              <span className={styles.ctrlLabel}>{sortOptions.find((o) => o.value === sortBy)?.label}</span>
-              <select id="arena-sort" className={styles.overlaySelect} value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort venues">
-                {sortOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </label>
-
-            <button
-              className={styles.ctrlBtn}
-              onClick={() => setViewMode(viewMode === 'grid' ? 'map' : 'grid')}
-              aria-label={viewMode === 'grid' ? 'Show map' : 'Show list'}
-              title={viewMode === 'grid' ? 'Map' : 'List'}
-            >
-              {viewMode === 'grid' ? (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" /><line x1="9" y1="3" x2="9" y2="18" /><line x1="15" y1="6" x2="15" y2="21" /></svg>
-              ) : (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg>
-              )}
-              <span className={styles.ctrlLabel}>{viewMode === 'grid' ? 'Map' : 'List'}</span>
-            </button>
-          </div>
-
-          {/* Row 2: area picker chip, then sports */}
-          <div className={styles.chipRowWrap}>
-            <div className={styles.chipRow}>
-              {['All Sports', ...SPORTS.map((s) => s.value)].map((sport) => (
-                <button
-                  key={sport}
-                  id={`filter-sport-${sport.replace(/\s+/g, '-').toLowerCase()}`}
-                  className={`${styles.chip} ${selectedSport === sport ? styles.chipOn : ''}`}
-                  onClick={() => setSelectedSport(sport)}
-                  aria-pressed={selectedSport === sport}
-                >
-                  {sport === 'All Sports' ? 'All sports' : sport}
-                </button>
-              ))}
-            </div>
-          </div>
+          <button type="button" className={styles.mapButton} onClick={() => setViewMode(viewMode === 'grid' ? 'map' : 'grid')} aria-label={viewMode === 'grid' ? 'Show venue map' : 'Show venue cards'}>
+            <Icon name={viewMode === 'grid' ? 'map' : 'list'} />
+            {viewMode === 'grid' ? 'Map' : 'List'}
+          </button>
         </div>
-      </div>
-
-      {viewMode === 'grid' && <div className={`container ${styles.mobileFilters}`}>
-        <div className={styles.sportRail} role="group" aria-label="Filter venues by sport">{['All Sports', ...SPORTS.map(s => s.value)].map(s => <button type="button" key={s} aria-pressed={selectedSport === s} onClick={() => setSelectedSport(s)}>{s === 'All Sports' ? 'All' : s}</button>)}</div>
-        <div className={styles.mobileSort}><strong>{filtered.length} venues</strong><div>
-          <button type="button" aria-pressed={sortBy === 'nearest'} onClick={() => { if (!navigator.geolocation) { setLocationError('Location is unavailable in this browser.'); return; } navigator.geolocation.getCurrentPosition(p => { if (!turfs.some(t => typeof t.lat === 'number' && typeof t.lng === 'number')) { setLocationError('Venue coordinates are not available yet.'); return; } setPosition({lat:p.coords.latitude,lng:p.coords.longitude}); setSortBy('nearest'); setLocationError(''); }, () => setLocationError('Allow location access to sort nearby venues.'), { timeout: 10000 }); }}>Nearest</button>
-          <button type="button" aria-pressed={sortBy === 'rating'} onClick={() => setSortBy('rating')}>Top rated</button>
-          <button type="button" aria-pressed={sortBy === 'price-low'} onClick={() => setSortBy('price-low')}>Price</button>
-        </div></div>{locationError && <p role="status" className={styles.locationError}>{locationError}</p>}
-      </div>}
+      </header>
 
       <div className={`container ${styles.body}`}>
-        {/* Grid */}
-        <div className={styles.main}>
-          {filtered.length === 0 ? (
-            <div className={styles.emptyState}>
-              <div className={styles.emptyIcon}></div>
-              <h2 className={styles.emptyTitle}>No venues found</h2>
-              <p className={styles.emptyDesc}>Try a different area, price, day or search term.</p>
-              <button className="btn btn--secondary" onClick={() => { setSelectedArea('All Areas'); setSelectedSport('All Sports'); setMaxPrice(0); setAmenities([]); setDate(''); setTime(''); setSearchQuery(''); }}>
-                Clear Filters
-              </button>
-            </div>
-          ) : viewMode === 'map' ? (
-            <div className={styles.mapContainer}>
-              <TurfMap turfs={filtered} />
-            </div>
-          ) : (
-            <>
-            <h2 className="sr-only">{filtered.length} venues found</h2>
-            <div className={styles.grid}>
-              {filtered.map((turf, i) => (
-                // Above-the-fold cards paint at once: a fade-in starts at opacity 0 and would hold back the LCP image
-                <div key={turf.id}>
-                  <TurfCard turf={turf} eager={i < 4} date={date || undefined} />
-                </div>
-              ))}
-            </div>
-            </>
-          )}
+        <form className={styles.search} role="search" aria-label="Search venues" onSubmit={(event) => event.preventDefault()}>
+          <Icon name="search" />
+          <input type="search" aria-label="Search venue, area or sport" placeholder="Search venue or area" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} enterKeyHint="search" />
+          {searchQuery && <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search">×</button>}
+        </form>
+
+        <div className={styles.sports} role="group" aria-label="Filter venues by sport">
+          {['All Sports', ...SPORTS.map(sport => sport.value)].map(sport => (
+            <button type="button" key={sport} className={styles.chip} aria-pressed={selectedSport === sport} onClick={() => setSelectedSport(sport)}>
+              {sport === 'All Sports' ? 'All' : sport}
+            </button>
+          ))}
         </div>
+
+        <div className={styles.filters}>
+          <label className={styles.select}>
+            <Icon name="calendar" />
+            <select aria-label="Booking date" value={date} onChange={event => setDate(event.target.value)}>
+              <option value="">Date</option>
+              {Array.from({ length: BOOKING_DAYS }, (_, offset) => {
+                const day = addDays(today, offset);
+                return <option key={day} value={day}>{offset === 0 ? 'Today' : new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(day))}</option>;
+              })}
+            </select>
+          </label>
+          <label className={styles.select}>
+            <Icon name="clock" />
+            <select aria-label="Time of day" value={time} onChange={event => setTime(isTimeWindow(event.target.value) ? event.target.value : '')}>
+              <option value="">Time</option>
+              {TIME_WINDOWS.map(window => <option key={window.value} value={window.value}>{window.label}</option>)}
+            </select>
+          </label>
+          <label className={styles.select}>
+            <span aria-hidden="true">₹</span>
+            <select aria-label="Maximum hourly price" value={maxPrice} onChange={event => setMaxPrice(Number(event.target.value))}>
+              <option value={0}>Price</option>
+              {prices.map(price => <option key={price} value={price}>≤ {rupees(price)}</option>)}
+            </select>
+          </label>
+          <button type="button" className={styles.chip} aria-pressed={indoor} onClick={() => setIndoor(!indoor)}><Icon name="indoor" />Indoor</button>
+          <details className={styles.more}>
+            <summary className={styles.chip} aria-label="More filters" title="More filters"><Icon name="filters" /></summary>
+            <div className={styles.morePanel}>
+              <label>Area<select value={selectedArea} onChange={event => setSelectedArea(event.target.value)}>{areas.map(area => <option key={area}>{area}</option>)}</select></label>
+              {amenityOptions.length > 0 && <fieldset>
+                <legend>Amenities</legend>
+                {amenityOptions.map(amenity => <label key={amenity}><input type="checkbox" checked={amenities.includes(amenity)} onChange={event => setAmenities(event.target.checked ? [...amenities, amenity] : amenities.filter(value => value !== amenity))} />{amenity}</label>)}
+              </fieldset>}
+            </div>
+          </details>
+        </div>
+
+        <div className={styles.results}>
+          <h2 aria-live="polite">{filtered.length} {filtered.length === 1 ? 'venue' : 'venues'}</h2>
+          <label className={styles.select}>
+            <select aria-label="Sort venues" value={sortBy} onChange={event => changeSort(event.target.value)}>
+              {sortOptions.map(option => <option key={option.value} value={option.value}>{option.value === 'featured' ? 'Recommended' : option.label}</option>)}
+            </select>
+          </label>
+        </div>
+        {(hasFilters || locationError) && <div className={styles.feedback}>
+          {hasFilters && <button type="button" onClick={clearPreferences}>Clear filters</button>}
+          {checking && <span role="status">Checking open slots…</span>}
+          {(date || time) && !checking && !openHours && <span role="status">Slot availability is temporarily unavailable.</span>}
+          {locationError && <span role="status">{locationError}</span>}
+        </div>}
+        {filtered.length === 0 ? (
+          <div className={styles.emptyState}>
+            <h2>No venues found</h2>
+            <p>Try a different area, price, day or search term.</p>
+            <button className="btn btn--secondary" onClick={() => { clearPreferences(); setSelectedSport('All Sports'); setSearchQuery(''); }}>Clear search and filters</button>
+          </div>
+        ) : viewMode === 'map' ? <TurfMap turfs={filtered} /> : (
+          <div className={styles.grid}>
+            {filtered.map((turf, index) => {
+              const slots = openHours?.[turf.id]?.starts.filter(slot => hasOpenSlot([slot.hour], time));
+              return <DirectoryCard key={turf.id} turf={turf} eager={index < 3} date={date} today={today} slots={slots} />;
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
+}
+
+function DirectoryCard({ turf, eager, date, today, slots }: {
+  turf: TurfSummary;
+  eager: boolean;
+  date: string;
+  today: string;
+  slots?: { hour: number; minute: number }[];
+}) {
+  const photo = turf.images[0];
+  const next = slots?.[0];
+  const isToday = !date || date === today;
+  const count = slots?.length;
+  const location = [...new Set([turf.area, turf.city].filter(Boolean))].join(', ');
+  return (
+    <article className={styles.card}>
+      <FavouriteButton turfId={turf.id} turfName={turf.name} className={styles.save} />
+      <Link href={date ? `/arenas/${turf.id}?date=${encodeURIComponent(date)}` : `/arenas/${turf.id}`} aria-label={`Book ${turf.name}`} className={styles.cardLink}>
+        <div className={styles.photo}>
+          {photo ? <Image src={photo} alt="" fill sizes="(max-width: 699px) 100vw, (max-width: 1059px) 50vw, 380px" loading={eager ? 'eager' : 'lazy'} unoptimized={!canOptimize(photo)} /> : <span className={styles.photoFallback}>{turf.sports[0]}</span>}
+          {turf.isFeatured && <span className={styles.featured}>★ Featured</span>}
+          {count !== undefined && <div className={styles.slotOverlay}>
+            <span><i data-open={count > 0} />{count === 0 ? `No slots${isToday ? ' today' : ''}` : `${count} ${count === 1 ? 'slot' : 'slots'}${isToday ? ' today' : ' available'}`}</span>
+            {next && <span><Icon name="calendar" />Next: {formatTime(next.hour, next.minute)}</span>}
+          </div>}
+        </div>
+        <div className={styles.cardBody}>
+          <h3>{turf.name}</h3>
+          {location && <p className={styles.location}><Icon name="pin" />{location}</p>}
+          {!!turf.sports.length && <div className={styles.tags}>{turf.sports.map(sport => <span key={sport}>{sport}</span>)}</div>}
+          {!!turf.amenities.length && <div className={`${styles.tags} ${styles.amenities}`}>{turf.amenities.slice(0, 3).map(amenity => <span key={amenity}>{amenity}</span>)}</div>}
+          <div className={styles.cardFooter}>
+            <div className={styles.price}><small>From</small><strong>{rupees(turf.pricePerHour)}</strong><span>/hr</span></div>
+            <span className={styles.viewSlots}>View slots <Icon name="chevron" /></span>
+          </div>
+        </div>
+      </Link>
+    </article>
+  );
+}
+
+const iconPaths = {
+  pin: 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  map: 'm3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2V5ZM9 3v15M15 6v15',
+  list: 'M4 6h16M4 12h16M4 18h16',
+  search: 'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-2 6 5 5',
+  calendar: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16',
+  clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-10-5v5l3 2',
+  indoor: 'm3 10 9-7 9 7v11H3z',
+  filters: 'M3 6h18M3 12h18M3 18h18M8 4v4m8 2v4m-6 2v4',
+  chevron: 'm9 5 7 7-7 7',
+};
+
+function Icon({ name }: { name: keyof typeof iconPaths }) {
+  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={iconPaths[name]} /></svg>;
 }

@@ -6,7 +6,7 @@ import { rupees } from '@/modules/shared/lib/format';
 import styles from './BookingHome.module.css';
 import FavouriteButton from '@/modules/web/frontend/FavouriteButton';
 
-export default function VenueCard({ turf, eager = false, date, showSave = false, showAmenities = false }: { turf: PublicTurf & { availableToday?: number }; eager?: boolean; date?: string; showSave?: boolean; showAmenities?: boolean }) {
+export default function VenueCard({ turf, eager = false, date, nextSlot, showSave = false, showAmenities = false }: { turf: PublicTurf & { availableToday?: number }; eager?: boolean; date?: string; nextSlot?: string; showSave?: boolean; showAmenities?: boolean }) {
   const photo = turf.images[0];
   return (
     <article data-home-reveal className={`${styles.venue} ${showSave ? styles.withSave : ''}`}>
@@ -23,6 +23,7 @@ export default function VenueCard({ turf, eager = false, date, showSave = false,
         <div className={styles.venueBody}>
           <h3>{turf.name}</h3>
           <p className={styles.venueLocation}>{turf.city}</p>
+          {nextSlot && <p className={styles.nextSlot}>Next slot {date ? '' : 'today '}at <strong>{nextSlot}</strong></p>}
           <div className={styles.amenityRow}>{showAmenities && turf.amenities.slice(0, 3).map(amenity => <span key={amenity}>{amenity}</span>)}</div>
           <div className={styles.venueBottom}>
             <div><span className={styles.from}>From</span><span className={styles.price}>{rupees(turf.pricePerHour)}<small>/hr</small></span></div>

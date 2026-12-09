@@ -271,6 +271,7 @@ export interface Booking {
   id: string;
   code: string; // check-in code shown as QR
   turfId: string;
+  sport?: string; // sport of the reserved bookable when known
   date: string;
   hour: number;
   hours?: number[]; // all slot hours in this unified order (R010)

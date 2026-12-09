@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 test('home opens the booking feed directly on every screen', async ({ page }) => {
   await page.goto('/booking');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Book venues and courts in Mangalore');
-  await expect(page.getByRole('search', { name: 'Find a venue' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Search venues' })).toBeVisible();
   await expect(page.getByRole('img', { name: /QR code that opens OYUN on your phone/ })).toHaveCount(0);
   await expect(page.getByRole('img', { name: /OYUN app: browse turfs/ })).toHaveCount(0);
   const venue = page.locator('a[href^="/arenas/"]').first();
@@ -20,7 +20,9 @@ test('home opens the booking feed directly on every screen', async ({ page }) =>
 
 test('home search carries its query into venue results', async ({ page }) => {
   await page.goto('/booking');
-  const search = page.getByRole('search', { name: 'Find a venue' });
+  const topBar = page.getByRole('navigation', { name: 'Main navigation' });
+  await topBar.getByRole('button', { name: 'Search venues' }).click();
+  const search = page.getByRole('dialog', { name: 'Search venues' }).getByRole('search');
   await search.getByRole('searchbox').fill('Kodialbail');
   await search.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page).toHaveURL(/\/arenas\?/);
@@ -45,7 +47,7 @@ test('home remains readable at tablet width', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop context can resize to tablet');
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto('/booking');
-  await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Search venues' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 

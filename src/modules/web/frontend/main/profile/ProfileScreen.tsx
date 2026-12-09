@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { getBookingSummaries } from '@/modules/web/backend/booking-actions';
+import Image from 'next/image';
+import { canOptimize } from '@/modules/shared/backend/images';
+import { upcomingBookings } from '@/modules/web/lib/booking-timing';
+import { getBookingSummaries, type BookingSummary } from '@/modules/web/backend/booking-actions';
 import { useFavourites } from '@/modules/web/frontend/hooks/favourites';
 import { getMyBookingIds, getProfile, saveProfile, signOutDevice } from '@/modules/web/frontend/hooks/device';
 import { openConsentSettings } from '@/modules/web/frontend/consent/consent';
@@ -12,10 +15,20 @@ import ProfileIcon from '@/modules/web/frontend/main/profile/ProfileIcon';
 import ProfileMenu from '@/modules/web/frontend/main/profile/ProfileMenu';
 import styles from '@/modules/web/frontend/main/profile/Account.module.css';
 
-export default function ProfileScreen({ supportEmail, walletBalance, offerCount }: { supportEmail: string; walletBalance: number | null; offerCount: number }) {
+export default function ProfileScreen({ supportEmail, walletBalance, offerCount, accountName, crewEnabled }: { supportEmail: string; walletBalance: number | null; offerCount: number; accountName?: string; crewEnabled: boolean }) {
   const { ids } = useFavourites();
+  const [bookingLoadFailed, setBookingLoadFailed] = useState(false);
   const [games, setGames] = useState<number | null>(null);
-  useEffect(() => { getBookingSummaries(getMyBookingIds()).then(b => setGames(b.filter(x => x.status === 'checked_in').length)).catch(() => setGames(null)); }, []);
+  const [nextBooking, setNextBooking] = useState<BookingSummary>();
+  useEffect(() => {
+    let active = true;
+    getBookingSummaries(getMyBookingIds()).then(bookings => {
+      if (!active) return;
+      setGames(bookings.filter(booking => booking.status === 'checked_in').length);
+      setNextBooking(upcomingBookings(bookings, Date.now())[0]);
+    }).catch(() => { if (active) setBookingLoadFailed(true); });
+    return () => { active = false; };
+  }, []);
   const [loaded, setLoaded] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -45,21 +58,24 @@ export default function ProfileScreen({ supportEmail, walletBalance, offerCount 
   };
 
   return (
-    <div className={`container ${styles.page}`}>
-      <h1 className={styles.pageTitle}>Account</h1>
+    <div className={`container ${styles.page} ${styles.passportPage}`}>
+      <header className={styles.passportHeader}>
+        <span aria-hidden="true">OYUN</span>
+        <h1>Player Passport</h1>
+        <Link href="/settings" className={styles.passportSettings} aria-label="Settings"><ProfileIcon name="gear" /></Link>
+      </header>
 
-      <div className={styles.layout}>
-        <aside className={styles.side}>
+      <div className={styles.groups}>
           {clerkEnabled ? (
-            <AccountCard />
+            <AccountCard accountName={accountName} />
           ) : !loaded ? (
-            <div className={styles.card} aria-busy="true" style={{ minHeight: 160 }} />
+            <div className={`${styles.card} ${styles.passportIdentity}`} aria-busy="true" style={{ minHeight: 160 }} />
           ) : signedIn ? (
-            <section className={styles.card}>
+            <section className={`${styles.card} ${styles.passportIdentity}`}>
               <div className={styles.who}>
                 <div className={styles.avatar} aria-hidden>{name.trim().charAt(0).toUpperCase() || 'P'}</div>
                 <div className={styles.whoText}>
-                  <b>{name.trim() || 'Player'}</b>
+                  <h2>{name.trim() || 'Player'}</h2>
                   {phone && <span>+91 {phone.replace(/(\d{5})(\d{5})/, '$1 $2')}</span>}
                 </div>
               </div>
@@ -95,7 +111,7 @@ export default function ProfileScreen({ supportEmail, walletBalance, offerCount 
               )}
             </section>
           ) : (
-            <section className={`${styles.card} ${styles.signInCard}`}>
+            <section className={`${styles.card} ${styles.signInCard} ${styles.passportIdentity}`}>
               <div className={styles.signInIcon} aria-hidden><ProfileIcon name="user" /></div>
               <h2>Sign in to OYUN</h2>
               <div className={styles.authRow}>
@@ -104,20 +120,44 @@ export default function ProfileScreen({ supportEmail, walletBalance, offerCount 
               </div>
             </section>
           )}
-        </aside>
+        <div className={styles.passportStats} aria-label="Player history">
+          <Link href="/bookings"><ProfileIcon name="pitch" /><div><strong>{games ?? '—'}</strong><span>Games played</span></div></Link>
+          <Link href="/saved"><ProfileIcon name="heart" /><div><strong>{ids.length}</strong><span>Saved venues</span></div></Link>
+          <Link href="/offers"><ProfileIcon name="ticket" /><div><strong>{offerCount}</strong><span>Offers</span></div></Link>
+        </div>
 
-        <div className={styles.groups}>
-          <div className={styles.stats}>
-            <Link href="/bookings"><strong>{games ?? '—'}</strong><span>Games</span></Link>
-            <Link href="/saved"><strong>{ids.length}</strong><span>Saved</span></Link>
-            <Link href="/offers"><strong>{offerCount}</strong><span>Offers</span></Link>
-          </div>
+        <section aria-labelledby="passport-next" className={styles.passportSection}>
+          <h2 id="passport-next">Your next game</h2>
+          {nextBooking ? <div className={`${styles.card} ${styles.passportGame}`}>
+            <div className={styles.passportVenuePhoto}>
+              <Image src={nextBooking.image} alt="" fill sizes="(max-width: 480px) 96px, 156px" unoptimized={!canOptimize(nextBooking.image)} />
+            </div>
+            <div>
+              <h3>{nextBooking.turfName}</h3>
+              {nextBooking.area && <p>{nextBooking.area}</p>}
+              <p><time dateTime={nextBooking.date}>{new Date(nextBooking.startsAt).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}</time> · {nextBooking.timeLabel}</p>
+              <Link className={styles.primaryBtn} href={`/bookings/${nextBooking.id}`}>View booking</Link>
+            </div>
+          </div> : bookingLoadFailed ? <div className={`${styles.card} ${styles.passportRow}`}>
+            <span>Could not load your next booking.</span>
+            <Link className={styles.ghostBtn} href="/bookings">My bookings</Link>
+          </div> : games !== null ? <div className={`${styles.card} ${styles.passportRow}`}>
+            <span>No upcoming bookings</span>
+            <Link className={styles.ghostBtn} href="/arenas">Find a venue</Link>
+          </div> : <div className={styles.card} aria-busy="true">Checking your bookings…</div>}
+        </section>
+
+        {crewEnabled && <section aria-labelledby="passport-crew" className={styles.passportSection}>
+          <h2 id="passport-crew">My Crew</h2>
+          <Link className={`${styles.card} ${styles.passportRow} ${styles.passportLink}`} href="/profile/crews">
+            <ProfileIcon name="user" /><strong>Open My Crew</strong><span aria-hidden="true">›</span>
+          </Link>
+        </section>}
           <Link href="/membership" className={styles.wallet}><span>Wallet balance<strong>{walletBalance === null ? 'Sign in' : `₹${walletBalance.toLocaleString('en-IN')}`}</strong></span><ProfileIcon name="ticket" /></Link>
           <div className={styles.shortcuts}>
             <Link href="/matches"><ProfileIcon name="user" /><b>Play together</b></Link>
             <Link href="/tournaments"><ProfileIcon name="ticket" /><b>Tournaments</b></Link>
-            <Link href="/offers"><ProfileIcon name="briefcase" /><b>Offers</b></Link>
-            <Link href="/saved"><ProfileIcon name="heart" /><b>Saved venues</b></Link>
+            <Link href="/help"><ProfileIcon name="help" /><b>Help</b></Link>
           </div>
           <ProfileMenu
             title="Help and settings"
@@ -140,7 +180,6 @@ export default function ProfileScreen({ supportEmail, walletBalance, offerCount 
             <span aria-hidden>·</span>
             <Link href="/privacy">Privacy</Link>
           </p>
-        </div>
       </div>
     </div>
   );

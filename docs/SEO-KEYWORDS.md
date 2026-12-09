@@ -28,6 +28,8 @@ The `/` landing page (4 Dec 2026) targets "Oyun turf booking" and "turf booking 
 - Booking and account pages are accessible on every screen size; there is no desktop QR gate or bypass cookie.
 - The desktop marketing landing page and phone demo have been removed. Public routes, sitemap membership and robots rules are unchanged.
 
+- `/profile/crews` and its detail and invite pages require sign-in and are excluded from public search and the sitemap. The per-crew live updates endpoint is private and captain-only.
+
 ## KPIs (review weekly in Search Console and GA4)
 1. Indexed pages vs sitemap pages (target 95%+ within 4 weeks of launch).
 2. Impressions and clicks for the head terms above; average position per term.

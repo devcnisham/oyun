@@ -76,12 +76,6 @@ export default async function GuideDetailPage({ params }: Props) {
         ]}
       />
 
-      <nav aria-label="Breadcrumb" className={styles.crumbs}>
-        <Link href="/">Home</Link> <span aria-hidden>›</span>{' '}
-        <Link href="/guides">Guides</Link> <span aria-hidden>›</span>{' '}
-        <span aria-current="page">{guide.category}</span>
-      </nav>
-
       <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
         <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--primary-700)', background: '#fff0ed', padding: '4px 10px', borderRadius: '6px' }}>
           {guide.category}
