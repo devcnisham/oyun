@@ -40,6 +40,7 @@ const nextConfig: NextConfig = {
       { source: "/venues", destination: "/arenas", permanent: false },
       // Old addresses Search Console reports as 404
       { source: "/turfs/mangalore", destination: "/arenas", permanent: false },
+      { source: "/turfs/kadri", destination: "/arenas", permanent: false },
       { source: "/curated", destination: "/arenas", permanent: false },
     ];
   },
