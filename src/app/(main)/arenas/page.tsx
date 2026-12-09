@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { ogBase } from '@/modules/web/lib/seo';
 import { Suspense } from 'react';
 import { listAreas, listPublicTurfs } from '@/modules/web/database/queries';
-import EntryLoginPrompt from '@/modules/web/frontend/EntryLoginPrompt';
 import JsonLd from '@/modules/web/frontend/JsonLd';
 import { breadcrumbSchema, itemListSchema } from '@/modules/web/lib/schema';
 import ArenasClient from '@/modules/web/frontend/main/arenas/ArenasClient';
@@ -28,7 +27,6 @@ export default async function ArenasPage() {
     <Suspense fallback={<div className={styles.loading}>Loading arenas...</div>}>
       <ArenasClient turfs={turfs} areaNames={listAreas(turfs)} />
     </Suspense>
-    <EntryLoginPrompt />
     </>
   );
 }

@@ -145,7 +145,70 @@
 }
 @keyframes sheetUp { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
 
+/* Motion: backdrop fade, staggered content, step progress, tile and button feedback, error shake. */
+.dialog[open]::backdrop { animation: backdropIn .25s ease-out; }
+@keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
+
+@keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.dialog[open] .steps { animation: riseIn .35s .06s cubic-bezier(.2, .8, .2, 1) backwards; }
+.dialog[open] .body h1 { animation: riseIn .35s .12s cubic-bezier(.2, .8, .2, 1) backwards; }
+.dialog[open] .method { animation: riseIn .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+.dialog[open] .method:nth-child(1) { animation-delay: .14s; }
+.dialog[open] .method:nth-child(2) { animation-delay: .19s; }
+.dialog[open] .method:nth-child(3) { animation-delay: .24s; }
+.dialog[open] .method:nth-child(4) { animation-delay: .29s; }
+.dialog[open] .order { animation: riseIn .4s .34s cubic-bezier(.2, .8, .2, 1) backwards; }
+.dialog[open] .footer { animation: riseIn .4s .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+
+/* Step connector fills left to right, the current step pulses */
+.steps li + li::before { transform-origin: left center; background: linear-gradient(90deg, #9e0a0a 50%, #e3d8d2 50%) right / 200% 100%; transition: background-position .5s cubic-bezier(.2, .8, .2, 1); }
+.steps li[data-state="done"] + li::before, .steps li[data-state="current"]::before { background: linear-gradient(90deg, #9e0a0a 50%, #e3d8d2 50%) left / 200% 100%; }
+.steps li > span { transition: background .3s, color .3s, box-shadow .3s, transform .3s; }
+.steps li[data-state="current"] > span { animation: stepPulse 2s ease-in-out infinite; }
+.steps li[data-state="done"] > span { animation: stepPop .35s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes stepPulse { 0%, 100% { box-shadow: 0 0 0 2px #9e0a0a, 0 0 0 2px #9e0a0a00; } 50% { box-shadow: 0 0 0 2px #9e0a0a, 0 0 0 7px #9e0a0a26; } }
+@keyframes stepPop { 0% { transform: scale(.7); } 100% { transform: scale(1); } }
+
+/* Test-mode dot blinks */
+.header > span::before { animation: dotBlink 1.8s ease-in-out infinite; }
+@keyframes dotBlink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* Method tiles lift on hover and pop when chosen */
+.method { transition: border-color .15s, box-shadow .15s, background .15s, transform .18s cubic-bezier(.2, .8, .2, 1); }
+.method:hover { transform: translateY(-2px); box-shadow: 0 8px 18px #2b1e1a14; }
+.method:active { transform: translateY(0) scale(.98); }
+.selected .methodIcon { animation: iconPop .35s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes iconPop { 0% { transform: scale(.8) rotate(-6deg); } 100% { transform: none; } }
+
+/* The panel under the tiles slides in each time the method changes (it is keyed on the method) */
+.methodBody { animation: bodySwap .28s cubic-bezier(.2, .8, .2, 1); transform-origin: top center; }
+@keyframes bodySwap { from { opacity: 0; transform: translateY(-6px) scale(.985); } to { opacity: 1; transform: none; } }
+.apps button, .banks button { transition: border-color .15s, background .15s, color .15s, transform .12s; }
+.apps button:active, .banks button:active { transform: scale(.96); }
+
+/* Pay button: sheen on hover, soft glow while it is the only thing to press */
+.primary { position: relative; overflow: hidden; }
+.primary::after {
+  content: ''; position: absolute; inset: 0; transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent 30%, #ffffff26 50%, transparent 70%); pointer-events: none;
+}
+.primary:hover:not(:disabled)::after { transform: translateX(120%); transition: transform .7s ease; }
+.primary:active:not(:disabled) { transform: scale(.985); }
+
+/* Errors slide in and shake once (keyed in the markup so a repeat error replays it) */
+.error { animation: errorIn .4s cubic-bezier(.2, .8, .2, 1), shake .4s .05s ease-in-out; }
+@keyframes errorIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes shake { 0%, 100% { translate: 0; } 20% { translate: -5px; } 40% { translate: 5px; } 60% { translate: -3px; } 80% { translate: 3px; } }
+
+/* Result screen */
+.result { animation: riseIn .45s cubic-bezier(.2, .8, .2, 1); }
+
 @media (prefers-reduced-motion: reduce) {
-  .dialog[open] { animation: none; }
-  .primary, .method, .method input::after, .order summary::after { transition: none; }
+  .dialog[open], .dialog[open]::backdrop { animation: none; }
+  .dialog[open] .steps, .dialog[open] .body h1, .dialog[open] .method, .dialog[open] .order, .dialog[open] .footer,
+  .selected .methodIcon, .methodBody, .error, .result,
+  .steps li > span, .header > span::before { animation: none !important; }
+  .primary, .method, .method input::after, .order summary::after, .steps li + li::before, .apps button, .banks button { transition: none; }
+  .primary::after { display: none; }
+  .method:hover { transform: none; }
 }
