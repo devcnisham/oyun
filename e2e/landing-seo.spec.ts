@@ -5,7 +5,7 @@ import { TURF } from './helpers';
 test('landing page names what it offers and links to real venues', async ({ page }) => {
   await page.goto('/landing');
   await expect(page).toHaveTitle('OYUN Turf Booking in Mangalore | Football & Box Cricket');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(/Turf booking in Mangalore\s*PLAY\s*BEYOND\./i);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(/Find your pitch\.\s*Play your game\./i);
   expect(await page.locator('meta[name="description"]').getAttribute('content')).toContain('turfs and courts in Mangalore');
 
   const venues = page.getByRole('region', { name: 'Turfs and courts in Mangalore' });
