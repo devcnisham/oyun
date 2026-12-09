@@ -32,6 +32,9 @@ export default async function LandingPage() {
       <nav aria-label="Landing navigation"><Link prefetch={false} href="/about">About us</Link><Link prefetch={false} href="/list-turf">List your venue</Link><Link prefetch={false} href="/arenas" className={styles.button}>Browse venues</Link></nav>
     </header>
     <main id="main">
+      {/* Start the hero download before the markup that uses it is parsed: one preload per picture source that a browser can pick */}
+      <link rel="preload" as="image" type="image/avif" media="(max-width: 480px)" imageSrcSet="/landing/night-football-mobile-480.avif 480w, /landing/night-football-mobile-768.avif 768w" imageSizes="100vw" fetchPriority="high" />
+      <link rel="preload" as="image" type="image/avif" media="(min-width: 481px)" imageSrcSet="/landing/night-football-640.avif 640w, /landing/night-football-960.avif 960w, /landing/night-football-1440.avif 1440w, /landing/night-football-2200.avif 2200w" imageSizes="(max-width: 1440px) 100vw, 1440px" fetchPriority="high" />
       <section className={styles.hero} aria-labelledby="landing-title">
         <picture>
           <source media="(max-width: 480px)" type="image/avif" srcSet="/landing/night-football-mobile-480.avif 480w, /landing/night-football-mobile-768.avif 768w" sizes="100vw" />
