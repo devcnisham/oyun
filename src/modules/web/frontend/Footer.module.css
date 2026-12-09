@@ -53,13 +53,6 @@
   margin-top: 2px;
 }
 
-.brandDesc {
-  font-size: 14px;
-  line-height: 1.7;
-  color: rgba(31,31,31,0.78);
-  max-width: 320px;
-  margin-bottom: 24px;
-}
 
 .socialRow {
   display: flex;

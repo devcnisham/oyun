@@ -18,7 +18,6 @@ export default function VenueCard({ turf, eager = false, date, showSave = false,
             {turf.isFeatured && <span className={styles.featuredBadge}>Featured</span>}
             {turf.reviewCount > 0 && turf.rating > 0 && <span className={styles.rating}><span aria-hidden>★</span> {turf.rating.toFixed(1)}<span className="sr-only"> out of 5 from {turf.reviewCount} reviews</span></span>}
           </div>
-          {typeof turf.availableToday === 'number' && <p className={styles.availability}><span className={turf.availableToday > 0 ? styles.openDot : styles.closedDot} />{turf.availableToday > 0 ? `${turf.availableToday} slots open today` : 'Check upcoming availability'}</p>}
         </div>
         <div className={styles.venueBody}>
           <h3>{turf.name}</h3>
