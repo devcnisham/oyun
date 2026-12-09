@@ -131,11 +131,18 @@ export default function PaymentPreview({ amount, total, venue, full, pending, er
         return;
       }
       const { orderId, paise, proof, sessionId } = result.order;
-      await cashfree.checkout({ paymentSessionId: sessionId, redirectTarget: '_modal' });
+      const outcome = await cashfree.checkout({ paymentSessionId: sessionId, redirectTarget: '_modal' }) as { error?: { message?: string } } | undefined;
+      // The test window reports a closed or failed payment as a result, not as an exception
+      if (outcome?.error) {
+        setSandboxError(`Cashfree: ${outcome.error.message || 'the payment was not completed'}. Try again.`);
+        return;
+      }
       const done = await demo.confirm(orderId, paise, proof);
       if (done.error) setSandboxError(done.error);
-    } catch {
-      setSandboxError('Could not complete the test payment. Try again.');
+    } catch (error) {
+      console.error('demo payment failed', error);
+      const reason = error instanceof Error && error.message ? ` (${error.message.slice(0, 120)})` : '';
+      setSandboxError(`Could not complete the test payment${reason}. Try again.`);
     } finally {
       setOpening(false);
     }
