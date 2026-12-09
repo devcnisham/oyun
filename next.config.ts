@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Set HOME_PAUSED=1 in Vercel to send the homepage to the venue list; unset it to bring the homepage back
+      ...(process.env.HOME_PAUSED === "1" ? [{ source: "/", destination: "/arenas", permanent: false }] : []),
       {
         source: "/list-your-turf",
         destination: "/list-turf",
