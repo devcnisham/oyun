@@ -142,7 +142,8 @@ export default function PaymentPreview({ amount, total, venue, full, pending, er
       }
       // The test window reports a closed or failed payment as a result, not as an exception
       if (outcome?.error) {
-        setSandboxError(`Cashfree: ${outcome.error.message || 'the payment was not completed'}. Try again.`);
+        const reason = (outcome.error.message || 'The payment was not completed').trim().replace(/[.\s]+$/, '');
+        setSandboxError(/try again/i.test(reason) ? `Cashfree: ${reason}.` : `Cashfree: ${reason}. Please try again.`);
         return;
       }
       const done = await demo.confirm(orderId, paise, proof);
