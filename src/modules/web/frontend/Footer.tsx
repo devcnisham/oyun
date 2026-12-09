@@ -29,9 +29,6 @@ export default function Footer({ supportEmail }: { supportEmail: string }) {
                 <div className={styles.logoTag}>PLAY BEYOND.</div>
               </div>
             </div>
-            <p className={styles.brandDesc}>
-              Discover and book venues and courts near you: football, box cricket, badminton and pickleball. Play more, stress less.
-            </p>
             {(SOCIAL_LINKS.instagram || SOCIAL_LINKS.whatsapp) && (
             <div className={styles.socialRow}>
               {SOCIAL_LINKS.instagram && (
