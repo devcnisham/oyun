@@ -12,6 +12,7 @@ import { areaSlug } from '@/modules/web/lib/site';
 import { turfReviews } from '@/modules/shared/lib/reviews';
 import TurfDetail from '@/modules/web/frontend/main/arenas/id/TurfDetail';
 import { primarySport } from '@/modules/web/lib/sports';
+import { bookingsOpen } from '@/modules/shared/backend/listing';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -84,6 +85,7 @@ export default async function TurfDetailPage({ params }: PageProps) {
       initialSlots={getSlots(db, turf, initialDate, now)}
       offers={[...db.offers.filter((o) => o.turfId === turf.id && o.active), ...platformOffersFor(db.settings, turf.id, true).filter((o) => o.active)]}
       bookable={turf.status === 'active'}
+      comingSoon={!bookingsOpen(turf.id)}
       rewards={{
         cashbackEnabled: db.settings.cashbackEnabled,
         cashbackPercent: db.settings.cashbackPercent,

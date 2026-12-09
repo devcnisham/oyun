@@ -28,6 +28,7 @@ import styles from '@/modules/web/frontend/main/arenas/id/BookingFlow.module.css
 // Only needed once the player proceeds to checkout or sign-in
 const CheckoutSheet = dynamic(() => import('@/modules/web/frontend/main/arenas/id/CheckoutSheet'));
 const SignInGate = dynamic(() => import('@/modules/web/frontend/SignInGate'));
+const ComingSoonDialog = dynamic(() => import('@/modules/web/frontend/main/arenas/id/ComingSoonDialog'));
 
 export interface BookingFlowProps {
   turf: PublicTurf;
@@ -38,10 +39,13 @@ export interface BookingFlowProps {
   initialReferral: string;
   addOns?: AddOn[];
   cashfreeSandbox?: boolean;
+  // The venue is not officially listed yet: Book and Checkout show a "not yet listed" popup instead of holding slots
+  comingSoon?: boolean;
 }
 
-export default function BookingFlow({ turf, dates, initialDate, initialSlots, rewards, initialReferral, addOns, cashfreeSandbox }: BookingFlowProps) {
+export default function BookingFlow({ turf, dates, initialDate, initialSlots, rewards, initialReferral, addOns, cashfreeSandbox, comingSoon }: BookingFlowProps) {
   const router = useRouter();
+  const [showComingSoon, setShowComingSoon] = useState(false);
   const { bookables } = mapTurfToResourcesAndBookables(turf);
   const [selectedBookable, setSelectedBookable] = useState<Bookable | undefined>(() => bookables?.[0]);
   const [date, setDate] = useState(initialDate);
@@ -307,6 +311,10 @@ export default function BookingFlow({ turf, dates, initialDate, initialSlots, re
 
   const proceed = async () => {
     if (selected.length === 0 || holding) return;
+    if (comingSoon) {
+      setShowComingSoon(true);
+      return;
+    }
     setHolding(true);
     try {
       const result = await holdSlots(turf.id, date, selected, size, side);
@@ -478,6 +486,8 @@ export default function BookingFlow({ turf, dates, initialDate, initialSlots, re
         </button>
       </div>
       <div className={styles.barSpacer} />
+
+      {showComingSoon && <ComingSoonDialog venue={turf.name} onClose={() => setShowComingSoon(false)} />}
 
       {toast && createPortal(<div className={`${styles.flow} ${styles.toast}`} role="status">{toast}</div>, document.body)}
 
