@@ -10,17 +10,22 @@ A separate deployment that runs the real booking flow with **test** payments, so
 - "Pay at venue" still works as a plain reservation.
 - The real OYUN hosts (`oyun.co.in`, `www.`, `book.`, `app.`, `help.`, `partner.`, `admin.`) refuse demo mode even if `DEMO_MODE` is set there by mistake.
 
-## What it needs
+## Setup (as done for demo.oyun.co.in)
 
-1. **A separate database.** Use the `oyun-staging` Supabase project (it is paused, restore it in the Supabase dashboard) and apply every file in `supabase/migrations/` to it. Never point the demo at the production project: demo bookings would appear as real ones.
-2. **Environment variables** on the demo deployment:
+1. **A separate database.** The `oyun-staging` project on the main Supabase account is paused and the free plan allows two active projects, so the demo uses its own project, `oyun-demo`, on a second free account (`admin@oyun.co.in`). Never point the demo at the production project: demo bookings would appear as real ones.
+   - Apply all files in `supabase/migrations/`, in order, once. Easiest: join them into one file (`cat $(ls supabase/migrations/*.sql | sort) > demo-schema.sql`), paste it into the project's SQL editor and click Run, then check that the Table Editor shows 30 tables in the `oyun` schema.
+   - From a terminal use `psql` with the **Session pooler** string from the Connect panel (host like `aws-1-ap-south-1.pooler.supabase.com`, user `postgres.<project ref>`). The direct host is IPv6 only and fails on most home networks. The pooler host differs per project, so copy it from the panel.
+   - Venues need no seed: the app fills an empty database with the launch venues on the first request.
+2. **A separate Vercel project**, `oyun-demo`, linked to the same repository. Create it with `POST /v11/projects` (`vercel api`); the MCP "create git project" call reuses the existing `oyun` project instead. `vercel.json` keeps auto-deploys off, so deploy by hand with `vercel api /v13/deployments` against the `oyun-demo` project (same body as production in `docs/STAGING.md`).
+3. **Environment variables** on `oyun-demo` (Production):
    - `DEMO_MODE=true`
+   - `NEXT_PUBLIC_SITE_URL=https://demo.oyun.co.in`
+   - `LISTED_TURF_IDS=*` so every venue is open for booking
+   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` of the demo project
    - `CASHFREE_SANDBOX_APP_ID`, `CASHFREE_SANDBOX_SECRET` (Cashfree **test** keys)
-   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` of the staging project
-   - `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (new values, not the production ones)
-   - `LISTED_TURF_IDS=*` if the deployment is built as production, so venues are open for booking
+   - `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `PARTNER_EMAIL`, `PARTNER_PASSWORD` (new values, not the production ones). Without the partner pair nobody can sign in to the partner dashboard to see demo bookings.
    - Leave `RESEND_API_KEY`, `WHATSAPP_API_KEY`, `ERROR_WEBHOOK_URL` and the production Clerk keys unset (use Clerk development keys if sign-in is needed).
-3. **An address** that is not one of the real hosts, for example `demo.oyun.co.in` (a DNS record at GoDaddy and a domain on the Vercel project) or a Vercel address. A Vercel preview is behind Vercel sign-in unless protection is turned off or a bypass link is shared.
+4. **An address** that is not one of the real hosts: add `demo.oyun.co.in` to the `oyun-demo` project, then a CNAME `demo` at GoDaddy pointing to the value `get_domain_config` shows for the project (it was `5a92586e09b65fc5.vercel-dns-017.com.`). Standard Vercel protection covers only `*.vercel.app` addresses, so the custom domain is public; share the link only with people who should try it.
 
 ## Known limits
 
