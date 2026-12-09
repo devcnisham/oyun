@@ -271,7 +271,7 @@ export async function executePayoutTransfer(
     };
   }
 
-  // Simulate or execute live RazorpayX payout
+  // Generate a synthetic reference for the simulated payout
   const syntheticUtr = `UTR${Date.now().toString().slice(-8)}${Math.floor(1000 + Math.random() * 9000)}`;
 
   await mutate((draft) => {

@@ -427,6 +427,16 @@ export interface Database {
   openMatches?: OpenMatch[];
   tournaments?: Tournament[];
   activity?: ActivityEntry[];
+  interestSignups?: InterestSignup[];
+}
+
+// Someone who asked to hear when booking opens, by mobile number or email
+export interface InterestSignup {
+  id: string;
+  kind: 'phone' | 'email';
+  contact: string;
+  source: string;
+  createdAt: string;
 }
 
 // One line of the partner activity log: who did what, for which turf

@@ -5,11 +5,13 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { SPORTS } from '@/modules/web/lib/sports';
 import SearchSuggestions, { useSuggestions } from '@/modules/web/frontend/SearchSuggestions';
+import { usePublicSearchEntries } from './PublicSearchProvider';
 import styles from '@/modules/web/frontend/FloatingSearch.module.css';
 
 // Raised red search button in the middle of the phone tab bar; opens a search sheet
 export default function FloatingSearch({ className, renderTrigger }: { className?: string; renderTrigger?: (open: () => void) => React.ReactNode }) {
   const router = useRouter();
+  const publicEntries = usePublicSearchEntries();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [sport, setSport] = useState('');
@@ -76,7 +78,7 @@ export default function FloatingSearch({ className, renderTrigger }: { className
               />
               <button type="button" className={styles.close} onClick={() => setOpen(false)}>Cancel</button>
             </form>
-            <div className={styles.categoryFilters} role="group" aria-label="Venue categories">{[{ value: '', label: 'All sports' }, ...SPORTS].map(category => <button key={category.value} type="button" aria-pressed={sport === category.value} onClick={() => setSport(category.value)}>{category.label}</button>)}</div>
+            <div className={styles.categoryFilters} role="group" aria-label="Venue categories">{[{ value: '', label: 'All sports' }, ...SPORTS.filter(s => !publicEntries || publicEntries.some(e => e.sports.includes(s.value)))].map(category => <button key={category.value} type="button" aria-pressed={sport === category.value} onClick={() => setSport(category.value)}>{category.label}</button>)}</div>
             <SearchSuggestions query={q} suggestions={suggestions} onPick={() => setOpen(false)} />
             <button type="button" className={styles.all} onClick={() => go(q)}>Show venues</button>
           </div>

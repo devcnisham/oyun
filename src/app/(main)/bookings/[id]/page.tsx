@@ -1,3 +1,4 @@
+import { readPreviewTickets } from '@/modules/web/backend/preview-ticket';
 import { ConfirmationMark } from '@/modules/shared/frontend/OyunMotion';
 import BookingPassMark from '@/modules/web/frontend/main/bookings/BookingPassMark';
 import { bookingPassSport } from '@/modules/web/lib/booking-pass-sport';
@@ -28,7 +29,7 @@ const STATUS_TEXT: Record<string, string> = {
 export default async function BookingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const db = await getDb();
-  const booking = db.bookings.find((b) => b.id === id);
+  const booking = db.bookings.find((b) => b.id === id) ?? (await readPreviewTickets([id]))[0];
   if (!booking) notFound();
   const turf = db.turfs.find((t) => t.id === booking.turfId);
   if (!turf) notFound();
@@ -94,6 +95,9 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             <span className={styles.ticketTime}>{booking.timeLabel || formatSlotRange(booking.hour, booking.durationMinutes, booking.startMinute)}{halfNote(booking.pitch, turf.halfNames)}</span>
           </p>
           <p className={styles.where}>Mangalore</p>
+          {process.env.VERCEL_ENV === 'preview' && process.env.OYUN_PREVIEW_TICKET_KEY && (
+            <p>Staging ticket. No venue reservation was made.</p>
+          )}
           {active && <BookingCountdown startsAt={startsAt} durationMinutes={booking.durationMinutes ?? 60} />}
         </header>
 

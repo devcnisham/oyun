@@ -26,6 +26,7 @@ The `/` landing page (4 Dec 2026) targets "Oyun turf booking" and "turf booking 
 ## Desktop and phone (25 Oct 2026)
 - `/` opens the same venue browsing and booking feed on desktop and phone. The `/m` rewrite remains a compatible home route with canonical `/`.
 - Booking and account pages are accessible on every screen size; there is no desktop QR gate or bypass cookie.
+- `HOME_PAUSED=1` (Vercel env, read at build) sends `/` to `/arenas` with a temporary redirect and drops `/` from the sitemap. Unset it and redeploy to bring the homepage back.
 - The desktop marketing landing page and phone demo have been removed. Public routes, sitemap membership and robots rules are unchanged.
 
 - `/profile/crews` and its detail and invite pages require sign-in and are excluded from public search and the sitemap. The per-crew live updates endpoint is private and captain-only.

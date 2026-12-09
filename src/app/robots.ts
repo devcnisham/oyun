@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { headers } from 'next/headers';
+import { demoMode } from '@/modules/shared/backend/demo';
 import { roleForHost } from '@/modules/shared/backend/hosts';
 import { SITE_URL } from '@/modules/web/lib/site';
 
@@ -7,6 +8,8 @@ import { SITE_URL } from '@/modules/web/lib/site';
 export const dynamic = 'force-dynamic';
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
+  // The demo site is for showing, not for searching
+  if (demoMode()) return { rules: [{ userAgent: '*', disallow: '/' }] };
   const h = await headers();
   const role = roleForHost(h.get('x-forwarded-host') ?? h.get('host'));
   // Only www is indexed. The booking experience and dashboard hosts are excluded to avoid duplicate public content.

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { CONSENT_EVENT, readConsent, writeConsent, type Consent } from '@/modules/web/frontend/consent/consent';
+import { adsEnabled } from '@/modules/shared/backend/ads';
 import styles from '@/modules/web/frontend/consent/ConsentManager.module.css';
 
 const ConsentAnalytics = dynamic(() => import('@/modules/web/frontend/consent/ConsentAnalytics'));
@@ -47,8 +48,8 @@ export default function ConsentManager() {
         <div className={styles.banner} role="dialog" aria-live="polite" aria-label="Cookie preferences">
           <div className={styles.inner}>
             <p>
-              We use essential cookies to hold your slots and keep you signed in. With your OK we also use analytics to see what works and make OYUN faster.{' '}
-              <Link href="/privacy">Privacy policy</Link>
+              We use essential cookies to hold your slots and keep you signed in. With your OK we also use analytics to see what works and make OYUN faster{adsEnabled() ? ', and Google may use cookies to show ads' : ''}.{' '}
+              <Link href="/privacy" prefetch={false}>Privacy policy</Link>
             </p>
             <div className={styles.actions}>
               <button className={styles.secondary} onClick={() => writeConsent('essential')}>Essential only</button>

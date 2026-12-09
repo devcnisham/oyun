@@ -24,25 +24,21 @@ test('booking guide is available by direct link with keyboard support', async ({
 
 test('landing introduces the service without replacing the booking home', async ({ page }) => {
   await page.goto('/landing');
-  await expect(page.getByRole('heading', { level: 1, name: /PLAY\s*BEYOND/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /Find your pitch/ })).toBeVisible();
   expect(new URL((await page.locator('link[rel="canonical"]').getAttribute('href'))!).pathname).toBe('/');
   await expect(page.getByText('Launching soon')).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.screenshot({ path: test.info().outputPath('landing.png') });
-  await page.getByRole('link', { name: 'Book venue', exact: true }).first().click();
-  const intro = page.getByRole('dialog', { name: 'Welcome to OYUN' });
-  await expect(intro).toBeVisible();
-  await intro.getByRole('link', { name: 'Skip for now' }).click();
-  await expect(page).toHaveURL(/\/booking$/);
+  await page.getByRole('link', { name: 'Browse venues', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/arenas$/);
 });
 
-test('owner introduction leads to the working listing form without fabricated statistics', async ({ page }) => {
+test('list-turf page is a short intro above the working listing form, without fabricated statistics', async ({ page }) => {
   await page.goto('/list-turf');
-  await expect(page.getByRole('heading', { name: 'Your ground. Their next great game.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'List your venue', level: 1 })).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.screenshot({ path: test.info().outputPath('owner.png') });
   await expect(page.getByText('2,000+')).toHaveCount(0);
-  await page.getByRole('link', { name: 'List your venue', exact: true }).first().click();
   await expect(page.getByLabel('Full Name *', { exact: true })).toBeInViewport();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Please check these fields' })).toBeVisible();
@@ -51,15 +47,6 @@ test('owner introduction leads to the working listing form without fabricated st
 });
 
 
-test('public pages load and refresh without the startup splash', async ({ page }) => {
-  for (const route of ['/landing', '/booking', '/list-turf']) {
-    const response = await page.goto(route);
-    expect(response?.status()).toBe(200);
-    await expect(page.locator('[data-startup-splash]')).toHaveCount(0);
-    await page.reload();
-    await expect(page.locator('[data-startup-splash]')).toHaveCount(0);
-  }
-});
 
 test('mobile booking home stays stable after hydration', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The mobile layout is also the production Lighthouse performance target.');
@@ -75,7 +62,6 @@ test('mobile booking home stays stable after hydration', async ({ page, isMobile
   });
   await page.goto('/booking');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('[data-startup-splash]')).toHaveCount(0);
   await page.waitForTimeout(750);
   expect(await page.evaluate(() => (window as unknown as Window & { oyunLayoutShift: number }).oyunLayoutShift)).toBeLessThan(.05);
 });

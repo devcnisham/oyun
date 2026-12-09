@@ -12,6 +12,10 @@ Every defect found while building goes here, including ones introduced and fixed
 - **A server without gateway keys reported refunds as processed.** Fixed: in production they stay `queued`. Prevention: same test.
 - **Temporary passwords stayed valid indefinitely, and admin changes left no trace.** Fixed: forced change on first sign-in and an admin audit log, see `docs/adr/audit-log-and-forced-password-change.md`.
 - **Next.js 16.4.2 had published security advisories.** Upgraded to 16.5.0.
+## 2026-12-08
+
+- **Two old addresses returned 404 and sport FAQs showed the old name.** Search Console reported `/turfs/mangalore` and `/curated` as not found, and sport page FAQs still said "Slot Arena" and listed Kadri, which has no public venue. Fixed: both addresses redirect to `/arenas`, FAQs say OYUN and drop Kadri. Prevention: `src/test/cross-cutting/search-redirects.test.ts`.
+- **`/turfs/kadri` also returned 404.** Search Console still listed it after the two fixes above, since Kadri has no public venue. Fixed: it redirects to `/arenas` too. Prevention: same test.
 
 ## 2026-10-22
 

@@ -9,6 +9,8 @@ import AttributionCapture from "@/modules/web/frontend/AttributionCapture";
 import NavTracker from "@/modules/web/frontend/NavTracker";
 import BottomNav from "@/modules/web/frontend/BottomNav";
 import AuthProvider from "@/modules/web/frontend/AuthProvider";
+import DemoBanner from "@/modules/shared/frontend/DemoBanner";
+import { pageRobots } from "@/modules/shared/backend/demo";
 import ServiceWorkerRegister from "@/modules/web/frontend/ServiceWorkerRegister";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -35,7 +37,7 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   keywords: ["venue booking Mangalore", "football venue Mangalore", "box cricket Mangalore", "badminton court Mangalore", "pickleball Mangalore", "book venue near me", "sports court booking"],
-  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  robots: pageRobots(),
   openGraph: {
     type: "website",
     locale: "en_IN",
@@ -47,6 +49,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
   formatDetection: { telephone: false },
+  // AdSense site ownership. The ID is public; no ad script loads until the site is approved. See public/ads.txt.
+  other: { "google-adsense-account": "ca-pub-7098118424306918" },
   ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
@@ -67,6 +71,7 @@ export default function RootLayout({
     <html lang="en-IN" className={`${rupee.variable} ${inter.variable} ${wordmark.variable}`}>
       <body>
         <AuthProvider>
+        <DemoBanner />
         {children}
         <Suspense fallback={null}><BottomNav /></Suspense>
         <ConsentManager />

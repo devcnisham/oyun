@@ -1,3 +1,4 @@
+import { readPreviewTickets } from '@/modules/web/backend/preview-ticket';
 import { getDb } from '@/modules/shared/database/store';
 import { absoluteUrl } from '@/modules/web/lib/site';
 import { parseHour, slotTimestamp } from '@/modules/shared/lib/time';
@@ -9,7 +10,7 @@ const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const db = await getDb();
-  const booking = db.bookings.find((b) => b.id === id);
+  const booking = db.bookings.find((b) => b.id === id) ?? (await readPreviewTickets([id]))[0];
   const turf = booking && db.turfs.find((t) => t.id === booking.turfId);
   if (!booking || !turf) return new Response('Not found', { status: 404 });
 

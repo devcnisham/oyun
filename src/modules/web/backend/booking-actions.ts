@@ -22,7 +22,12 @@ import type { Booking, Database, HalfNames, PitchPart, PitchSide, PitchSize, Slo
 import { findByReferralCode, refundDue, walletTxn } from '@/modules/shared/lib/wallet';
 import { notifyWaitlistWhenSlotFreed } from '@/modules/web/backend/waitlist';
 import { sendBookingConfirmation, sendOwnerAlert } from '@/modules/web/backend/notifications';
+import { openSandboxOrder, sandboxEnabled, verifySandboxOrder } from './cashfree-sandbox';
+import { demoHostAllowed, demoPaymentsEnabled } from '@/modules/shared/backend/demo';
+import { openRazorpayOrder, razorpaySandboxEnabled, verifyRazorpayPayment } from './razorpay-sandbox';
+import { readPreviewTickets, savePreviewTicket, sealPreviewTicket } from './preview-ticket';
 import { clientIpFrom } from '@/modules/shared/backend/client-ip';
+import { COMING_SOON_MESSAGE, bookingsOpen } from '@/modules/shared/backend/listing';
 
 const MAX_DAYS_AHEAD = BOOKING_DAYS - 1;
 const HOLD_MINUTES = 8;
@@ -93,6 +98,7 @@ export async function holdSlots(turfId: string, date: string, hours: number[], s
   const pitchSize = cleanSize(size);
   const pitchSide = pitchSize === 'half' ? cleanSide(side) : undefined;
   try {
+    if (!bookingsOpen(turfId)) throw new ValidationError(COMING_SOON_MESSAGE);
     assertBookingsAreSaved();
     await throttle('hold', 60, holder, 15);
     if (!checkDate(String(date))) throw new ValidationError('Pick a date within the next week');
@@ -191,6 +197,101 @@ export async function quoteSelection(req: SelectionRequest): Promise<SelectionQu
   }
 }
 
+export async function startCashfreeSandbox(req: SelectionRequest) {
+  if (!sandboxEnabled() || storageInfo().backend !== 'local-file') return { error: 'Cashfree sandbox is disabled.' };
+  try {
+    const holder = await deviceHolder(false);
+    if (!holder) return { error: 'Select and hold your slots first.' };
+    await throttle('cashfree-sandbox', 30, holder, 10);
+    const quote = await quoteSelection(req);
+    if ('error' in quote) return { error: quote.error };
+    if (quote.slotError || quote.promoError) return { error: quote.slotError || quote.promoError || '' };
+    const host = (await headers()).get('host') ?? '';
+    return { order: await openSandboxOrder(quote.payNow, holder, host, String(req.turfId)) };
+  } catch {
+    return { error: 'Could not open Cashfree sandbox checkout.' };
+  }
+}
+
+export async function checkCashfreeSandbox(orderId: string, paise: number, proof: string) {
+  if (!sandboxEnabled() || storageInfo().backend !== 'local-file') return { paid: false };
+  try {
+    const holder = await deviceHolder(false);
+    if (!holder) return { paid: false };
+    await throttle('cashfree-sandbox-status', 120, holder, 40);
+    return { paid: await verifySandboxOrder(orderId, paise, proof, holder) };
+  } catch {
+    return { paid: false };
+  }
+}
+
+export async function startRazorpaySandbox(req: SelectionRequest) {
+  if (!razorpaySandboxEnabled() || storageInfo().backend !== 'local-file') return { error: 'Razorpay test checkout is disabled.' };
+  try {
+    const holder = await deviceHolder(false);
+    if (!holder) return { error: 'Select and hold your slots first.' };
+    await throttle('razorpay-sandbox', 30, holder, 10);
+    const quote = await quoteSelection(req);
+    if ('error' in quote) return { error: quote.error };
+    if (quote.slotError || quote.promoError) return { error: quote.slotError || quote.promoError || '' };
+    return { order: await openRazorpayOrder(quote.payNow, holder) };
+  } catch {
+    return { error: 'Could not open Razorpay test checkout.' };
+  }
+}
+
+export async function verifyRazorpaySandbox(orderId: string, paymentId: string, signature: string, paise: number, proof: string) {
+  if (!razorpaySandboxEnabled() || storageInfo().backend !== 'local-file') return { paid: false };
+  try {
+    const holder = await deviceHolder(false);
+    if (!holder) return { paid: false };
+    await throttle('razorpay-sandbox-status', 120, holder, 40);
+    return { paid: await verifyRazorpayPayment(orderId, paymentId, signature, paise, proof, holder) };
+  } catch {
+    return { paid: false };
+  }
+}
+
+// Demo site only (investors, venue owners): a Cashfree test payment that turns into a real booking in the staging database.
+async function requestHost() {
+  const h = await headers();
+  return h.get('x-forwarded-host') ?? h.get('host') ?? '';
+}
+
+export async function startDemoPayment(req: SelectionRequest) {
+  if (!demoPaymentsEnabled()) return { error: 'Test payments are not available.' };
+  try {
+    const host = await requestHost();
+    if (!demoHostAllowed(host)) return { error: 'Test payments are not available.' };
+    const holder = await deviceHolder(false);
+    if (!holder) return { error: 'Select and hold your slots first.' };
+    await throttle('demo-payment', 30, holder, 10);
+    const quote = await quoteSelection(req);
+    if ('error' in quote) return { error: quote.error };
+    if (quote.slotError || quote.promoError) return { error: quote.slotError || quote.promoError || '' };
+    return { order: await openSandboxOrder(quote.payNow, holder, host, String(req.turfId)) };
+  } catch {
+    return { error: 'Could not open the test payment. Please try again.' };
+  }
+}
+
+export async function confirmDemoPayment(req: BookingRequest, orderId: string, paise: number, proof: string): Promise<{ ids?: string[]; error?: string }> {
+  if (!demoPaymentsEnabled()) return { error: 'Test payments are not available.' };
+  try {
+    if (!demoHostAllowed(await requestHost())) return { error: 'Test payments are not available.' };
+    const holder = await deviceHolder(false);
+    if (!holder) return { error: 'Select and hold your slots first.' };
+    await throttle('demo-payment-confirm', 60, holder, 20);
+    const quote = await quoteSelection(req);
+    if ('error' in quote) return { error: quote.error };
+    if (Math.round(quote.payNow * 100) !== paise) return { error: 'The price changed. Please start the payment again.' };
+    if (!(await verifySandboxOrder(orderId, paise, proof, holder))) return { error: 'Cashfree has not confirmed this test payment.' };
+    return await createBookings(req);
+  } catch {
+    return { error: 'Could not confirm the test payment. Please try again.' };
+  }
+}
+
 // Confirmation to the player and an alert to the owner. Never lets a messaging problem fail a booking that is already saved.
 async function notifyNewBooking(turfId: string, ids: string[] | undefined) {
   try {
@@ -206,6 +307,7 @@ async function notifyNewBooking(turfId: string, ids: string[] | undefined) {
 
 export async function createBookings(req: BookingRequest): Promise<{ ids?: string[]; error?: string }> {
   try {
+    if (!bookingsOpen(String(req.turfId))) throw new ValidationError(COMING_SOON_MESSAGE);
     assertBookingsAreSaved();
     // With Clerk set up, only signed-in players can book, and the booking is saved to their account
     const accountId = await currentAccountId();
@@ -225,7 +327,7 @@ export async function createBookings(req: BookingRequest): Promise<{ ids?: strin
 
     // Where the player first came from (saved on the booking for the legacy store; the v2 relational path does not store it yet)
     const acquisition = decodeAttribution((await cookies()).get(ATTRIBUTION_COOKIE)?.value);
-    const ids = await mutate((db) => {
+    const tickets = await mutate((db) => {
       purgeExpiredHolds(db);
       const { bookings, quote } = planBooking(db, req, holder, true, accountId);
       if (quote.slotError) throw new ValidationError(quote.slotError);
@@ -235,8 +337,12 @@ export async function createBookings(req: BookingRequest): Promise<{ ids?: strin
         b.accountId = accountId;
         b.acquisition = acquisition;
       }
-      return bookings.map((b) => b.id);
+      return bookings.map((booking) => ({ id: booking.id, preview: sealPreviewTicket(booking, holder) }));
     });
+    for (const { id, preview } of tickets) {
+      if (preview) await savePreviewTicket(id, preview);
+    }
+    const ids = tickets.map(({ id }) => id);
 
     refreshAll();
     await notifyNewBooking(req.turfId, ids);
@@ -478,8 +584,10 @@ export async function getBookingSummaries(ids: string[]): Promise<BookingSummary
   const accountId = await currentAccountId();
   if (wanted.size === 0 && !accountId) return [];
   const db = await getDb();
-  return db.bookings
-    .filter((b) => wanted.has(b.id) || (accountId !== null && b.accountId === accountId))
+  const stored = db.bookings.filter((b) => wanted.has(b.id) || (accountId !== null && b.accountId === accountId));
+  const storedIds = new Set(stored.map((b) => b.id));
+  const preview = await readPreviewTickets([...wanted].filter((id) => !storedIds.has(id)));
+  return [...stored, ...preview]
     .map((b) => {
       const turf = db.turfs.find((t) => t.id === b.turfId);
       return {

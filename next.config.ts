@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
+import { adsEnabled } from "./src/modules/shared/backend/ads";
 import { buildCsp } from "./src/modules/shared/backend/csp";
 
 const isDev = process.env.NODE_ENV !== "production";
@@ -28,6 +29,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Set HOME_PAUSED=1 in Vercel to send the homepage to the venue list; unset it to bring the homepage back
+      ...(process.env.HOME_PAUSED === "1" ? [{ source: "/", destination: "/arenas", permanent: false }] : []),
       {
         source: "/list-your-turf",
         destination: "/list-turf",
@@ -37,6 +40,10 @@ const nextConfig: NextConfig = {
       { source: "/turfs", destination: "/arenas?type=turf", permanent: false },
       { source: "/courts", destination: "/arenas?type=court", permanent: false },
       { source: "/venues", destination: "/arenas", permanent: false },
+      // Old addresses Search Console reports as 404
+      { source: "/turfs/mangalore", destination: "/arenas", permanent: false },
+      { source: "/turfs/kadri", destination: "/arenas", permanent: false },
+      { source: "/curated", destination: "/arenas", permanent: false },
     ];
   },
   async headers() {
@@ -79,7 +86,8 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Cross-Origin-Opener-Policy',
-            value: 'same-origin',
+            // Ad clicks open a new window
+            value: adsEnabled() ? 'same-origin-allow-popups' : 'same-origin',
           },
           {
             key: 'Cross-Origin-Resource-Policy',
@@ -87,7 +95,8 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Cross-Origin-Embedder-Policy',
-            value: 'require-corp',
+            // Ad frames do not opt into cross-origin isolation
+            value: adsEnabled() ? 'unsafe-none' : 'require-corp',
           },
         ],
       },

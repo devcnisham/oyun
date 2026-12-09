@@ -1,9 +1,12 @@
+import { sandboxEnabled } from '@/modules/web/backend/cashfree-sandbox';
+import { demoPaymentsEnabled } from '@/modules/shared/backend/demo';
+import { razorpaySandboxEnabled } from '@/modules/web/backend/razorpay-sandbox';
 import { platformOffersFor } from '@/modules/shared/lib/platform-offers';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getSlots } from '@/modules/shared/lib/pricing';
 import { getPublicTurf } from '@/modules/web/database/queries';
-import { getDb } from '@/modules/shared/database/store';
+import { getDb, storageInfo } from '@/modules/shared/database/store';
 import { BOOKING_DAYS, addDays, formatDate, istNow } from '@/modules/shared/lib/time';
 import JsonLd from '@/modules/web/frontend/JsonLd';
 import { breadcrumbSchema, turfSchema } from '@/modules/web/lib/schema';
@@ -11,6 +14,7 @@ import { areaSlug } from '@/modules/web/lib/site';
 import { turfReviews } from '@/modules/shared/lib/reviews';
 import TurfDetail from '@/modules/web/frontend/main/arenas/id/TurfDetail';
 import { primarySport } from '@/modules/web/lib/sports';
+import { bookingsOpen } from '@/modules/shared/backend/listing';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -76,12 +80,16 @@ export default async function TurfDetailPage({ params }: PageProps) {
       ]}
     />
     <TurfDetail
+      cashfreeSandbox={sandboxEnabled() && storageInfo().backend === 'local-file'}
+      demoPayments={demoPaymentsEnabled()}
+      razorpaySandbox={razorpaySandboxEnabled() && storageInfo().backend === 'local-file'}
       turf={turf}
       dates={dates}
       initialDate={initialDate}
       initialSlots={getSlots(db, turf, initialDate, now)}
       offers={[...db.offers.filter((o) => o.turfId === turf.id && o.active), ...platformOffersFor(db.settings, turf.id, true).filter((o) => o.active)]}
       bookable={turf.status === 'active'}
+      comingSoon={!bookingsOpen(turf.id)}
       rewards={{
         cashbackEnabled: db.settings.cashbackEnabled,
         cashbackPercent: db.settings.cashbackPercent,

@@ -21,6 +21,10 @@ interface TurfDetailProps {
   initialSlots: Slot[];
   offers: Offer[];
   bookable: boolean;
+  comingSoon?: boolean;
+  cashfreeSandbox?: boolean;
+  razorpaySandbox?: boolean;
+  demoPayments?: boolean;
   rewards: BookingFlowProps['rewards'];
   initialReferral: string;
   reviews: PublicReview[];
@@ -28,7 +32,7 @@ interface TurfDetailProps {
 }
 
 
-export default function TurfDetail({ turf, dates, initialDate, initialSlots, bookable, rewards, initialReferral, reviews, addOns }: TurfDetailProps) {
+export default function TurfDetail({ turf, dates, initialDate, initialSlots, bookable, comingSoon, rewards, initialReferral, reviews, addOns, cashfreeSandbox, razorpaySandbox, demoPayments }: TurfDetailProps) {
   const [imgIdx, setImgIdx] = useState(0);
   const images = turf.images && turf.images.length > 0 ? turf.images : ['/turfs/turf_0.jpg'];
   const imageSrc = images[imgIdx] || images[0];
@@ -107,6 +111,10 @@ export default function TurfDetail({ turf, dates, initialDate, initialSlots, boo
           <div className={styles.notice}>This venue is under maintenance and not taking bookings right now.</div>
         ) : (
           <BookingFlow
+            comingSoon={comingSoon}
+            cashfreeSandbox={cashfreeSandbox}
+            razorpaySandbox={razorpaySandbox}
+            demoPayments={demoPayments}
             turf={turf}
             dates={dates}
             initialDate={initialDate}

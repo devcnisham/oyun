@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getSettings } from '@/modules/web/database/queries';
+import { adsEnabled } from '@/modules/shared/backend/ads';
 import styles from '../faq/page.module.css';
 import BackButton from '@/modules/web/frontend/BackButton';
 import PrivacyDataControls from '@/modules/web/frontend/PrivacyDataControls';
@@ -36,7 +37,8 @@ export default async function PrivacyPage() {
             <li><strong>Venue owners and staff:</strong> name, email, phone, business name, GSTIN and address, and the details of the venue you list.</li>
             <li><strong>Device data:</strong> a random device identifier cookie used to hold slots during checkout, and the name, number and booking list you choose to save on your device.</li>
             <li><strong>Technical data:</strong> IP address, browser type and pages requested, kept in server logs for security and to fix errors.</li>
-            <li><strong>Analytics (only with your consent):</strong> anonymous usage statistics such as pages visited and device type.</li>
+            <li><strong>Launch alerts (only if you ask):</strong> the mobile number or email you enter on the home page, used only to tell you when online booking opens.</li>
+            <li><strong>Analytics (only with your consent):</strong> anonymous usage statistics such as pages visited and device type, measured with Vercel Analytics, Google Analytics and PostHog.</li>
           </ul>
           <p>We do not collect card or UPI details ourselves. When online payments are enabled they are handled by a licensed payment gateway.</p>
 
@@ -62,6 +64,7 @@ export default async function PrivacyPage() {
           <ul>
             <li><strong>Essential:</strong> <code>oyun_device</code> (holds your slots during checkout), <code>sa_partner_session</code> and <code>sa_admin_session</code> (keep partners and admins signed in), <code>sa_partner_turf</code> (remembers the selected venue), and <code>oyun_consent</code> (remembers your cookie choice).</li>
             <li><strong>Analytics (optional):</strong> only set if you choose &quot;Accept all&quot; in the cookie banner. This includes <code>oyun_src</code>, which remembers the website or campaign that sent you to OYUN (for example Google or an Instagram link) for 30 days so we can see which channels lead to bookings; it holds no personal details. You can change your choice at any time from the <em>Cookie settings</em> link in the footer.</li>
+            {adsEnabled() && <li><strong>Advertising (optional):</strong> only if you choose &quot;Accept all&quot;. Google and its partners may use cookies to show and measure ads. See <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">how Google uses data</a> and turn off personalised ads in <a href="https://adssettings.google.com" rel="noopener noreferrer">Google Ads Settings</a>.</li>}
           </ul>
           <p>Your saved name, number and booking list are stored in your browser&apos;s local storage and never leave your device unless you make a booking. You can clear them from the Profile tab.</p>
 
