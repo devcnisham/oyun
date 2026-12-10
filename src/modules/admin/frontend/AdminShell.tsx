@@ -21,6 +21,7 @@ const ADMIN_PAGES = [
   { href: '/admin/reviews', label: 'Reviews', icon: 'reviews' },
   { href: '/admin/settings', label: 'Settings & promo codes', icon: 'settings' },
   { href: '/admin/customization', label: 'Homepage content', icon: 'homepage' },
+  { href: '/admin/activity', label: 'Activity log', tab: 'Activity', icon: 'lock' },
 ];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
@@ -65,6 +66,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <div className={styles.navTitle}>System</div>
             {link('/admin/settings', 'settings', 'Settings & promo codes')}
             {link('/admin/customization', 'homepage', 'Homepage content')}
+            {link('/admin/activity', 'lock', 'Activity log')}
           </div>
 
           <div className={styles.navGroup} style={{ marginTop: '24px' }}>

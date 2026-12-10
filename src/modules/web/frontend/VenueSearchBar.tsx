@@ -33,7 +33,8 @@ export default function VenueSearchBar() {
       <SearchAutocomplete label="Search venue, area or sport" placeholder="Search venue, area or sport" value={query} onChange={setQuery} />
       <button className="sr-only" type="submit">Search</button>
       <button type="button" className={styles.mapToggle} onClick={toggleMap} aria-label={isMap ? 'Show venue cards' : 'Show venue map'} aria-pressed={isMap} title={isMap ? 'Show venue cards' : 'Map'}>
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 22s8-7 8-13a8 8 0 1 0-16 0c0 6 8 13 8 13Z" /><circle cx="12" cy="9" r="2.5" /></svg>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{isMap ? <path strokeLinecap="round" d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+          : <><path d="M12 22s8-7 8-13a8 8 0 1 0-16 0c0 6 8 13 8 13Z" /><circle cx="12" cy="9" r="2.5" /></>}</svg>
       </button>
     </form>
   </div>;

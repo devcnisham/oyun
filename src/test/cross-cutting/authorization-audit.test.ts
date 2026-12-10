@@ -83,6 +83,7 @@ describe('API and file routes', () => {
     'src/app/api/client-error/route.ts': ['sharedRateLimit(', 'raw.length > 5000'],
     'src/app/api/holds/release/route.ts': ['isSameOrigin(', 'deviceHolder(false)', 'sharedRateLimit('],
     'src/app/(main)/bookings/[id]/calendar/route.ts': ['db.bookings.find((b) => b.id === id)'],
+    'src/app/(main)/profile/crews/[id]/live/route.ts': ['requireCrew(id)', 'if (!captain)', 'private, no-store'],
     'src/app/partner/(dashboard)/payouts/export/route.ts': ["!ctx || !ctx.can('payouts')"],
     'src/app/partner/(dashboard)/bookings/export/route.ts': ["!ctx || !ctx.can('bookings')"],
     'src/app/api/privacy/export/route.ts': ['currentAccountId()', 'sharedRateLimit('],

@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
   // Always define the Clerk key at build time (empty when unset) so the bundler can drop every Clerk import when sign-in is not configured
   env: { NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '' },
   // Styles ship inside the HTML: four render-blocking stylesheet requests held first paint back by ~300 ms on phones
-  experimental: { inlineCss: true },
+  experimental: { inlineCss: true, agentUpgrade: 'security' },
   compress: true,
   images: {
     formats: ["image/avif", "image/webp"],

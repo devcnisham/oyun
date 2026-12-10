@@ -13,7 +13,7 @@ export interface V2ItemRow {
   id: string;
   during: string; // tstzrange text: ["2026-10-20 12:30:00+00","2026-10-20 13:30:00+00")
   price: number;
-  bookables?: { name?: string } | null;
+  bookables?: { name?: string; sport?: string } | null;
 }
 
 export interface V2BookingRow {
@@ -137,11 +137,14 @@ export function mapV2Booking(row: V2BookingRow, openHourOf: OpenHourOf = () => 0
   if (slots.length === 0 || !row.venues?.slug) return null;
   const meta = (row.meta ?? {}) as Record<string, unknown>;
   const first = slots[0];
+  const sport = row.booking_items?.[0]?.bookables?.sport;
+  const sameSport = sport && row.booking_items?.every(item => item.bookables?.sport === sport);
   const refunded = status === 'cancelled' && meta.refunded === true;
   return {
     id: row.legacy_id ?? row.id,
     code: row.code,
     turfId: row.venues.slug,
+    ...(sameSport ? { sport } : {}),
     date: first.date,
     hour: first.item.hour,
     hours: slots.map((s) => s.item.hour),
@@ -198,7 +201,7 @@ export function mapV2Block(row: V2BlockRow, openHourOf: OpenHourOf = () => 0): S
 }
 
 const BOOKING_COLUMNS =
-  'id, legacy_id, code, holder, customer_name, customer_phone, source, status, hold_expires_at, subtotal, discount, wallet_used, total, advance_due, amount_paid, price_breakdown, meta, cancelled_at, cancel_reason, checked_in_at, created_at, venues(slug), players(legacy_id), booking_items(id, during, price, bookables(name))';
+  'id, legacy_id, code, holder, customer_name, customer_phone, source, status, hold_expires_at, subtotal, discount, wallet_used, total, advance_due, amount_paid, price_breakdown, meta, cancelled_at, cancel_reason, checked_in_at, created_at, venues(slug), players(legacy_id), booking_items(id, during, price, bookables(name,sport))';
 
 export interface V2Snapshot {
   bookings: Booking[];

@@ -24,7 +24,7 @@ export async function broadcastSlotChanges(slots: { turfId: string; date: string
 }
 
 // Health check: can this server actually broadcast? Cached so uptime monitors and admin page loads don't hammer Supabase.
-const OK_TTL_MS = 5 * 60 * 1000;
+const OK_TTL_MS = 60 * 1000;
 const FAIL_TTL_MS = 60 * 1000;
 const probeCache = globalThis as unknown as { __oyunRealtimeProbe?: { ok: boolean; at: number } };
 

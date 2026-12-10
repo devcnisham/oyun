@@ -15,7 +15,10 @@ vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
 vi.mock('@clerk/nextjs/server', () => ({ auth: async () => ({ userId: null }) }));
 vi.mock('@/modules/shared/lib/clerk', () => ({ clerkEnabled: false }));
 vi.mock('@/modules/shared/backend/rate-limit', () => ({ rateLimit: () => true }));
-vi.mock('@/modules/shared/backend/session', () => ({ hasSession: async (role: string) => role === 'admin' && state.admin }));
+vi.mock('@/modules/shared/backend/session', () => ({
+  hasSession: async (role: string) => role === 'admin' && state.admin,
+  getSessionSubject: async () => 'admin',
+}));
 vi.mock('@/modules/shared/backend/partner-auth', () => {
   class AccessError extends Error {}
   return {

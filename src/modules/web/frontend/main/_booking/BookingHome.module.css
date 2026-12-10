@@ -312,3 +312,11 @@
   .venue:hover img { transform: none; }
   .venueLink, .venueImage img { -webkit-user-drag: none; }
 }
+
+.nextSlot {
+  margin: -3px 0 12px;
+  color: var(--text-secondary);
+  font-size: .8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}

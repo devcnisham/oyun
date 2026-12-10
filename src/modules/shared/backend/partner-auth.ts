@@ -36,6 +36,7 @@ export interface PartnerContext {
   staff: StaffMember | null;
   role: PartnerRole;
   userName: string;
+  mustChangePassword: boolean;
   turfs: Turf[];
   turf: Turf;
   can: (permission: Permission) => boolean;
@@ -68,6 +69,8 @@ export async function getPartnerContext(): Promise<PartnerContext | null> {
     staff,
     role,
     userName: staff ? staff.name : partner.name,
+    // The operations login checks PARTNER_PASSWORD, which cannot be changed in the app
+    mustChangePassword: Boolean((staff ?? partner).mustChangePassword) && !(!staff && partner.id === 'partner_oyun' && process.env.PARTNER_PASSWORD),
     turfs,
     turf,
     can: (permission) => PERMISSIONS[role].includes(permission),
@@ -78,6 +81,7 @@ export async function getPartnerContext(): Promise<PartnerContext | null> {
 export async function requirePartner(permission?: Permission) {
   const ctx = await getPartnerContext();
   if (!ctx) redirect('/partner/login');
+  if (ctx.mustChangePassword) redirect('/partner/change-password');
   if (permission && !ctx.can(permission)) redirect('/partner');
   return ctx;
 }
@@ -88,6 +92,7 @@ export class AccessError extends Error {}
 export async function requirePartnerAction(permission: Permission) {
   const ctx = await getPartnerContext();
   if (!ctx) throw new AccessError('Your session has expired. Please log in again.');
+  if (ctx.mustChangePassword) throw new AccessError('Change your temporary password first.');
   if (!ctx.can(permission)) throw new AccessError('You do not have permission to do this.');
   return ctx;
 }

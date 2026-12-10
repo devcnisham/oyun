@@ -72,6 +72,8 @@ import {
   v2ReleaseHolds,
   v2MoveBooking,
 } from '@/modules/shared/database/v2-slots';
+import { bookingPassSport } from '@/modules/web/lib/booking-pass-sport';
+import { bookingWindow } from '@/modules/web/lib/booking-timing';
 import { v2Checkout } from '@/modules/web/backend/v2-checkout';
 
 /* ---------- slots ---------- */
@@ -554,6 +556,7 @@ async function currentAccountId(): Promise<string | null> {
 }
 
 export interface BookingSummary {
+  sport?: ReturnType<typeof bookingPassSport>;
   halfNames?: HalfNames; // the turf's names for its halves, if it has them
   id: string;
   code: string;
@@ -569,6 +572,9 @@ export interface BookingSummary {
   total: number;
   due: number;
   reviewed: boolean;
+  startsAt: number;
+  endsAt: number;
+  destination?: string;
 }
 
 // Bookings saved on this device (their ids are unguessable) plus, when signed in, every booking on the
@@ -589,6 +595,7 @@ export async function getBookingSummaries(ids: string[]): Promise<BookingSummary
         code: b.code,
         turfId: b.turfId,
         turfName: turf?.name ?? 'Turf',
+        sport: bookingPassSport(b.sport, turf?.sports),
         area: turf?.area ?? '',
         image: turf?.images[0] ?? '/turfs/turf_0.jpg',
         date: b.date,
@@ -598,8 +605,10 @@ export async function getBookingSummaries(ids: string[]): Promise<BookingSummary
         halfNames: turf?.halfNames,
         status: b.status,
         total: b.pricing.total,
-        due: b.pricing.total - b.amountPaid,
+        due: Math.max(0, b.pricing.total - b.amountPaid),
         reviewed: Boolean(b.review),
+        ...bookingWindow(b),
+        destination: turf?.location ? [turf.name, turf.location, turf.city].filter(Boolean).join(', ') : undefined,
       };
     })
     .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);

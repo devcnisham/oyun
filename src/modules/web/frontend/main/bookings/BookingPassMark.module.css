@@ -1,0 +1,24 @@
+.mark {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: clamp(42px, 10vw, 54px);
+  aspect-ratio: 1;
+  color: #741027;
+  border: 1px solid #dfb86b;
+  border-radius: 14px;
+  background: #fbefdb;
+  box-shadow: inset 0 0 0 3px #fff9ed;
+}
+
+.mark svg {
+  width: 72%;
+  height: 72%;
+}
+
+.onDark {
+  color: #ffe8ab;
+  background: #fff0bb14;
+  border-color: #f3d589a3;
+  box-shadow: inset 0 0 0 3px #f3d58920;
+}

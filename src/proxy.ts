@@ -5,6 +5,7 @@ import { clerkEnabled } from '@/modules/shared/lib/clerk';
 import { buildCsp } from '@/modules/shared/backend/csp';
 import { PREVIEW_COOKIE, isLaunched, previewAllowed, roleForHost, routeForHost } from '@/modules/shared/backend/hosts';
 import { devLoginSkipped, sessionCookieName, verifySessionToken, type Role } from '@/modules/shared/backend/session';
+import { crewFeatureEnabled, crewDevSessionPath, crewsPath, isLocalCrewHost, localCrewEnabled } from '@/modules/web/backend/crew-access';
 import { updateSession } from '@/modules/shared/database/supabase/middleware';
 
 // Optimistic cookie check; dashboard layouts verify the session again on the server
@@ -74,6 +75,11 @@ async function handle(req: NextRequest) {
   const guard = dashboardGuard(req);
   if (guard) return guard;
   const pathname = route.kind === 'rewrite' ? route.path : req.nextUrl.pathname;
+  const localCrew = localCrewEnabled() && isLocalCrewHost(req.headers.get('host'));
+  if ((pathname === crewDevSessionPath && !localCrew)
+    || ((pathname === crewsPath || pathname.startsWith(`${crewsPath}/`)) && !localCrew && !crewFeatureEnabled())) {
+    return new NextResponse('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  }
 
   if (req.method === 'GET' && isPrerendered(pathname)) {
     // Phones get the app-style home page, prebuilt at /m (the address bar still shows /)

@@ -9,24 +9,40 @@ import InterestForm from '@/modules/web/frontend/launch/_ui/InterestForm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ogBase } from '@/modules/web/lib/seo';
+import { isIndexableTurf, ogBase } from '@/modules/web/lib/seo';
+import JsonLd from '@/modules/web/frontend/JsonLd';
+import { organizationSchema, websiteSchema } from '@/modules/web/lib/schema';
+import { absoluteUrl, areaSlug, SITE_CITY } from '@/modules/web/lib/site';
+import { SPORTS, sportSlug } from '@/modules/web/lib/sports';
+import { listAreas } from '@/modules/web/database/queries';
 import styles from './landing.module.css';
 
 export const revalidate = 60;
 
-const description = 'Find and book sports venues in Mangalore with OYUN. Choose your sport, explore available slots, or list your venue.';
+const title = 'OYUN Turf Booking in Mangalore | Football & Box Cricket';
+const description = 'Book turfs and courts in Mangalore online for football, box cricket, badminton and pickleball. Compare prices, see open slots and book with OYUN.';
 export const metadata: Metadata = {
-  title: 'Play beyond. | Sports venue booking in Mangalore', description,
+  title: { absolute: title }, description,
   alternates: { canonical: '/' },
-  openGraph: { ...ogBase('/'), title: 'Play beyond. | OYUN', description },
+  openGraph: { ...ogBase('/'), title, description },
 };
 const sports = ['Football', 'Box cricket', 'Badminton', 'Pickleball'];
 export default async function LandingPage() {
   const [settings, turfs, db] = await Promise.all([getSettings(), listPublicTurfs(), getDb()]);
   const venues = new Map(turfs.map(venue => [venue.id, venue]));
   const deals = homeDeals(db.offers, new Set(venues.keys())).slice(0, 3);
+  const listed = turfs.filter(isIndexableTurf);
+  const areas = listAreas(listed).filter((area) => area !== SITE_CITY);
+  const offered = SPORTS.filter((sport) => listed.some((turf) => turf.sports.some((s) => s.toLowerCase() === sport.value.toLowerCase())));
+  const venueList = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `Turfs and courts in ${SITE_CITY}`,
+    itemListElement: listed.map((turf, i) => ({ '@type': 'ListItem', position: i + 1, name: turf.name, url: absoluteUrl(`/arenas/${turf.id}`) })),
+  };
   const picks = [...turfs].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured)).slice(0, 4);
   return <div className={styles.page} data-marketing-landing>
+    <JsonLd data={[organizationSchema(settings.supportEmail, settings.supportPhone), websiteSchema(), venueList]} />
     <header className={styles.header}>
       <Link prefetch={false} href="/" className={styles.brand} aria-label="OYUN home"><Image src="/oyun-icon.svg" width={36} height={36} alt="" /><span>OYUN</span></Link>
       <nav aria-label="Landing navigation"><Link prefetch={false} href="/about">About us</Link><Link prefetch={false} href="/list-turf">List your venue</Link><Link prefetch={false} href="/arenas" className={styles.button}>Browse venues</Link></nav>
@@ -55,6 +71,14 @@ export default async function LandingPage() {
         {deals.length > 0 ? <div className={styles.offerGrid}>{deals.map(offer => <article key={offer.id}><span className={styles.offerBadge}>{offer.percentOff}% off</span><p>{offer.period}</p><h3>{venues.get(offer.turfId)!.name}</h3><span className={styles.offerHours}>{shortHour(offer.startHour)} – {shortHour(offer.endHour)}</span><Link prefetch={false} href={`/arenas/${offer.turfId}`}>View eligible slots</Link></article>)}</div> : <div className={styles.offersEmpty}><div><h3>Your next game is waiting.</h3><p>No daytime discounts are active right now. Explore venues and find an available slot.</p></div><BookingLink className={styles.button}>Explore venues</BookingLink></div>}
       </section>
       <div className={styles.sports} aria-label="Sports on OYUN">{sports.map(sport => <span key={sport}>{sport}</span>)}</div>
+      {listed.length > 0 && <section className={styles.venueLinks} aria-labelledby="venue-links-title">
+        <h2 id="venue-links-title">Turfs and courts in {SITE_CITY}</h2>
+        <ul className={styles.venueLinkList}>{listed.map(turf => <li key={turf.id}><Link href={`/arenas/${turf.id}`}>{turf.name}</Link><span>{turf.area}</span></li>)}</ul>
+        <h3>By sport</h3>
+        <div className={styles.linkChips}>{offered.map(sport => <Link key={sport.value} href={`/sports/${sportSlug(sport.value)}`}>{sport.label} in {SITE_CITY}</Link>)}</div>
+        <h3>By area</h3>
+        <div className={styles.linkChips}>{areas.map(area => <Link key={area} href={`/turfs/${areaSlug(area)}`}>Turfs in {area}</Link>)}</div>
+      </section>}
       <section className={styles.owner} aria-labelledby="owner-title"><h2 id="owner-title">Own a venue?</h2><p>List it on OYUN and help players find their next game.</p><Link prefetch={false} href="/list-turf" className={styles.lightButton}>List your venue</Link></section>
     </main>
     <Footer supportEmail={settings.supportEmail} />

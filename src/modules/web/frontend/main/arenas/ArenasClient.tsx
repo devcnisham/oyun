@@ -78,7 +78,7 @@ function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: str
   // Open slots for the chosen day (today when only a time of day is chosen), fetched when the choice changes
   const today = useMemo(() => istNow().date, []);
   const queryDate = date || (time ? today : '');
-  const [openSlots, setOpenSlots] = useState<{ date: string; hours: Record<string, number[]> } | null>(null);
+  const [openSlots, setOpenSlots] = useState<{ date: string; hours: Awaited<ReturnType<typeof getOpenHours>> } | null>(null);
   useEffect(() => {
     if (!queryDate) return;
     let cancelled = false;
@@ -119,7 +119,7 @@ function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: str
     result = result.filter((t) => matchesExtras(t, { maxPrice, amenities }));
 
     // Filter by open slots on the chosen day and time of day
-    if (openHours) result = result.filter((t) => hasOpenSlot(openHours[t.id] ?? [], time));
+    if (openHours) result = result.filter((t) => hasOpenSlot(openHours[t.id]?.hours ?? [], time));
 
     // Filter by search
     if (searchQuery.trim()) {

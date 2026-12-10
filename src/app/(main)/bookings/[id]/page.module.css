@@ -104,3 +104,6 @@
 @media (max-width: 650px) { .qrBlock { max-width: 292px; padding: 14px; } .qr { width: 236px; max-width: 100%; } .when { font-size: 12px; } }
 .ticketButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 12px 18px; border: 1px solid #fff8f5; border-radius: 999px; background: #fff8f5; color: #4a0000; font-size: 13px; font-weight: 700; text-decoration: none; }
 .ticketButton:hover { background: #fff; }
+
+.passIdentity { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.passIdentity h1 { min-width: 0; overflow-wrap: anywhere; }

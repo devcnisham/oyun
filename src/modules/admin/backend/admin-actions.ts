@@ -5,7 +5,7 @@ import { ValidationError, bool, int, parseTurfProfile, required, run, slugify, s
 import { AccessError } from '@/modules/shared/backend/partner-auth';
 import { generateTempPassword, hashPassword } from '@/modules/shared/backend/password';
 import { DEFAULT_PRICING } from '@/modules/shared/lib/pricing';
-import { hasSession } from '@/modules/shared/backend/session';
+import { getSessionSubject, hasSession } from '@/modules/shared/backend/session';
 import { mutate, newId } from '@/modules/shared/database/store';
 import type { ActionResult, Database, TurfStatus } from '@/modules/shared/database/types';
 import { MAX_SPONSOR_ADS, isAllowedAdLink, isAllowedImage } from '@/modules/shared/lib/validation/site-content';
@@ -15,6 +15,7 @@ import { withDate, withoutDate } from '@/modules/shared/lib/rain';
 import { isValidDate, istNow } from '@/modules/shared/lib/time';
 import { parsePlatformOfferForm } from '@/modules/shared/lib/platform-offers';
 import { applyStudentDecision } from '@/modules/shared/backend/student-id';
+import { logAdminAction } from '@/modules/admin/database/audit';
 import { removeStudentIds } from '@/modules/shared/backend/student-id-storage';
 
 async function requireAdmin() {
@@ -25,13 +26,23 @@ function emailTaken(db: Database, email: string) {
   return db.partners.some((p) => p.email === email) || db.staff.some((s) => s.email === email);
 }
 
+// Every change an admin makes is saved together with a line saying who made it
+async function adminMutate<T>(action: string, fd: FormData, fn: (db: Database) => T): Promise<T> {
+  const by = (await getSessionSubject('admin')) ?? 'admin';
+  return mutate((db) => {
+    const result = fn(db);
+    logAdminAction(db, by, action, fd);
+    return result;
+  });
+}
+
 /* ---------- listing applications ---------- */
 
 export async function approveApplication(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     await requireAdmin();
     const now = new Date().toISOString();
-    return await mutate((db) => {
+    return await adminMutate('approveApplication', fd, (db) => {
       const app = db.applications.find((a) => a.id === str(fd, 'applicationId'));
       if (!app || app.status !== 'pending') throw new ValidationError('Application not found or already reviewed');
 
@@ -50,6 +61,7 @@ export async function approveApplication(_prev: ActionResult, fd: FormData): Pro
           email,
           phone: app.ownerPhone,
           passwordHash: hashPassword(password),
+          mustChangePassword: true,
           status: 'active',
           business: { legalName: app.ownerName, gstin: '', address: app.address },
           createdAt: now,
@@ -109,7 +121,7 @@ export async function approveApplication(_prev: ActionResult, fd: FormData): Pro
 export async function rejectApplication(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     await requireAdmin();
-    return await mutate((db) => {
+    return await adminMutate('rejectApplication', fd, (db) => {
       const app = db.applications.find((a) => a.id === str(fd, 'applicationId'));
       if (!app || app.status !== 'pending') throw new ValidationError('Application not found or already reviewed');
       app.status = 'rejected';
@@ -147,7 +159,7 @@ export async function updateTurfAdmin(_prev: ActionResult, fd: FormData): Promis
     const halfPitch = bool(fd, 'halfPitch');
     const halfPricePercent = halfPitch ? int(fd, 'halfPricePercent', { min: 30, max: 80, label: 'Half pitch price' }) : undefined;
 
-    return await mutate((db) => {
+    return await adminMutate('updateTurfAdmin', fd, (db) => {
       const turf = db.turfs.find((t) => t.id === str(fd, 'turfId'));
       if (!turf) throw new ValidationError('Turf not found');
       if (partnerId && !db.partners.some((p) => p.id === partnerId)) throw new ValidationError('Partner not found');
@@ -178,7 +190,7 @@ export async function updateTurfAdmin(_prev: ActionResult, fd: FormData): Promis
 export async function quickUpdateTurf(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     await requireAdmin();
-    return await mutate((db) => {
+    return await adminMutate('quickUpdateTurf', fd, (db) => {
       const turf = db.turfs.find((t) => t.id === str(fd, 'turfId'));
       if (!turf) throw new ValidationError('Turf not found');
       const field = str(fd, 'field');
@@ -200,7 +212,7 @@ export async function quickUpdateTurf(_prev: ActionResult, fd: FormData): Promis
 export async function toggleReviewHidden(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     await requireAdmin();
-    return await mutate((db) => {
+    return await adminMutate('toggleReviewHidden', fd, (db) => {
       const booking = db.bookings.find((b) => b.id === str(fd, 'bookingId'));
       if (!booking?.review) throw new ValidationError('Review not found');
       booking.review.hidden = !booking.review.hidden;
@@ -214,7 +226,7 @@ export async function toggleReviewHidden(_prev: ActionResult, fd: FormData): Pro
 export async function banReviewAuthor(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     await requireAdmin();
-    return await mutate((db) => {
+    return await adminMutate('banReviewAuthor', fd, (db) => {
       const booking = db.bookings.find((b) => b.id === str(fd, 'bookingId'));
       if (!booking?.review) throw new ValidationError('Review not found');
       booking.review.hidden = true;
@@ -238,7 +250,7 @@ export async function banReviewAuthor(_prev: ActionResult, fd: FormData): Promis
 export async function togglePlayerBan(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     await requireAdmin();
-    return await mutate((db) => {
+    return await adminMutate('togglePlayerBan', fd, (db) => {
       const player = db.players.find((p) => p.id === str(fd, 'playerId'));
       if (!player) throw new ValidationError('Player not found');
       player.status = player.status === 'active' ? 'banned' : 'active';
@@ -252,7 +264,7 @@ export async function adjustWallet(_prev: ActionResult, fd: FormData): Promise<A
     await requireAdmin();
     const amount = int(fd, 'amount', { min: -100000, max: 100000, label: 'Amount' });
     if (amount === 0) throw new ValidationError('Enter an amount to add (e.g. 200) or remove (e.g. -200)');
-    return await mutate((db) => {
+    return await adminMutate('adjustWallet', fd, (db) => {
       const player = db.players.find((p) => p.id === str(fd, 'playerId'));
       if (!player) throw new ValidationError('Player not found');
       if (player.walletBalance + amount < 0) throw new ValidationError('Wallet balance cannot go below ₹0');
@@ -267,7 +279,7 @@ export async function adjustWallet(_prev: ActionResult, fd: FormData): Promise<A
 export async function togglePartnerStatus(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     await requireAdmin();
-    return await mutate((db) => {
+    return await adminMutate('togglePartnerStatus', fd, (db) => {
       const partner = db.partners.find((p) => p.id === str(fd, 'partnerId'));
       if (!partner) throw new ValidationError('Partner not found');
       partner.status = partner.status === 'active' ? 'suspended' : 'active';
@@ -280,10 +292,11 @@ export async function resetPartnerPassword(_prev: ActionResult, fd: FormData): P
   return run(async () => {
     await requireAdmin();
     const password = generateTempPassword();
-    return await mutate((db) => {
+    return await adminMutate('resetPartnerPassword', fd, (db) => {
       const partner = db.partners.find((p) => p.id === str(fd, 'partnerId'));
       if (!partner) throw new ValidationError('Partner not found');
       partner.passwordHash = hashPassword(password);
+      partner.mustChangePassword = true;
       return { ok: `New password for ${partner.email}: ${password}` };
     });
   });
@@ -296,7 +309,7 @@ export async function updatePartner(_prev: ActionResult, fd: FormData): Promise<
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ValidationError('Enter a valid email');
     const phone = str(fd, 'phone', 20);
     if (phone && phone.replace(/\D/g, '').length < 10) throw new ValidationError('Phone number needs 10 digits');
-    return await mutate((db) => {
+    return await adminMutate('updatePartner', fd, (db) => {
       const partner = db.partners.find((p) => p.id === str(fd, 'partnerId'));
       if (!partner) throw new ValidationError('Partner not found');
       if (email !== partner.email && emailTaken(db, email)) throw new ValidationError('This email is already in use');
@@ -313,7 +326,7 @@ export async function updatePartner(_prev: ActionResult, fd: FormData): Promise<
 export async function refundBooking(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     await requireAdmin();
-    return await mutate((db) => {
+    return await adminMutate('refundBooking', fd, (db) => {
       const booking = db.bookings.find((b) => b.id === str(fd, 'bookingId'));
       if (!booking) throw new ValidationError('Booking not found');
       if (booking.status === 'refunded' || booking.status === 'cancelled') throw new ValidationError('Already cancelled or refunded');
@@ -357,7 +370,7 @@ export async function savePlatformOffers(_prev: ActionResult, fd: FormData): Pro
     } catch (err) {
       throw new ValidationError((err as Error).message);
     }
-    await mutate((db) => {
+    await adminMutate('savePlatformOffers', fd, (db) => {
       db.settings = { ...db.settings, platformOffers: { regular, student } };
     });
     return { ok: 'Offers saved' };
@@ -371,7 +384,7 @@ export async function reviewStudentId(_prev: ActionResult, fd: FormData): Promis
     const decision = str(fd, 'decision') === 'approve' ? 'approve' : 'reject';
     const note = str(fd, 'note', 200);
     let removed: string | undefined;
-    const name = await mutate((db) => {
+    const name = await adminMutate('reviewStudentId', fd, (db) => {
       const player = db.players.find((p) => p.id === str(fd, 'playerId'));
       if (!player) throw new ValidationError('Player not found');
       try {
@@ -413,7 +426,7 @@ export async function saveSettings(_prev: ActionResult, fd: FormData): Promise<A
       referrerReward: int(fd, 'referrerReward', { min: 0, max: 5000, label: 'Referrer reward' }),
       refereeReward: int(fd, 'refereeReward', { min: 0, max: 5000, label: 'New player reward' }),
     };
-    await mutate((db) => {
+    await adminMutate('saveSettings', fd, (db) => {
       // Keep fields this form does not edit (like declared rain days)
       db.settings = { ...db.settings, ...settings };
     });
@@ -430,7 +443,7 @@ export async function setRainDay(_prev: ActionResult, fd: FormData): Promise<Act
     const clear = str(fd, 'mode') === 'clear';
     const today = istNow().date;
     if (!clear && date < today) throw new ValidationError('That date has already passed');
-    await mutate((db) => {
+    await adminMutate('setRainDay', fd, (db) => {
       db.settings.rainDays = clear ? withoutDate(db.settings.rainDays, date) : withDate(db.settings.rainDays, date, today);
     });
     return { ok: clear ? `Rain day cleared for ${date}` : `Rain day declared for ${date}. Players at outdoor turfs can cancel for a full wallet refund.` };
@@ -455,7 +468,7 @@ export async function savePromoCode(_prev: ActionResult, fd: FormData): Promise<
       perPlayerLimit: optionalInt('perPlayerLimit', 100, 'Uses per player'),
     };
     const isEdit = str(fd, 'mode') === 'edit';
-    return await mutate((db) => {
+    return await adminMutate('savePromoCode', fd, (db) => {
       const existing = db.promoCodes.find((p) => p.code === code);
       if (existing && !isEdit) throw new ValidationError(`${code} already exists`);
       if (!existing && isEdit) throw new ValidationError(`${code} no longer exists. Refresh the page.`);
@@ -472,7 +485,7 @@ export async function savePromoCode(_prev: ActionResult, fd: FormData): Promise<
 export async function togglePromoCode(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     await requireAdmin();
-    return await mutate((db) => {
+    return await adminMutate('togglePromoCode', fd, (db) => {
       const promo = db.promoCodes.find((p) => p.code === str(fd, 'code'));
       if (!promo) throw new ValidationError('Promo code not found');
       promo.active = !promo.active;
@@ -484,7 +497,7 @@ export async function togglePromoCode(_prev: ActionResult, fd: FormData): Promis
 export async function deletePromoCode(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     await requireAdmin();
-    await mutate((db) => {
+    await adminMutate('deletePromoCode', fd, (db) => {
       db.promoCodes = db.promoCodes.filter((p) => p.code !== str(fd, 'code'));
     });
     return { ok: 'Promo code deleted' };
@@ -496,7 +509,7 @@ export async function deletePromoCode(_prev: ActionResult, fd: FormData): Promis
 export async function saveSiteContent(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     await requireAdmin();
-    await mutate((db) => {
+    await adminMutate('saveSiteContent', fd, (db) => {
       db.site.heroTitle = required(fd, 'heroTitle', 'Hero title', 120);
       db.site.announcement = str(fd, 'announcement', 160);
       db.site.announcementActive = bool(fd, 'announcementActive') && db.site.announcement !== '';
@@ -517,7 +530,7 @@ export async function savePromoCard(_prev: ActionResult, fd: FormData): Promise<
     const id = str(fd, 'promoId');
     const image = imageLink(fd);
     const card = { title: required(fd, 'title', 'Title', 60), subtitle: required(fd, 'subtitle', 'Subtitle', 120), image };
-    return await mutate((db) => {
+    return await adminMutate('savePromoCard', fd, (db) => {
       if (id) {
         const existing = db.site.promos.find((p) => p.id === id);
         if (!existing) throw new ValidationError('Promo card not found');
@@ -533,7 +546,7 @@ export async function savePromoCard(_prev: ActionResult, fd: FormData): Promise<
 export async function deletePromoCard(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     await requireAdmin();
-    await mutate((db) => {
+    await adminMutate('deletePromoCard', fd, (db) => {
       db.site.promos = db.site.promos.filter((p) => p.id !== str(fd, 'promoId'));
     });
     return { ok: 'Promo card removed' };
@@ -555,7 +568,7 @@ export async function saveSponsorAd(_prev: ActionResult, fd: FormData): Promise<
       image: imageLink(fd),
       link,
     };
-    return await mutate((db) => {
+    return await adminMutate('saveSponsorAd', fd, (db) => {
       if (id) {
         const existing = db.site.ads.find((a) => a.id === id);
         if (!existing) throw new ValidationError('Ad not found');
@@ -572,7 +585,7 @@ export async function saveSponsorAd(_prev: ActionResult, fd: FormData): Promise<
 export async function deleteSponsorAd(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     await requireAdmin();
-    await mutate((db) => {
+    await adminMutate('deleteSponsorAd', fd, (db) => {
       db.site.ads = db.site.ads.filter((a) => a.id !== str(fd, 'adId'));
     });
     return { ok: 'Ad removed' };

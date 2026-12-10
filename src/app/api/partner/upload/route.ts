@@ -41,6 +41,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  if (partnerCtx?.mustChangePassword) {
+    return NextResponse.json({ error: 'Change your temporary password first' }, { status: 403 });
+  }
+
   try {
     const formData = await request.formData();
     const file = formData.get('file');

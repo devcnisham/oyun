@@ -165,6 +165,7 @@ export interface BusinessInfo {
 }
 
 export interface Partner {
+  mustChangePassword?: boolean; // signed in with a temporary password that someone else has seen
   id: string;
   name: string;
   email: string;
@@ -178,6 +179,7 @@ export interface Partner {
 export type StaffRole = 'manager' | 'front_desk';
 
 export interface StaffMember {
+  mustChangePassword?: boolean; // signed in with a temporary password that someone else has seen
   id: string;
   partnerId: string;
   name: string;
@@ -269,6 +271,7 @@ export interface Booking {
   id: string;
   code: string; // check-in code shown as QR
   turfId: string;
+  sport?: string; // sport of the reserved bookable when known
   date: string;
   hour: number;
   hours?: number[]; // all slot hours in this unified order (R010)

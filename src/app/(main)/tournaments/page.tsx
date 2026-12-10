@@ -5,6 +5,9 @@ import { istNow } from '@/modules/shared/lib/time';
 import TournamentsClient from '@/modules/web/frontend/main/tournaments/TournamentsClient';
 import styles from '../faq/page.module.css';
 
+// Refresh the IST date and registration availability as deadlines pass.
+export const revalidate = 60;
+
 export const metadata: Metadata = {
   title: 'Venue Tournaments & Leagues | Mangalore Sports Competitions',
   description: 'Upcoming venue football, box cricket, and badminton tournaments in Mangalore. View prize pools, formats, and register your team.',
