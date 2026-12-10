@@ -1,0 +1,29 @@
+/* Sliding venue names and the rotating headline word: used by the landing hero and the countdown page */
+.heroNames { position:absolute; bottom:11vh; left:12.4vw; right:12.4vw; z-index:1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px 24px; padding:0; }
+.heroNames a, .heroNames .nameText { font-family:var(--font-venue-montserrat),sans-serif; font-style:normal; font-weight:700; font-size:clamp(18px,2vw,26px); line-height:1.1; color:#fff; }
+@media(max-width:760px) { .heroNames { position:static; margin:-48px 24px 32px; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 16px; } .heroNames a, .heroNames .nameText { font-size:16px; } }
+/* Per-venue faces, matched to each venue's signage */
+.heroNames .fontPerfect { font-family:var(--font-venue-montserrat),sans-serif; font-weight:800; }
+.heroNames .fontMangala { font-family:var(--font-venue-anton),sans-serif; font-weight:400; font-size:clamp(22px,2.4vw,32px); letter-spacing:.02em; text-transform:uppercase; }
+.heroNames .fontSquad { font-family:var(--font-venue-bebas),sans-serif; font-weight:400; font-size:clamp(24px,2.6vw,36px); letter-spacing:.04em; }
+.heroNames .fontFutsal { font-family:var(--font-venue-oswald),sans-serif; font-weight:700; text-transform:uppercase; letter-spacing:.02em; }
+/* Hero venue names: old name slides up and out, next one slides up into place */
+.nameSlot { display:grid; overflow:hidden; text-align:center; }
+.nameItem { grid-area:1 / 1; align-self:center; padding:6px 0; }
+.nameWaiting { visibility:hidden; }
+.nameIn { animation:nameIn .5s cubic-bezier(.22,.8,.3,1) both; }
+.nameOut { animation:nameOut .3s cubic-bezier(.5,0,.75,0) both; }
+@keyframes nameIn { from { transform:translateY(70%); opacity:0; } to { transform:none; opacity:1; } }
+@keyframes nameOut { from { transform:none; opacity:1; visibility:visible; } to { transform:translateY(-70%); opacity:0; visibility:hidden; } }
+/* Rotating headline word */
+.rotator { display:inline-grid; grid-template-columns:100%; vertical-align:top; perspective:600px; transition:width .35s cubic-bezier(.16,1,.3,1) .25s; }
+.rotatorWord { grid-area:1 / 1; justify-self:center; white-space:nowrap; }
+.rotatorWord > span { display:inline-block; transform-origin:50% 50% -.25em; }
+.letterWaiting { visibility:hidden; }
+.letterIn > span { animation:letterIn .6s cubic-bezier(.16,1,.3,1) both; }
+.letterOut > span { animation:letterOut .28s cubic-bezier(.5,0,.75,0) both; }
+@keyframes letterIn { from { transform:translateY(100%) rotateX(-90deg); opacity:0; } to { transform:none; opacity:1; } }
+@keyframes letterOut { from { transform:none; opacity:1; visibility:visible; } to { transform:translateY(-100%) rotateX(90deg); opacity:0; visibility:hidden; } }
+@media(max-width:760px) { .heroNames { margin:auto 24px 40px; } }
+/* Phones show two names. This also hides the extra two before the script has run. */
+@media(max-width:760px) { .nameSlot:nth-child(n+3) { display:none; } }

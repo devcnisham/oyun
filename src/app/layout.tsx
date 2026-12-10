@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata, Viewport } from "next";
-import { Kanit, Inter } from "next/font/google";
+import { Kanit, Inter, Montserrat, Anton, Oswald, Bebas_Neue } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/modules/web/lib/site";
@@ -16,6 +16,11 @@ import ServiceWorkerRegister from "@/modules/web/frontend/ServiceWorkerRegister"
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 // OYUN wordmarks share one self-hosted bold italic face.
 const wordmark = Kanit({ subsets: ["latin"], weight: "700", style: "italic", variable: "--font-wordmark", display: "swap" });
+// Landing hero turf names: one face per venue, matched to their signage.
+const venueMontserrat = Montserrat({ subsets: ["latin"], weight: "800", variable: "--font-venue-montserrat", display: "swap" });
+const venueAnton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-venue-anton", display: "swap" });
+const venueOswald = Oswald({ subsets: ["latin"], weight: "700", variable: "--font-venue-oswald", display: "swap" });
+const venueBebas = Bebas_Neue({ subsets: ["latin"], weight: "400", variable: "--font-venue-bebas", display: "swap" });
 
 // Inter's Latin-Extended file is 85 KB and the only reason a page asks for it is the rupee sign (U+20B9).
 // This is that one glyph cut from the same Inter file (1 KB), listed ahead of Inter so the big file is never fetched.
@@ -68,7 +73,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en-IN" className={`${rupee.variable} ${inter.variable} ${wordmark.variable}`}>
+    <html lang="en-IN" className={`${rupee.variable} ${inter.variable} ${wordmark.variable} ${venueMontserrat.variable} ${venueAnton.variable} ${venueOswald.variable} ${venueBebas.variable}`}>
       <body>
         <AuthProvider>
         <DemoBanner />
