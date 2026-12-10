@@ -15,7 +15,7 @@ test('desktop navigation is fixed flush to the viewport with no redundant search
     await expect(nav.getByRole('search')).toHaveCount(0);
     await expect(nav.getByRole('link', { name: /^Bookings/ })).toHaveCount(0);
     await expect(nav.getByRole('button', { name: 'Open menu' })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'List your venue' })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'Partner', exact: true })).toHaveCount(0);
     await expect(nav.getByRole('link', { name: 'Offers', exact: true })).toHaveCount(0);
     await page.evaluate(() => window.scrollTo(0, 600));
     const box = await nav.boundingBox();
@@ -104,7 +104,8 @@ test('home category selection filters featured venues without navigating away', 
 });
 
 test('side menu opens, traps focus and closes with Escape', async ({ page, isMobile }) => {
-  await page.goto('/blog');
+  // A page that keeps both the header menu and the phone tab bar
+  await page.goto('/events');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await expect(nav.getByRole('link', { name: /^Bookings/ })).toHaveCount(0);
   const trigger = nav.getByRole('button', { name: 'Open menu' });

@@ -30,12 +30,16 @@ export default function RotatingWord({ words }: { words: string[] }) {
     return () => window.removeEventListener('resize', measure);
   }, [current]);
 
-  return <span className={styles.rotator} style={{ width }}>
+  return <>
+    {/* Screen readers get the first word, steady. The animated copies are decoration to them. */}
+    <span className="sr-only">{words[0]}</span>
+    <span className={styles.rotator} style={{ width }} aria-hidden="true">
     {words.map((word, i) => {
       const state = i === current ? (step > 0 ? styles.letterIn : '') : i === previous ? styles.letterOut : styles.letterWaiting;
-      return <span key={word} ref={el => { items.current[i] = el; }} className={`${styles.rotatorWord} ${state}`} aria-hidden={i > 0 || undefined}>
+      return <span key={word} ref={el => { items.current[i] = el; }} className={`${styles.rotatorWord} ${state}`}>
         {[...word].map((letter, n) => <span key={n} style={{ animationDelay: `${i === current ? EXIT_MS + n * LETTER_STAGGER_MS : n * (LETTER_STAGGER_MS / 2)}ms` }}>{letter}</span>)}
       </span>;
     })}
-  </span>;
+    </span>
+  </>;
 }

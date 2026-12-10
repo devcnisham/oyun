@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
 import { roleForHost } from '@/modules/shared/backend/hosts';
+import { isReadingPage } from '@/modules/web/lib/reading-pages';
 import ProfileTabIcon from '@/modules/web/frontend/ProfileTabIcon';
 import styles from '@/modules/web/frontend/BottomNav.module.css';
 
@@ -43,7 +44,7 @@ export default function BottomNav() {
     return roleForHost(host) === 'landing' || ['localhost', '127.0.0.1', '[::1]'].includes(host);
   }, () => false);
   const onLandingHome = raw === '/' && landingHost;
-  if (mapOpen || onLandingHome || path.startsWith('/admin') || path.startsWith('/partner') || ['/landing', '/countdown', '/about'].includes(path) || path.startsWith('/login') || path.startsWith('/signup')) return null;
+  if (mapOpen || onLandingHome || path.startsWith('/admin') || path.startsWith('/partner') || isReadingPage(path)) return null;
 
   return (
     <>

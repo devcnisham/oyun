@@ -1,6 +1,6 @@
 # Domains and subdomains
 
-OYUN opens to players on **1 January 2027 at midnight IST**. Before then, public page requests on `oyun.co.in`, `www`, `app`, `book`, and `help` temporarily redirect to `https://www.oyun.co.in/countdown`. The countdown is the only page in the production sitemap during this period.
+OYUN opens to players on **1 January 2027 at midnight IST**. Before then, public page requests on `oyun.co.in`, `www`, `app`, `book`, and `help` temporarily redirect to `https://www.oyun.co.in/countdown`. The exceptions on `www` are `/blog`, `/news`, `/about`, `/guides`, `/faq`, `/privacy` and `/terms`, which the countdown page links to. Those and the countdown are the only pages in the production sitemap during this period.
 
 | Host | After launch |
 |---|---|

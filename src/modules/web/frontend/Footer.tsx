@@ -82,7 +82,7 @@ export default function Footer({ supportEmail }: { supportEmail: string }) {
             <div className={styles.linkGroup}>
               <p className={styles.linkGroupTitle}>Venue owners</p>
               <ul className={styles.linkList}>
-                <li><Link href="/list-turf">List your venue</Link></li>
+                <li><Link href="/list-turf">Partner</Link></li>
                 <li><a href="/partner">Partner dashboard</a></li>
                 <li><a href="/admin">Admin dashboard</a></li>
               </ul>

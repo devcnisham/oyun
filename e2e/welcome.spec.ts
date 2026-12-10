@@ -35,7 +35,7 @@ test('landing introduces the service without replacing the booking home', async 
 
 test('list-turf page is a short intro above the working listing form, without fabricated statistics', async ({ page }) => {
   await page.goto('/list-turf');
-  await expect(page.getByRole('heading', { name: 'List your venue', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Partner', exact: true, level: 1 })).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.screenshot({ path: test.info().outputPath('owner.png') });
   await expect(page.getByText('2,000+')).toHaveCount(0);

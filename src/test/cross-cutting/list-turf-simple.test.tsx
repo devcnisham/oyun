@@ -6,9 +6,9 @@ import ListTurfPage from '../../app/(main)/list-turf/page';
 describe('simplified list-turf page', () => {
   const html = renderToStaticMarkup(<ListTurfPage />);
 
-  it('has one heading that says List your venue, then the form', () => {
+  it('has one heading that says Partner, then the form', () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toMatch(/<h1[^>]*>List your venue<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Partner<\/h1>/);
     expect(html).not.toContain('List Your Venue on OYUN');
     expect(html).toContain('Full Name *');
   });

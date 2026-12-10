@@ -18,7 +18,7 @@ const copy = {
     subtitle: 'Enter the partner portal to manage your venue',
     prompt: 'Not a partner yet?',
     altHref: '/list-turf',
-    altLabel: 'List your venue for free',
+    altLabel: 'Become a partner',
   },
 };
 

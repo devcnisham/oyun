@@ -39,7 +39,7 @@ export function buildFaqs(s: PlatformSettings) {
     },
     {
       q: 'How do I list my turf on OYUN?',
-      a: 'Fill in the form on the List your turf page. Our team reviews it within 24–48 hours and sets up your partner dashboard for bookings, pricing, slots and payouts.',
+      a: 'Fill in the form on the Partner page. Our team reviews it within 24–48 hours and sets up your partner dashboard for bookings, pricing, slots and payouts.',
     },
   ];
 }

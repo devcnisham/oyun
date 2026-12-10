@@ -179,3 +179,8 @@
 }
 
 .watermark svg { display:block; width:100%; height:auto; overflow:visible; }
+
+/* Pages without the tab bar need no room for it under the footer */
+@media (max-width: 768px) {
+  :global(body:not(:has(nav[aria-label="Main"]))) .footer { padding-bottom: env(safe-area-inset-bottom); }
+}
