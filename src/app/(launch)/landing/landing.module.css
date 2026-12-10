@@ -194,3 +194,9 @@ html:has(.page), html:has(.page) body { background:#141414; }
 @media(max-width:760px) {
   .owner { min-height:0; padding:210px 24px 28px; background:linear-gradient(180deg,transparent 90px,#141414 205px),url('/about/team-training.jpg') center top / 100% auto no-repeat #141414; }
 }
+
+/* Phones: label and "See all" share one line now the heading is gone */
+@media(max-width:760px) {
+  .venues .offersHead { display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+  .venues .offersHead p { margin:0; }
+}
