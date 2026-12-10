@@ -21,7 +21,7 @@ export default function VenueCard({ turf, eager = false, date, nextSlot, showSav
         </div>
         <div className={styles.venueBody}>
           <h3>{turf.name}</h3>
-          <p className={styles.venueLocation}>{turf.city}</p>
+          <p className={styles.venueLocation}>{turf.area || turf.city}</p>
           {nextSlot && <p className={styles.nextSlot}>Next slot {date ? '' : 'today '}at <strong>{nextSlot}</strong></p>}
           <div className={styles.amenityRow}>{showAmenities && turf.amenities.slice(0, 3).map(amenity => <span key={amenity}>{amenity}</span>)}</div>
           <div className={styles.venueBottom}>

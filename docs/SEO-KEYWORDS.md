@@ -18,7 +18,7 @@ Market: Mangalore only (launch 31 Oct 2026). Canonical host: `https://www.oyun.c
 | `/curated/night-turfs` | night turf Mangalore | turf open late night Mangalore, midnight football Mangalore |
 | `/curated/monsoon-covered-turfs` | covered turf Mangalore | rain-proof turf Mangalore, monsoon football Mangalore |
 | `/guides/*` | question keywords (rules, prices, shoes, beginners) | how much does a turf cost in Mangalore |
-| `/list-turf` | list your turf | turf management software India, turf owner booking app |
+| `/lets-partner` | list your turf | turf management software India, turf owner booking app |
 | `/faq`, `/help` | how to book a turf online | turf cancellation policy, rain refund turf |
 
 The `/` landing page (4 Dec 2026) targets "Oyun turf booking" and "turf booking Mangalore": that phrase is in its title and H1, and it links to every public venue, area and sport, with Organization, WebSite and ItemList data.

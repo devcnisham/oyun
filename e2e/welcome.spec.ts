@@ -29,16 +29,17 @@ test('landing introduces the service without replacing the booking home', async 
   await expect(page.getByText('Launching soon')).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.screenshot({ path: test.info().outputPath('landing.png') });
-  await page.getByRole('link', { name: 'Browse venues', exact: true }).first().click();
-  await expect(page).toHaveURL(/\/arenas$/);
+  await page.getByRole('link', { name: 'Browse', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/booking$/);
 });
 
 test('list-turf page is a short intro above the working listing form, without fabricated statistics', async ({ page }) => {
-  await page.goto('/list-turf');
+  await page.goto('/lets-partner');
   await expect(page.getByRole('heading', { name: 'Partner', exact: true, level: 1 })).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.screenshot({ path: test.info().outputPath('owner.png') });
   await expect(page.getByText('2,000+')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Become a partner' }).click();
   await expect(page.getByLabel('Full Name *', { exact: true })).toBeInViewport();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Please check these fields' })).toBeVisible();

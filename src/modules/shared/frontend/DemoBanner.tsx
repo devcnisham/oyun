@@ -1,13 +1,13 @@
 import { demoMode } from '@/modules/shared/backend/demo';
+import DemoNotice from '@/modules/shared/frontend/DemoNotice';
 
-// Shown on every page of a demo deployment so nobody mistakes it for the live site.
+// Shown once to each visitor of a demo deployment so nobody mistakes it for the live site.
 // It floats above the bottom edge instead of sitting in the page flow: the site header is fixed to the top, so a banner
 // in the flow would push the page down 36px and leave an empty gap under the header.
 export default function DemoBanner() {
   if (!demoMode()) return null;
   return (
-    <p
-      role="note"
+    <DemoNotice
       style={{
         position: 'fixed',
         left: '50%',
@@ -30,6 +30,6 @@ export default function DemoBanner() {
       }}
     >
       Demo site. Payments are in test mode and no real money is taken. Bookings here are not real.
-    </p>
+    </DemoNotice>
   );
 }

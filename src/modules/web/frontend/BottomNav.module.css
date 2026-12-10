@@ -68,3 +68,9 @@
   :global(body:has([data-booking-selection="true"], [data-booking-checkout="true"])) .nav,
   :global(body:has([data-booking-selection="true"], [data-booking-checkout="true"])) .spacer { display: none; }
 }
+
+@media (max-width: 768px) {
+  .nav { transition: transform .3s cubic-bezier(.16, 1, .3, 1), visibility .3s; }
+  .nav.tucked { transform: translateY(100%); visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .nav { transition: none; } }

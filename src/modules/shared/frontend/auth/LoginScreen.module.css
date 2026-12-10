@@ -247,3 +247,54 @@
  .loginHeader h2 { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) { .loginCard { animation: none; } .loginContainer * { transition: none !important; } }
+
+/* Partner login: matches the Partner page. One column over the team photo, dark glass card, floodlight yellow. */
+.loginContainer[data-role='partner'] { flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 40px 16px; background: linear-gradient(180deg, rgb(20 20 20 / .55), rgb(20 20 20 / .72) 60%, #141414), url('/about/team-training.jpg') center 30% / cover no-repeat #141414; }
+[data-role='partner'] .leftPane { display: block; flex: none; min-height: 0; background: none; }
+[data-role='partner'] .overlay, [data-role='partner'] .logo { display: none; }
+[data-role='partner'] .leftContent { padding: 0; }
+[data-role='partner'] .brandTitle { margin: 0; color: #fff; font-size: clamp(52px, 12vw, 88px); }
+[data-role='partner'] .brandTag { margin-top: 8px; color: #ffda83; font-size: 13px; opacity: 1; }
+[data-role='partner'] .rightPane { flex: none; width: 100%; max-width: 440px; padding: 0; }
+[data-role='partner'] .loginCard { max-width: none; padding: 32px; border: 1px solid #ffffff24; border-radius: 28px; background: rgb(26 26 26 / .72); box-shadow: none; backdrop-filter: blur(22px) saturate(1.3); color: #fff; }
+[data-role='partner'] .loginHeader { margin-bottom: 24px; }
+[data-role='partner'] .loginHeader h2 { color: #fff; }
+[data-role='partner'] :is(.loginHeader p, .inputGroup label, .partnerPrompt, .orLine) { color: #ffffffcc; }
+[data-role='partner'] .input { border: 1.5px solid #ffffff26; background: #ffffff14; color: #fff; font-size: 16px; color-scheme: dark; }
+[data-role='partner'] .input:focus { border-color: #ffda83; background: #ffffff1f; box-shadow: none; }
+[data-role='partner'] .loginBtn { border-radius: 999px; background: #ffda83; color: #141414; }
+[data-role='partner'] .loginBtn:hover { background: #ffe6a8; }
+[data-role='partner'] .partnerPrompt { margin-top: 24px; padding-top: 18px; border-top-color: #ffffff24; }
+[data-role='partner'] :is(.partnerLink, .forgotLink) { color: #ffda83; }
+.loginContainer[data-role='partner'] :is(a, button, input):focus-visible { outline-color: #ffda83; }
+/* iOS Safari tints its top and bottom bars from the page background */
+:global(html:has([data-role='partner'])), :global(html:has([data-role='partner']) body) { background: #141414; }
+@media (max-width: 480px) {
+  [data-role='partner'] .loginCard { padding: 24px 20px; }
+}
+
+/* "Become a partner" reads as the second button, full width under Sign in */
+[data-role='partner'] .partnerLink { display: flex; justify-content: center; width: 100%; min-height: 50px; margin-top: 12px; border: 1.5px solid #ffffff59; border-radius: 999px; color: #fff; font-size: 16px; }
+[data-role='partner'] .partnerLink:hover { background: #fff; color: #141414; text-decoration: none; }
+
+/* Button hover: lift with a soft glow, a light sweep across Sign in, press down on click */
+@media (prefers-reduced-motion: no-preference) {
+  [data-role='partner'] :is(.loginBtn, .partnerLink) { transition: transform .25s cubic-bezier(.16, 1, .3, 1), box-shadow .25s, background-color .2s, color .2s; }
+  [data-role='partner'] .loginBtn { position: relative; overflow: hidden; }
+  [data-role='partner'] .loginBtn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, #ffffffb3 50%, transparent 70%); transform: translateX(-110%); pointer-events: none; }
+  @media (hover: hover) {
+    [data-role='partner'] .loginBtn:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgb(255 218 131 / .35); }
+    [data-role='partner'] .loginBtn:hover::after { transform: translateX(110%); transition: transform .7s ease; }
+    [data-role='partner'] .partnerLink:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgb(0 0 0 / .35); }
+  }
+  [data-role='partner'] :is(.loginBtn, .partnerLink):active { transform: scale(.97); }
+}
+
+/* Back to the Partner page, top left */
+.back { position: absolute; top: calc(env(safe-area-inset-top) + 16px); left: 16px; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: #fff; }
+.loginContainer[data-role='partner'] { position: relative; }
+.back:hover { color: #ffda83; }
+@media (prefers-reduced-motion: no-preference) {
+  .back { transition: transform .25s cubic-bezier(.16, 1, .3, 1), background-color .2s, color .2s; }
+  .back:hover { transform: translateX(-3px); }
+}

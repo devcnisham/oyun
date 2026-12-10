@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { OyunLoader } from '@/modules/shared/frontend/OyunMotion';
 import Link from 'next/link';
 import { submitApplication } from '@/modules/web/backend/booking-actions';
@@ -10,6 +10,7 @@ import { amenitiesOptions, EMPTY_FORM, mangaloreAreas, sizes, surfaces, type Lis
 import styles from './page.module.css';
 
 export default function ListTurfPage() {
+  const popup = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [refId, setRefId] = useState('');
@@ -19,6 +20,7 @@ export default function ListTurfPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [startedAt] = useState(() => Date.now());
   const [website, setWebsite] = useState('');
+  const [otherWhatsapp, setOtherWhatsapp] = useState(false);
   const [formData, setFormData] = useState<ListingForm>(EMPTY_FORM);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -88,21 +90,26 @@ export default function ListTurfPage() {
           setStep(1);
           setFormData(EMPTY_FORM);
           setSelectedAmenities([]);
+          setOtherWhatsapp(false);
         }}
       />
     );
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-partner-page>
       <div id="list-form" style={{ scrollMarginTop: '80px' }}>
+        {/* Sits in the top bar, over the header */}
+        <p className={styles.signIn}><span>Already a partner? </span><Link href="/partner/login">Log in</Link></p>
         <header className={styles.intro}>
           <h1>Partner</h1>
-          <p>Tell us about your venue and our team will review your application.</p>
-          <p>Already a partner? <Link href="/partner/login">Log in here</Link></p>
+          <p className={styles.lead}>Put your venue on <span>OYUN.</span></p>
+          <button type="button" className={styles.openForm} onClick={() => popup.current?.showModal()} aria-haspopup="dialog">Become a partner</button>
         </header>
 
-      <div className={`container ${styles.body}`}>
+      <dialog ref={popup} className={styles.popup} aria-label="Partner application">
+      <div className={styles.body}>
+        <button type="button" className={styles.close} onClick={() => popup.current?.close()} aria-label="Close form">✕</button>
         {/* Right: Form */}
         <div className={styles.formWrap}>
           {/* Step indicator */}
@@ -122,9 +129,6 @@ export default function ListTurfPage() {
             {/* Step 1: Owner Info */}
             {step === 1 && (
               <div className={`${styles.stepContent} animate-fadeInUp`}>
-                <h2 className={styles.stepTitle}>Owner Information</h2>
-                <p className={styles.stepDesc}>Tell us about yourself so we can reach you after reviewing your listing.</p>
-
                 <div className={styles.fieldGroup}>
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="ownerName">Full Name *</label>
@@ -171,29 +175,40 @@ export default function ListTurfPage() {
                   />
                 </div>
 
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="whatsapp">WhatsApp Number (for notifications)</label>
+                <label className={styles.check}>
                   <input
-                    id="whatsapp"
-                    name="whatsapp"
-                    type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel"
-                    placeholder="Same as mobile or different"
-                    className={styles.input}
-                    value={formData.whatsapp}
-                    onChange={handleChange}
+                    type="checkbox"
+                    checked={otherWhatsapp}
+                    onChange={(e) => {
+                      setOtherWhatsapp(e.target.checked);
+                      if (!e.target.checked) setFormData({ ...formData, whatsapp: '' });
+                    }}
                   />
-                </div>
+                  My WhatsApp number is different
+                </label>
+
+                {otherWhatsapp && (
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="whatsapp">WhatsApp Number</label>
+                    <input
+                      id="whatsapp"
+                      name="whatsapp"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel"
+                      placeholder="+91 98765 43210"
+                      className={styles.input}
+                      value={formData.whatsapp}
+                      onChange={handleChange}
+                    />
+                  </div>
+                )}
               </div>
             )}
 
             {/* Step 2: Turf Details */}
             {step === 2 && (
               <div className={`${styles.stepContent} animate-fadeInUp`}>
-                <h2 className={styles.stepTitle}>Venue Details</h2>
-                <p className={styles.stepDesc}>Describe your facility so players can make an informed choice.</p>
-
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="turfName">Venue Name *</label>
                   <input id="turfName" name="turfName" type="text" required placeholder="e.g. Arena Central" className={styles.input} value={formData.turfName} onChange={handleChange} />
@@ -262,9 +277,6 @@ export default function ListTurfPage() {
             {/* Step 3: Pricing */}
             {step === 3 && (
               <div className={`${styles.stepContent} animate-fadeInUp`}>
-                <h2 className={styles.stepTitle}>Pricing</h2>
-                <p className={styles.stepDesc}>Set your hourly rates. You can always update these later from your dashboard.</p>
-
                 <div className={styles.pricingCards}>
                   <div className={styles.pricingCard}>
                     <div className={styles.pricingCardIcon}></div>
@@ -310,9 +322,6 @@ export default function ListTurfPage() {
             {/* Step 4: Description */}
             {step === 4 && (
               <div className={`${styles.stepContent} animate-fadeInUp`}>
-                <h2 className={styles.stepTitle}>Final Details</h2>
-                <p className={styles.stepDesc}>Add a short description of your venue for players to read before booking.</p>
-
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="description">Venue Description *</label>
                   <textarea
@@ -330,7 +339,7 @@ export default function ListTurfPage() {
 
                 {/* Review summary */}
                 <div className={styles.reviewCard}>
-                  <h3 className={styles.reviewTitle}>Review Your Listing</h3>
+                  <h2 className={styles.reviewTitle}>Review Your Listing</h2>
                   <div className={styles.reviewGrid}>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Name</span><span className={styles.reviewValue}>{formData.turfName || '—'}</span></div>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Area</span><span className={styles.reviewValue}>{formData.area || '—'}</span></div>
@@ -386,6 +395,7 @@ export default function ListTurfPage() {
           </form>
           </div>
         </div>
+      </dialog>
       </div>
     </div>
   );

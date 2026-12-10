@@ -5,7 +5,7 @@ import { GUIDES, getGuide } from '@/modules/web/lib/guides-content';
 
 describe('Curated Collections', () => {
   test('all curated collections have valid metadata and FAQs', () => {
-    assert.ok(CURATED_COLLECTIONS.length >= 3);
+    assert.ok(CURATED_COLLECTIONS.length >= 1);
     for (const c of CURATED_COLLECTIONS) {
       assert.ok(c.slug && /^[a-z0-9-]+$/.test(c.slug), `Invalid slug: ${c.slug}`);
       assert.ok(c.title && c.title.length > 5);

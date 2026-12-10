@@ -1,9 +1,19 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { isLaunched, roleForHost } from '@/modules/shared/backend/hosts';
+import FooterWordmark from '@/modules/web/frontend/FooterWordmark';
 import { SOCIAL_LINKS } from '@/modules/web/lib/site';
 import CookieSettingsLink from '@/modules/web/frontend/consent/CookieSettingsLink';
 import styles from '@/modules/web/frontend/Footer.module.css';
 
+const subscribeNever = () => () => {};
+// Before launch the public site only serves the reading pages; every other link would bounce back to the countdown
+const beforeLaunchHere = () => roleForHost(window.location.host) === 'landing' && !isLaunched();
+
 export default function Footer({ supportEmail }: { supportEmail: string }) {
+  const preLaunch = useSyncExternalStore(subscribeNever, beforeLaunchHere, () => false);
   return (
     <footer className={styles.footer}>
       <div className={`container ${styles.inner}`}>
@@ -51,21 +61,15 @@ export default function Footer({ supportEmail }: { supportEmail: string }) {
 
           {/* Links */}
           <nav className={styles.linksGrid} aria-label="Footer">
-            <div className={styles.linkGroup}>
+            {!preLaunch && <div className={styles.linkGroup}>
               <p className={styles.linkGroupTitle}>Book</p>
               <ul className={styles.linkList}>
                 <li><Link href="/arenas">All venues</Link></li>
-                <li><Link href="/areas">Venues by area</Link></li>
-                <li><Link href="/sports/football">Football venues</Link></li>
-                <li><Link href="/sports/box-cricket">Box cricket</Link></li>
-                <li><Link href="/sports/badminton">Badminton courts</Link></li>
-                <li><Link href="/sports/pickleball">Pickleball courts</Link></li>
                 <li><Link href="/matches">Find players & matches</Link></li>
                 <li><Link href="/tournaments">Tournaments</Link></li>
-                <li><Link href="/bookings">My bookings</Link></li>
                 <li><Link href="/faq">How booking works</Link></li>
               </ul>
-            </div>
+            </div>}
             <div className={styles.linkGroup}>
               <p className={styles.linkGroupTitle}>Guides &amp; Highlights</p>
               <ul className={styles.linkList}>
@@ -73,18 +77,6 @@ export default function Footer({ supportEmail }: { supportEmail: string }) {
                 <li><Link href="/news">News &amp; events</Link></li>
                 <li><Link href="/about">About us</Link></li>
                 <li><Link href="/guides">Sports guides &amp; rules</Link></li>
-                <li><Link href="/guides/pickleball-mangalore-venues">Pickleball in Mangalore</Link></li>
-                <li><Link href="/guides/padel-in-mangalore">Padel court guide</Link></li>
-                <li><Link href="/curated/night-turfs-mangalore">Night venues (after 12 AM)</Link></li>
-                <li><Link href="/curated/monsoon-covered-turfs-mangalore">Monsoon covered venues</Link></li>
-              </ul>
-            </div>
-            <div className={styles.linkGroup}>
-              <p className={styles.linkGroupTitle}>Venue owners</p>
-              <ul className={styles.linkList}>
-                <li><Link href="/list-turf">Partner</Link></li>
-                <li><a href="/partner">Partner dashboard</a></li>
-                <li><a href="/admin">Admin dashboard</a></li>
               </ul>
             </div>
             <div className={styles.linkGroup}>
@@ -100,11 +92,11 @@ export default function Footer({ supportEmail }: { supportEmail: string }) {
           </nav>
         </div>
 
-        <div className={styles.watermark} aria-hidden="true"><svg viewBox="0 0 1200 310" role="presentation"><text x="50%" y="260" textAnchor="middle" fill="currentColor" fontSize="320">OYUN</text></svg></div>
         <div className={styles.bottom}>
           <p className={styles.copyright}>© {new Date().getFullYear()} OYUN</p>
           <p className={styles.copyright}>All rights reserved.</p>
         </div>
+        <FooterWordmark />
       </div>
     </footer>
   );

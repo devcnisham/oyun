@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import SearchAutocomplete from '@/modules/web/frontend/SearchAutocomplete';
 import { SPORTS, sportHref } from '@/modules/web/lib/sports';
@@ -10,10 +10,23 @@ const magnifier = <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /
 
 export default function BookingSearch({ className }: { className: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState('');
   const close = () => dialog.current?.close();
+
+  // ⌘K (Ctrl+K on Windows) opens and closes the search. Only the copy whose button is on screen answers.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k' || !trigger.current?.getClientRects().length) return;
+      event.preventDefault();
+      if (dialog.current?.open) dialog.current.close();
+      else dialog.current?.showModal();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   return <>
-    <button type="button" className={className} aria-label="Search venues" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+    <button ref={trigger} type="button" className={className} aria-label="Search venues" aria-keyshortcuts="Meta+K Control+K" title="Search (⌘K)" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>{magnifier}</svg>
     </button>
     {/* A click on the dialog element itself is a click on the backdrop. */}

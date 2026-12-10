@@ -37,8 +37,9 @@ test.describe('Brief Workflows 2.1 to 2.5 with Failure Branches (P8-60 / B-6.1)'
     await asPlayer(page);
     acceptDialogs(page);
 
-    await page.goto('/list-turf');
+    await page.goto('/lets-partner');
     await expect(page.getByRole('heading', { name: 'Partner', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Become a partner' }).click();
 
     // Failure branch: next without required name/phone stays on step 1
     const form = page.locator('#list-form');

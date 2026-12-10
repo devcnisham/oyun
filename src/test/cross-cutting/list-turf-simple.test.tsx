@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import ListTurfPage from '../../app/(main)/list-turf/page';
+import ListTurfPage from '../../app/(main)/lets-partner/page';
 
 describe('simplified list-turf page', () => {
   const html = renderToStaticMarkup(<ListTurfPage />);

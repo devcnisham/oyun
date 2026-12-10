@@ -19,7 +19,7 @@ const PAGES = [
   { name: 'arenas list', path: '/arenas' },
   { name: 'turf page', path: `/arenas/${TURF}` },
   { name: 'faq', path: '/faq' },
-  { name: 'list your turf', path: '/list-turf' },
+  { name: 'list your turf', path: '/lets-partner' },
   { name: 'partner dashboard', path: '/partner' },
   { name: 'partner check-in', path: '/partner/check-in' },
   { name: 'partner calendar', path: '/partner/calendar' },

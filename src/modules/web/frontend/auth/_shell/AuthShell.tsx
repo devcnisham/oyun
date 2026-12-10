@@ -11,7 +11,7 @@ export default function AuthShell({ mode, title, subtitle, children, footer, red
   return <div className={styles.container}>
     <aside className={styles.brandPanel} aria-label="Play beyond">
       <Image src="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=1600&q=85" alt="" fill sizes="50vw" className={styles.brandImage} />
-      <div className={styles.brandInner}><span className={styles.brandFoot}>Mangalore / Sports / Your people</span><div><p className={styles.brandHeadline}>MAKE TIME<br />FOR <em>PLAY.</em></p><p className={styles.brandCopy}>Your next game starts with a place.<br />Find yours with OYUN.</p></div><span className={styles.brandFoot}>Football · Box cricket · Badminton · Pickleball</span></div>
+      <div className={styles.brandInner}><div><p className={styles.brandHeadline}>MAKE TIME<br />FOR <em>PLAY.</em></p></div></div>
     </aside>
     <main className={styles.formPanel} id="main">
       <div className={styles.topBar}><HeaderBack /><Link href="/help">Need help?</Link></div>

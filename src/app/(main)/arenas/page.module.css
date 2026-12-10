@@ -106,17 +106,6 @@
 .ctrlBtn:hover { border-color: var(--text-muted); }
 .ctrlBtn:focus-within { border-color: #6e6e73; }
 
-/* Invisible native select stretched over its button: keeps the OS picker and keyboard support */
-.overlaySelect {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 16px;
-}
-
 .chipRowWrap {
   margin: 0 -32px;
   padding: 0 32px 16px;
@@ -375,4 +364,54 @@
 @media (max-width: 768px) {
   .mapView { min-height: 0; }
   .mapView .body { padding: 0; max-width: none; }
+}
+
+/* Wide screens: search, sort and map live in the top bar as round icons, left of Sign in */
+@media (min-width: 1000px) {
+  .filterBar { position: fixed; top: 16px; right: calc(max(0px, (100% - 1440px) / 2) + 182px); z-index: 1101; width: auto; margin: 0; padding: 0; gap: 8px; }
+  .searchInputWrap { flex: none; width: 44px; transition: width .3s cubic-bezier(.16, 1, .3, 1); }
+  .searchInputWrap:focus-within, .searchInputWrap:has(.searchInput:not(:placeholder-shown)) { width: 280px; }
+  .searchInput { width: 100%; height: 44px; border-radius: 999px; padding: 0 0 0 43px; cursor: pointer; }
+  .searchInput::placeholder { color: transparent; }
+  .searchInput:focus { padding-right: 14px; cursor: text; }
+  .searchInput:focus::placeholder { color: var(--text-muted); }
+  .searchIcon { left: 13px; pointer-events: none; }
+  .ctrlBtn { width: 44px; min-width: 44px; height: 44px; justify-content: center; padding: 0; border-radius: 50%; }
+  .ctrlLabel { display: none; }
+  .header { padding-top: 18px; }
+}
+
+/* The controls are in the top bar, so nothing is left to show under it */
+@media (min-width: 1000px) {
+  .header { padding: 0; border: 0; background: none; }
+  .body { padding-top: 24px; }
+}
+
+/* Sort menu card */
+.sortMenu { width: 250px; margin: auto; padding: 8px; border: 1px solid #ffffff1f; border-radius: 20px; background: #141414; color: #fff; box-shadow: 0 24px 60px rgb(0 0 0 / .3); }
+.sortMenu p { margin: 0; padding: 10px 14px 8px; color: #ffffff99; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.sortMenu button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: none; color: #fff; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.sortMenu button:hover { background: #ffffff14; }
+.sortMenu button:focus-visible { outline: 2px solid #ffda83; outline-offset: -2px; }
+.sortMenu button[aria-pressed='true'] { background: #ffda83; color: #141414; font-weight: 800; }
+.sortMenu button[aria-pressed='true']::after { content: '✓' / ''; }
+@media (min-width: 1000px) {
+  .sortMenu { position: fixed; inset: 70px calc(max(0px, (100% - 1440px) / 2) + 182px) auto auto; margin: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sortMenu:popover-open { animation: sort-in .2s cubic-bezier(.16, 1, .3, 1); }
+}
+@keyframes sort-in { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
+
+/* A dot on the filter icon shows a sport is picked */
+.ctrlActive { position: relative; border-color: #141414; background: #141414; color: #fff; }
+.countTitle { margin: 0 0 16px; font-size: 24px; font-weight: 800; letter-spacing: -.035em; }
+@media (max-width: 768px) { .countTitle { display: none; } }
+
+/* Wide screens use the same search popup as the booking page, in place of the inline box */
+.popupSearch { display: none; }
+@media (min-width: 1000px) {
+  .popupSearch { display: grid; place-items: center; }
+  .popupSearch svg { width: 18px; height: 18px; }
+  .filterBar .searchInputWrap { display: none; }
 }

@@ -6,7 +6,8 @@ test('owner lists a turf, admin approves it and it goes live', async ({ page }) 
   acceptDialogs(page);
   const turfName = `E2E Arena ${Date.now().toString(36)}`;
 
-  await page.goto('/list-turf');
+  await page.goto('/lets-partner');
+  await page.getByRole('button', { name: 'Become a partner' }).click();
   const form = page.locator('#list-form');
   await form.locator('[name=ownerName]').fill('Owner Test');
   await form.locator('[name=ownerPhone]').fill('9876500005');

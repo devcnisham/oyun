@@ -1,0 +1,209 @@
+/* Partner page: same night-pitch charcoal and floodlight yellow as the countdown, with the form on a white sheet. */
+.page { position: relative; background: #141414; min-height: 80vh; color: #1d1a19; }
+
+/* Hero: the pitch under lights, fading into the page */
+.intro { position: relative; isolation: isolate; padding: 40px 20px 92px; text-align: center; color: #fff; }
+.intro::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, var(--top, rgb(20 20 20 / .45)) 0, rgb(20 20 20 / .45) 72px, rgb(20 20 20 / .45) 35%, rgb(20 20 20 / .68) 70%, #141414 100%),
+    url('/about/team-training.jpg') center 30% / cover no-repeat;
+}
+.intro h1 { margin: 0; color: #fff; font: italic 700 clamp(56px, 13vw, 120px)/1 var(--font-wordmark-family, sans-serif); }
+.lead { margin: 10px 0 14px; font-size: clamp(22px, 3.4vw, 32px); font-weight: 800; letter-spacing: -.035em; }
+.lead span { color: #ffda83; }
+.intro p:not(.lead) { max-width: 40ch; margin: 0 auto; color: #ffffffd9; font-size: 15px; line-height: 1.6; }
+
+/* The form sheet overlaps the bottom of the photo */
+.body { position: relative; max-width: 760px; margin-top: -56px; padding-bottom: 72px; }
+.formWrap { background: #fff; border-radius: 28px; overflow: hidden; box-shadow: 0 30px 70px rgb(0 0 0 / .45); }
+.form { padding: 28px 36px 32px; }
+
+/* Four-part progress bar */
+.stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 26px 36px 0; }
+.stepItem { display: grid; gap: 8px; min-width: 0; padding-top: 12px; position: relative; }
+.stepItem::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; border-radius: 9px; background: #ece7e3; transition: background .35s; }
+.stepActive::before { background: #7a0606; }
+.stepDone::before { background: #141414; }
+.stepDot { display: none; }
+.stepLabel { color: #6f625c; font-size: 12px; font-weight: 600; }
+.stepActive .stepLabel { color: #7a0606; font-weight: 800; }
+.stepDone .stepLabel { color: #141414; }
+.stepLine { display: none; }
+
+.fieldGroup { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field { margin-bottom: 18px; min-width: 0; }
+.label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+.hint, .fieldHint { color: #6f625c; font-size: 12px; font-weight: 400; }
+.fieldHint { margin-top: 8px; line-height: 1.5; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: #7a0606; }
+.input, .select, .textarea { width: 100%; min-height: 52px; padding: 13px 16px; border: 1.5px solid transparent; border-radius: 14px; background: #f4f1ee; color: #1d1a19; font: inherit; font-size: 16px; box-shadow: none; transition: background .2s, border-color .2s; }
+.input::placeholder, .textarea::placeholder { color: #75675f; }
+.input:focus, .select:focus, .textarea:focus { background: #fff; border-color: #141414; }
+.textarea { resize: vertical; line-height: 1.6; }
+.input[aria-invalid=true], .select[aria-invalid=true], .textarea[aria-invalid=true] { border-color: #b20d23; background: #fff5f5; }
+.input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: 2px solid #7a0606; outline-offset: 2px; }
+
+.amenitiesGrid { display: flex; flex-wrap: wrap; gap: 9px; }
+.amenityToggle { min-height: 44px; padding: 11px 17px; border: 1.5px solid #e3dcd7; border-radius: 999px; background: #fff; color: #4e4440; font-size: 13px; font-weight: 600; cursor: pointer; }
+.amenityToggleActive { background: #141414; border-color: #141414; color: #fff; }
+.amenityToggle:focus-visible { outline: 2px solid #7a0606; outline-offset: 2px; }
+
+/* Rates read like a price board */
+.pricingCards { display: grid; gap: 12px; }
+.pricingCard { padding: 18px 20px 2px; border-radius: 18px; background: #141414; color: #fff; }
+.pricingCard .fieldHint { color: #c9c0ba; }
+.pricingCardIcon { display: none; }
+.priceInputWrap { display: flex; align-items: center; gap: 12px; }
+.pricePrefix { color: #ffda83; font-size: 28px; font-weight: 800; }
+.priceInput { flex: 1; min-width: 0; font-size: 22px; font-weight: 800; }
+.pricingNote { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: #fff3d1; color: #6d4f10; font-size: 13px; }
+
+.reviewCard { margin: 22px 0 0; padding: 22px; border-radius: 18px; background: #f4f1ee; }
+.reviewTitle { margin-bottom: 16px; font-size: 17px; font-weight: 800; }
+.reviewGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; }
+.reviewItem { display: grid; gap: 4px; }
+.reviewLabel { color: #6f625c; font-size: 12px; }
+.reviewValue { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+
+.errorSummary { margin: 18px 0; padding: 16px; border-radius: 14px; background: #fff1f1; color: #9e0a0a; font-size: 13px; }
+.errorSummary ul { margin-top: 8px; padding-left: 18px; line-height: 1.7; }
+.trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.stepNav { display: flex; gap: 12px; margin-top: 12px; }
+.stepNav > button { min-height: 54px; border-radius: 999px; }
+.nextBtn { flex: 1; justify-content: center; }
+
+/* Confirmation */
+.successPage { max-width: 560px; margin: 0 auto; padding: 72px 28px 88px; color: #fff; text-align: center; }
+.successIcon { margin-bottom: 20px; color: #ffda83; }
+.successIcon > span { width: 64px; height: 64px; }
+.successTitle { margin-bottom: 18px; color: #fff; font-size: clamp(30px, 6vw, 42px); font-weight: 850; letter-spacing: -.045em; }
+.successDesc { color: #ffffffd9; font-size: 15px; line-height: 1.7; }
+.successRef { margin: 26px 0; padding: 18px; border: 1px dashed #ffffff55; border-radius: 14px; color: #ffda83; font: 14px monospace; }
+
+@media (max-width: 600px) {
+  .intro { padding: 20px 20px 76px; }
+  .body { padding: 0 12px 48px; margin-top: -52px; }
+  .formWrap { border-radius: 24px; }
+  .stepper { padding: 20px 18px 0; gap: 6px; }
+  .stepLabel { font-size: 11px; }
+  .form { padding: 22px 18px 24px; }
+  .fieldGroup { grid-template-columns: 1fr; gap: 0; }
+  .input, .select, .textarea { font-size: 16px; min-height: 44px; }
+}
+
+/* The photo runs to the very top: both headers float over it, see-through, and scroll away with it */
+:global(body:has([data-partner-page]) [data-app-bar]),
+:global(body:has([data-partner-page]) [data-main-navigation]) { position: absolute; left: 0; right: 0; background: transparent; border-bottom-color: transparent; box-shadow: none; backdrop-filter: none !important; }
+:global(body:has([data-partner-page]) div:has(> [data-main-navigation])) { height: 0; min-height: 0; padding: 0; margin: 0; }
+:global(body:has([data-partner-page]) [data-app-bar] :is(a, button)),
+:global(body:has([data-partner-page]) [data-main-navigation] a) { color: #fff; }
+/* The big title already says Partner, so the phone bar keeps only the back button */
+:global(body:has([data-partner-page]) [data-app-bar] p) { visibility: hidden; }
+.intro { padding-top: 104px; }
+@media (max-width: 768px) {
+  /* The top edge meets Safari's solid status bar on phones, so it starts in the same charcoal */
+  .intro { --top: #141414; padding-top: calc(60px + env(safe-area-inset-top)); }
+}
+/* iOS Safari tints its top and bottom bars from the page background */
+:global(html:has([data-partner-page])), :global(html:has([data-partner-page]) body) { background: #141414; }
+
+/* Partner log in, top right, level with the header */
+.signIn { position: absolute; top: 16px; right: max(28px, calc((100% - 1440px) / 2 + 28px)); z-index: 1101; display: flex; align-items: center; gap: 12px; margin: 0; color: #ffffffd9; font-size: 15px; }
+.signIn a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid #ffffff73; border-radius: 999px; color: #fff; font-weight: 700; text-decoration: none; }
+.signIn a:hover { background: #fff; color: #141414; }
+.signIn a:focus-visible { outline: 2px solid #ffda83; outline-offset: 2px; }
+@media (max-width: 768px) {
+  .signIn { top: calc(env(safe-area-inset-top) + 6px); right: 16px; }
+  .signIn span { display: none; }
+}
+
+/* Dark glass form: the photo shows through the sheet, floodlight yellow marks where you are */
+.formWrap { background: rgb(28 28 28 / .62); border: 1px solid #ffffff24; color: #fff; backdrop-filter: blur(22px) saturate(1.3); }
+.stepItem::before { background: #ffffff24; }
+.stepActive::before { background: #ffda83; }
+.stepDone::before { background: #fff; }
+.stepLabel { color: #ffffffb3; }
+.stepActive .stepLabel { color: #ffda83; }
+.stepDone .stepLabel { color: #fff; }
+.label, .check { color: #fff; }
+.hint, .fieldHint, .reviewLabel { color: #ffffffb3; }
+.check input { accent-color: #ffda83; }
+.input, .select, .textarea { background: #ffffff14; border-color: #ffffff26; color: #fff; color-scheme: dark; }
+.input::placeholder, .textarea::placeholder { color: #ffffff99; }
+.input:focus, .select:focus, .textarea:focus { background: #ffffff1f; border-color: #ffda83; }
+.input:focus-visible, .select:focus-visible, .textarea:focus-visible, .amenityToggle:focus-visible { outline-color: #ffda83; }
+.select option { background: #1c1c1c; color: #fff; }
+.input[aria-invalid=true], .select[aria-invalid=true], .textarea[aria-invalid=true] { background: #ff6b6b1f; border-color: #ff8a8a; }
+.errorSummary { background: #ff6b6b24; color: #ffc9c9; }
+.amenityToggle { background: transparent; border-color: #ffffff40; color: #fff; }
+.amenityToggleActive { background: #ffda83; border-color: #ffda83; color: #141414; }
+.pricingCard { background: #00000059; }
+.reviewCard { background: #ffffff14; }
+.stepNav > button { background: #ffda83; border-color: #ffda83; color: #141414; box-shadow: none; }
+.stepNav > button:hover { background: #ffe6a8; }
+.stepNav > button:not(.nextBtn) { background: transparent; border-color: #ffffff59; color: #fff; }
+
+/* No light strip under the page on phones */
+:global(div:has(> main [data-partner-page])), :global(main:has([data-partner-page])) { background: #141414; }
+
+/* The first screen is the photo and one button; the form opens over it */
+.intro { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; min-height: 100svh; padding-bottom: 80px; }
+.openForm { min-height: 56px; margin-top: 18px; padding: 0 36px; border: 0; border-radius: 999px; background: #ffda83; color: #141414; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+.openForm:hover { background: #ffe6a8; }
+.openForm:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+.popup { width: min(700px, calc(100% - 24px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; border-radius: 28px; background: transparent; overflow-y: auto; overscroll-behavior: contain; }
+.popup::backdrop { background: rgb(0 0 0 / .5); backdrop-filter: blur(6px); }
+.popup .body { position: relative; max-width: none; margin: 0; padding: 0; }
+.popup .formWrap { background: rgb(26 26 26 / .9); box-shadow: none; }
+.popup .stepper { padding-top: 70px; }
+.close { position: absolute; top: 14px; right: 14px; z-index: 2; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #ffffff1f; color: #fff; font-size: 17px; cursor: pointer; }
+.close:hover { background: #ffffff33; }
+.close:focus-visible { outline: 2px solid #ffda83; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .popup[open] { animation: popup-in .28s cubic-bezier(.16, 1, .3, 1); }
+}
+@keyframes popup-in { from { opacity: 0; transform: translateY(24px) scale(.97); } }
+:global(html:has([data-partner-page] dialog[open])) { overflow: hidden; }
+
+/* The footer continues the charcoal on this page */
+:global(body:has([data-partner-page]) footer) { background: #141414; color: #fff; border-top-color: #ffffff1f; }
+:global(body:has([data-partner-page]) footer :is(a, button, p, div)) { color: #ffffffb3; border-color: #ffffff1f; }
+:global(body:has([data-partner-page]) footer a:hover) { color: #fff; }
+:global(body:has([data-partner-page]) footer nav p), :global(body:has([data-partner-page]) footer .brand-wordmark) { color: #fff; }
+:global(body:has([data-partner-page]) footer div[aria-hidden='true']) { color: #fff; opacity: .08; }
+:global(body:has([data-partner-page]) footer .brand-wordmark) { color: #fff !important; -webkit-text-fill-color: #fff; background: none; }
+
+/* Button hover: lift with a soft glow, a light sweep across the yellow ones, press down on click */
+@media (prefers-reduced-motion: no-preference) {
+  .openForm, .signIn a, .stepNav > button, .amenityToggle, .close { transition: transform .25s cubic-bezier(.16, 1, .3, 1), box-shadow .25s, background-color .2s, color .2s; }
+  .openForm, .stepNav .nextBtn { position: relative; overflow: hidden; }
+  .openForm::after, .stepNav .nextBtn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, #ffffffb3 50%, transparent 70%); transform: translateX(-110%); pointer-events: none; }
+  @media (hover: hover) {
+    .openForm:hover, .stepNav > button:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgb(255 218 131 / .35); }
+    .openForm:hover::after, .stepNav .nextBtn:hover::after { transform: translateX(110%); transition: transform .7s ease; }
+    .signIn a:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgb(0 0 0 / .35); }
+    .amenityToggle:hover { transform: translateY(-2px); }
+    .close:hover { transform: rotate(90deg); }
+  }
+  .openForm:active, .signIn a:active, .stepNav > button:active, .amenityToggle:active { transform: scale(.96); }
+}
+
+/* The top bar stays put while scrolling: clear over the photo, turning solid charcoal once the page moves */
+:global(body:has([data-partner-page]) [data-app-bar]),
+:global(body:has([data-partner-page]) [data-main-navigation]) { position: fixed; top: 0; }
+.signIn { position: fixed; }
+@supports (animation-timeline: scroll()) {
+  :global(body:has([data-partner-page]) [data-app-bar]),
+  :global(body:has([data-partner-page]) [data-main-navigation]) { animation: bar-solid linear both; animation-timeline: scroll(root); animation-range: 0 160px; }
+}
+@supports not (animation-timeline: scroll()) {
+  :global(body:has([data-partner-page]) [data-app-bar]),
+  :global(body:has([data-partner-page]) [data-main-navigation]) { background: rgb(20 20 20 / .92); }
+}
+@keyframes bar-solid { to { background-color: #141414; } }

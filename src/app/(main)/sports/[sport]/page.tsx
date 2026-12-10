@@ -110,7 +110,7 @@ export default async function SportPage({ params }: Props) {
           <p className={styles.emptyDesc}>
             Venues in {SITE_CITY} are currently constructing dedicated courts for {sport.label.toLowerCase()}. Are you a venue owner opening a {sport.label.toLowerCase()} court? List with us to reach hundreds of players daily.
           </p>
-          <Link href="/list-turf" className={styles.areaLink} style={{ background: 'var(--primary-700)', color: '#fff', borderColor: 'var(--primary-700)' }}>
+          <Link href="/lets-partner" className={styles.areaLink} style={{ background: 'var(--primary-700)', color: '#fff', borderColor: 'var(--primary-700)' }}>
             List Your {sport.label} Venue
           </Link>
         </div>

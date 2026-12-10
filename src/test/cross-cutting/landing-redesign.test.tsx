@@ -1,8 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import LandingPage from '../../app/(launch)/landing/page';
 import { listPublicTurfs } from '../../modules/web/database/queries';
+
+// The Browse button reads the router, which only exists inside a running app
+vi.mock('next/navigation', async (original) => ({ ...(await original<typeof import('next/navigation')>()), useRouter: () => ({ push: () => {} }) }));
 
 describe('redesigned landing page', async () => {
   const html = renderToStaticMarkup(await LandingPage());
@@ -10,14 +13,14 @@ describe('redesigned landing page', async () => {
 
   it('has one h1 and the new headline', () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toContain('Find your pitch');
+    // Each word is wrapped for the reveal animation, so compare the text without tags
+    const heading = html.match(/<h1[\s\S]*?<\/h1>/)![0].replace(/<br\/?>/g, ' ').replace(/<[^>]+>/g, '');
+    expect(heading).toContain('Find your pitch.');
+    expect(heading).toContain('Play your way.');
   });
 
-  it('asks for a mobile number or email to hear when booking opens', () => {
-    expect(html).toContain('Be first on the ground');
-    expect(html).toMatch(/<form[^>]*>/);
-    expect(html).toContain('Mobile number or email');
-    expect(html).toContain('Notify me');
+  it('no longer shows the notify-me box', () => {
+    expect(html).not.toContain('Be first on the ground');
   });
 
   it('lists real venues with crawlable links and no prices', () => {

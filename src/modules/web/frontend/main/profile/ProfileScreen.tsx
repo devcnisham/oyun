@@ -171,7 +171,7 @@ export default function ProfileScreen({ supportEmail, walletBalance, offerCount,
           <ProfileMenu
             title="Venue owners"
             items={[
-              { icon: 'briefcase', label: 'Partner', note: 'Get more bookings', href: '/list-turf' },
+              { icon: 'briefcase', label: 'Partner', note: 'Get more bookings', href: '/lets-partner' },
               { icon: 'key', label: 'Partner login', note: 'Manage your venue', href: '/partner/login', external: true },
             ]}
           />

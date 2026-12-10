@@ -366,6 +366,8 @@ html:has(.playerRoot) { color-scheme: light; }
 
 /* Customer pages use a pure white canvas. */
 .playerRoot { --bg-primary: #ffffff; background: #ffffff; }
+/* Phones tint the status and browser bars from the page background: white, like the header and tab bar */
+@media (max-width: 768px) { html:has(.playerRoot), body:has(.playerRoot) { background-color: #ffffff; } }
 
 /* Reversible Apple-style surface preview. */
 .playerRoot {

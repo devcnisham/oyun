@@ -31,9 +31,19 @@ const nextConfig: NextConfig = {
     return [
       // Set HOME_PAUSED=1 in Vercel to send the homepage to the venue list; unset it to bring the homepage back
       ...(process.env.HOME_PAUSED === "1" ? [{ source: "/", destination: "/arenas", permanent: false }] : []),
+      // Removed pages
+      { source: "/guides/pickleball-mangalore-venues", destination: "/guides", permanent: true },
+      { source: "/guides/padel-in-mangalore", destination: "/guides", permanent: true },
+      { source: "/curated/night-turfs-mangalore", destination: "/guides", permanent: true },
+      { source: "/curated/monsoon-covered-turfs-mangalore", destination: "/guides", permanent: true },
       {
         source: "/list-your-turf",
-        destination: "/list-turf",
+        destination: "/lets-partner",
+        permanent: true,
+      },
+      {
+        source: "/list-turf",
+        destination: "/lets-partner",
         permanent: true,
       },
       // Short addresses people expect, all served by the venue list

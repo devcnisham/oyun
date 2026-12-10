@@ -19,8 +19,9 @@ function dashboardGuard(req: NextRequest) {
 
   const dashboardPath = `/${role}`;
   const loginPath = `/${role}/login`;
-  // Local dev: no login screen at all, go straight to the dashboard
-  if (devLoginSkipped()) return pathname === loginPath ? NextResponse.redirect(new URL(dashboardPath, req.url)) : null;
+  // Local dev: dashboards open without a session. The partner login page still shows, so it can be seen and worked on;
+  // the admin one goes straight to its dashboard.
+  if (devLoginSkipped()) return role === 'admin' && pathname === loginPath ? NextResponse.redirect(new URL(dashboardPath, req.url)) : null;
   const loggedIn = verifySessionToken(req.cookies.get(sessionCookieName(role))?.value, role) !== null;
 
   // Clerk's Google and Apple steps live under the login and sign-up addresses and must stay reachable without a session
@@ -61,8 +62,10 @@ async function handle(req: NextRequest) {
   // Demo deploys use a separate database and keep the player experience available.
   const routingRole = role === 'preview' && demoMode() ? null : role;
   const localHost = !role && ['localhost', '127.0.0.1', '[::1]'].includes(req.nextUrl.hostname);
-  const localPath = localHost && req.nextUrl.pathname === '/' ? '/landing'
-    : localHost && req.nextUrl.pathname === '/booking'
+  // Local development and the demo site open on the landing page; the booking home is at /booking.
+  const landingFirst = localHost || (!routingRole && demoMode());
+  const localPath = landingFirst && req.nextUrl.pathname === '/' ? '/landing'
+    : landingFirst && req.nextUrl.pathname === '/booking'
       ? (/Mobi|Android|iPhone|iPod/i.test(req.headers.get('user-agent') ?? '') ? '/m' : '/')
       : null;
   const route = localPath ? { kind: 'rewrite' as const, path: localPath } : routeForHost(routingRole, req.nextUrl.pathname, {
