@@ -10,7 +10,7 @@
 .header nav .button { background:var(--wine); color:white; }
 .lightButton { background:#fff; color:var(--wine); }
 .outlineButton { border:1px solid #ffffff80; color:#fff; background:#ffffff0a; }
-.hero { position:relative; isolation:isolate; max-width:1440px; margin:auto; min-height:680px; overflow:hidden; background:#173023; color:#fff; }
+.hero { position:relative; isolation:isolate; width:100%; margin:0; min-height:680px; overflow:hidden; background:#173023; color:#fff; }
 .heroPhoto { object-fit:cover; object-position:center 58%; z-index:-2; }
 .hero::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,#140706c9 0%,#14070670 48%,#14070608 100%),linear-gradient(0deg,#0e110b85,transparent 40%); z-index:-1; }
 .hero { display:flex; flex-direction:column; justify-content:center; }
@@ -46,7 +46,6 @@
 .ownerCopy .eyebrow { color:#f1b8b0; }
 .owner h2 { color:#fff; font-size:clamp(36px,4vw,54px); }
 .ownerCopy > p:not(.eyebrow) { max-width:360px; color:#e5c5c0; font-size:16px; line-height:1.65; margin:24px 0; }
-@media(min-width:1500px) { .hero { border-radius:24px; } }
 @media(max-width:760px) {
  .header { padding:18px 20px; gap:15px; }.brand span { font-size:28px; }.brand img { width:30px; height:30px; }.header nav { gap:12px; }.header nav > a:not(.button) { display:none; }.button { padding:12px 18px; min-height:42px; font-size:12px; }
  .hero { min-height:600px; }.heroContent { padding:62px 24px 98px; }.hero h1 { font-size:clamp(66px,16vw,114px); }.heroPhoto { object-position:63% center; }.hero::after { background:linear-gradient(90deg,#140706cc,#14070652),linear-gradient(0deg,#0e110bb0,transparent 50%); }.hero .kicker { font-size:11px; }.lead { font-size:17px; }.heroFoot { left:24px; right:24px; font-size:10px; gap:16px; }.heroFoot span:last-child { text-align:right; }.lightButton,.outlineButton { padding:14px 20px; font-size:13px; }
@@ -114,7 +113,7 @@
 .header .brand { color:#fff; }
 .header nav a { color:#fff; }
 .header nav .button { background:#fff; color:var(--wine); }
-.hero { min-height:760px; }
+.hero { min-height:100vh; min-height:100svh; }
 .heroContent { padding-top:120px; }
 @media(max-width:760px) { .hero { min-height:680px; } .heroContent { padding-top:110px; } }
 .venueLinks { max-width:1312px; margin:0 auto; padding:0 32px 80px; }
@@ -127,3 +126,42 @@
 .linkChips { display:flex; flex-wrap:wrap; gap:10px; }
 .linkChips a { display:inline-flex; align-items:center; min-height:44px; padding:0 18px; border:1px solid #b8a9a3; border-radius:999px; color:var(--wine); font-size:14px; font-weight:650; }
 @media(max-width:760px) { .venueLinks { padding:0 24px 48px; } }
+.venueLinkList { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+.venueLinkList li { border-bottom:none; padding:0; }
+.venueLinkList a { min-height:0; font-family:var(--font-wordmark-family),sans-serif; font-style:italic; font-weight:700; font-size:clamp(22px,2.6vw,34px); line-height:1.1; letter-spacing:0; color:var(--wine); }
+.venueLinkList span { display:none; }
+@media(max-width:760px) { .venueLinkList { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+.hero { border-radius:0 0 28px 28px; }
+
+/* Headline reveal. The padding/negative margin pair keeps descenders inside the mask without moving the text. */
+.word { display:inline-block; overflow:clip; vertical-align:top; padding:.1em .08em .2em; margin:-.1em -.08em -.2em; }
+.word > span { display:inline-block; animation:wordUp .9s cubic-bezier(.16,1,.3,1) both; }
+@keyframes wordUp { from { transform:translateY(130%); } to { transform:none; } }
+@media (prefers-reduced-motion: reduce) { .word > span { animation:none; } }
+/* Photo reveal: opens from a centred window while easing out of a zoom. Starts partly visible so the largest paint is not delayed. */
+.heroPhoto { animation:photoReveal 1.6s cubic-bezier(.76,0,.24,1) both; }
+@keyframes photoReveal {
+ from { clip-path:inset(22% 26% 22% 26% round 28px); transform:scale(1.25); }
+ to { clip-path:inset(0 0 0 0 round 0); transform:scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .heroPhoto { animation:none; } }
+/* Sections ease up into place as they scroll in. Browsers without view timelines just show them. */
+@media (prefers-reduced-motion: no-preference) {
+ @supports (animation-timeline: view()) {
+  .offersHead, .venueCard, .owner { animation:riseIn linear both; animation-timeline:view(); animation-range:entry 0% entry 80%; }
+  .venueCard:nth-child(2) { animation-range:entry 8% entry 88%; }
+  .venueCard:nth-child(3) { animation-range:entry 16% entry 96%; }
+  .venueCard:nth-child(4) { animation-range:entry 24% entry 100%; }
+ }
+}
+@keyframes riseIn { from { opacity:0; translate:0 56px; } to { opacity:1; translate:0 0; } }
+/* Headline hierarchy: big first line, smaller second */
+.hero h1 em { display:block; font-size:.52em; line-height:1.05; letter-spacing:-.04em; margin-top:.28em; }
+/* Phones: the photo fills the whole screen, headline in the middle, venue names near the bottom */
+@media(max-width:760px) {
+ .hero { min-height:100vh; min-height:100svh; }
+ .heroContent { margin-top:auto; padding-bottom:0; }
+}
+/* The rotating word is masked top and bottom only; side clipping cut letters off while the width changed */
+.word.rotatorMask { overflow:visible; clip-path:inset(0 -1em); }

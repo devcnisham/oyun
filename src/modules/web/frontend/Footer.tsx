@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import FooterWordmark from '@/modules/web/frontend/FooterWordmark';
 import { SOCIAL_LINKS } from '@/modules/web/lib/site';
 import CookieSettingsLink from '@/modules/web/frontend/consent/CookieSettingsLink';
 import styles from '@/modules/web/frontend/Footer.module.css';
@@ -100,11 +101,11 @@ export default function Footer({ supportEmail }: { supportEmail: string }) {
           </nav>
         </div>
 
-        <div className={styles.watermark} aria-hidden="true"><svg viewBox="0 0 1200 310" role="presentation"><text x="50%" y="260" textAnchor="middle" fill="currentColor" fontSize="320">OYUN</text></svg></div>
         <div className={styles.bottom}>
           <p className={styles.copyright}>© {new Date().getFullYear()} OYUN</p>
           <p className={styles.copyright}>All rights reserved.</p>
         </div>
+        <FooterWordmark />
       </div>
     </footer>
   );

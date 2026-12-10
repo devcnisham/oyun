@@ -34,7 +34,8 @@ async function scan(page: Page, path: string) {
     Promise.all(
       document
         .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        // Scroll-driven animations only finish when the page is scrolled, so waiting on them would hang
+        .filter((a) => a.timeline === document.timeline && a.effect?.getComputedTiming().iterations !== Infinity)
         .map((a) => a.finished.catch(() => {}))
     )
   );

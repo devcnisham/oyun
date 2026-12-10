@@ -61,8 +61,10 @@ async function handle(req: NextRequest) {
   // Demo deploys use a separate database and keep the player experience available.
   const routingRole = role === 'preview' && demoMode() ? null : role;
   const localHost = !role && ['localhost', '127.0.0.1', '[::1]'].includes(req.nextUrl.hostname);
-  const localPath = localHost && req.nextUrl.pathname === '/' ? '/landing'
-    : localHost && req.nextUrl.pathname === '/booking'
+  // Local development and the demo site open on the landing page; the booking home is at /booking.
+  const landingFirst = localHost || (!routingRole && demoMode());
+  const localPath = landingFirst && req.nextUrl.pathname === '/' ? '/landing'
+    : landingFirst && req.nextUrl.pathname === '/booking'
       ? (/Mobi|Android|iPhone|iPod/i.test(req.headers.get('user-agent') ?? '') ? '/m' : '/')
       : null;
   const route = localPath ? { kind: 'rewrite' as const, path: localPath } : routeForHost(routingRole, req.nextUrl.pathname, {
