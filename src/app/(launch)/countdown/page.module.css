@@ -35,7 +35,8 @@
   line-height: .86;
 }
 
-.title span { display: block; color: #9e0a0a; }
+.title span { display: block; }
+.title span:last-child { color: #9e0a0a; }
 
 .description {
   max-width: 35ch;
@@ -107,10 +108,17 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .brand, .intro, .sports { animation: arrive .65s ease-out both; }
-  .intro { animation-delay: .1s; }
+  .brand, .intro > :not(.title), .sports { animation: arrive .65s ease-out both; }
+  .intro > :not(.title) { animation-delay: .35s; }
+  .title span { animation: reveal-word .8s cubic-bezier(.2, .75, .25, 1) both; }
+  .title span:last-child { animation-delay: .16s; }
   .sports { animation-delay: .25s; }
   .photo::before { animation: settle-pitch 8s ease-out both; }
+}
+
+@keyframes reveal-word {
+  from { opacity: 0; clip-path: inset(100% -.2em -.25em); transform: translateY(.32em); }
+  to { opacity: 1; clip-path: inset(-.25em -.2em -.25em); transform: translateY(0); }
 }
 
 @keyframes arrive {

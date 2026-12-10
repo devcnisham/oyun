@@ -23,7 +23,9 @@ export default function CountdownPage() {
       <div className={styles.content}>
         <div className={styles.brand}><BrandMark size={48} shadow={false} /> OYUN</div>
         <section className={styles.intro} aria-labelledby="launch-title">
-          <h1 id="launch-title" className={styles.title}>Coming <span>soon.</span></h1>
+          <h1 id="launch-title" className={styles.title}>
+            <span>Coming</span>{' '}<span>soon.</span>
+          </h1>
           <p className={styles.description}>
             Find sports venues in {SITE_CITY}, see which slots are free, and book your next game online.
           </p>
