@@ -10,7 +10,7 @@ export default function BookingDialog({ href, onClose }: { href: string; onClose
     dialog.current = element;
     if (element && !element.open) element.showModal();
   }, []);
-  const loginHref = href.startsWith('/') ? '/login?redirect_url=%2Fbooking' : 'https://book.oyun.co.in/login?redirect_url=%2F';
+  const loginHref = `/login?redirect_url=${encodeURIComponent(href)}`;
 
   return (
     <dialog ref={openDialog} onClose={onClose} className={styles.dialog} aria-label="Welcome to OYUN" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>

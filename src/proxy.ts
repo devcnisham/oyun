@@ -2,8 +2,9 @@ import { clerkMiddleware } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse, type NextFetchEvent } from 'next/server';
 import { isPrerendered } from '@/modules/shared/backend/page-cache-policy';
 import { clerkEnabled } from '@/modules/shared/lib/clerk';
+import { demoMode } from '@/modules/shared/backend/demo';
 import { buildCsp } from '@/modules/shared/backend/csp';
-import { PREVIEW_COOKIE, isLaunched, previewAllowed, roleForHost, routeForHost } from '@/modules/shared/backend/hosts';
+import { LAUNCH_DATE_LABEL, PREVIEW_COOKIE, hostFor, isLaunched, previewAllowed, roleForHost, routeForHost } from '@/modules/shared/backend/hosts';
 import { devLoginSkipped, sessionCookieName, verifySessionToken, type Role } from '@/modules/shared/backend/session';
 import { crewFeatureEnabled, crewDevSessionPath, crewsPath, isLocalCrewHost, localCrewEnabled } from '@/modules/web/backend/crew-access';
 import { updateSession } from '@/modules/shared/database/supabase/middleware';
@@ -57,12 +58,14 @@ async function handle(req: NextRequest) {
     res.cookies.set(PREVIEW_COOKIE, previewKey, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30, ...shared });
     return res;
   }
-  const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(req.nextUrl.hostname);
+  // Demo deploys use a separate database and keep the player experience available.
+  const routingRole = role === 'preview' && demoMode() ? null : role;
+  const localHost = !role && ['localhost', '127.0.0.1', '[::1]'].includes(req.nextUrl.hostname);
   const localPath = localHost && req.nextUrl.pathname === '/' ? '/landing'
     : localHost && req.nextUrl.pathname === '/booking'
       ? (/Mobi|Android|iPhone|iPod/i.test(req.headers.get('user-agent') ?? '') ? '/m' : '/')
       : null;
-  const route = localPath ? { kind: 'rewrite' as const, path: localPath } : routeForHost(role, req.nextUrl.pathname, {
+  const route = localPath ? { kind: 'rewrite' as const, path: localPath } : routeForHost(routingRole, req.nextUrl.pathname, {
     launched: isLaunched(),
     preview: previewAllowed(req.cookies.get(PREVIEW_COOKIE)?.value, previewKey),
   });
@@ -70,6 +73,11 @@ async function handle(req: NextRequest) {
     // Legacy and canonical-content redirects preserve search signals.
     // Those keep the query string (campaign tags); the temporary launch-gate redirects drop it (it may hold the preview key).
     if (route.permanent) return NextResponse.redirect(`https://${route.host}${route.path}${req.nextUrl.search}`, req.method === 'GET' || req.method === 'HEAD' ? 301 : 308);
+    if (route.host === hostFor('landing') && route.path === '/countdown') {
+      return req.method === 'GET' || req.method === 'HEAD'
+        ? NextResponse.redirect(`https://${route.host}${route.path}`, { status: 307, headers: { 'Cache-Control': 'no-store' } })
+        : new NextResponse(`Online booking opens on ${LAUNCH_DATE_LABEL}.`, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
     return NextResponse.redirect(`https://${route.host}${route.path}`, 307);
   }
   const guard = dashboardGuard(req);

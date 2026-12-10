@@ -2,8 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import nextConfig from '../../../next.config';
 import sitemap from '../../app/sitemap';
+import { LAUNCH_AT } from '../../modules/shared/backend/hosts';
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 describe('HOME_PAUSED switch', () => {
   it('leaves the homepage alone by default', async () => {
@@ -20,6 +24,7 @@ describe('HOME_PAUSED switch', () => {
 
   it('keeps the redirecting address out of the sitemap when on', async () => {
     vi.stubEnv('HOME_PAUSED', '1');
+    vi.setSystemTime(LAUNCH_AT);
     const urls = (await sitemap()).map((e) => new URL(e.url).pathname);
     expect(urls).not.toContain('/');
     expect(urls).toContain('/arenas');
@@ -27,7 +32,15 @@ describe('HOME_PAUSED switch', () => {
 
   it('lists the homepage in the sitemap by default', async () => {
     vi.stubEnv('HOME_PAUSED', '');
+    vi.setSystemTime(LAUNCH_AT);
     const urls = (await sitemap()).map((e) => new URL(e.url).pathname);
     expect(urls).toContain('/');
+  });
+  it('only lists the countdown before launch', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('LAUNCH_OPEN', 'true');
+    vi.setSystemTime(LAUNCH_AT - 1);
+    const urls = (await sitemap()).map((e) => new URL(e.url).pathname);
+    expect(urls).toEqual(['/countdown']);
   });
 });

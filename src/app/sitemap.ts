@@ -12,6 +12,8 @@ import { SPORTS, sportSlug } from '@/modules/web/lib/sports';
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (showCountdownInSitemap()) return [{ url: absoluteUrl('/countdown') }];
+
   const turfs = (await listPublicTurfs()).filter(isIndexableTurf);
   // Newest content change, not "now": a date that moves on every request tells crawlers nothing
   const now = new Date(Math.max(...turfs.map((t) => new Date(t.createdAt).getTime()), ...GUIDES.map((g) => new Date(g.publishedAt).getTime())));
@@ -34,7 +36,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ]
       : []),
     { url: absoluteUrl('/guides'), lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
-    ...(showCountdownInSitemap() ? [{ url: absoluteUrl('/countdown'), lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 }] : []),
     { url: absoluteUrl('/matches'), lastModified: now, changeFrequency: 'daily', priority: 0.6 },
     { url: absoluteUrl('/tournaments'), lastModified: now, changeFrequency: 'daily', priority: 0.6 },
     { url: absoluteUrl('/about'), lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
