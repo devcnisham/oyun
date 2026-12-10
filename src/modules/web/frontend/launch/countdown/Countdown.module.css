@@ -2,31 +2,39 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(.4rem, 2vw, .65rem);
-  max-width: 27rem;
+  gap: clamp(.45rem, 1.6vw, .85rem);
+  max-width: 31rem;
   margin-inline: auto;
 }
 
+/* Plain numbers straight on the pitch; the running seconds are gold */
 .unit {
   display: grid;
-  gap: .35rem;
-  padding: .7rem 0;
-  border-top: 2px solid #ffda83;
-}
+  justify-items: center;
+  gap: .4rem;
+  padding: clamp(.55rem, 2svh, 1.15rem) .25rem;
+  }
 
 .value {
   color: #fff;
-  font-size: clamp(1.7rem, 4vw, 3rem);
+  font-size: min(10vw, 6.2svh, 3.4rem);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 10px #00000073;
+  letter-spacing: -.03em;
   line-height: 1;
 }
 
 .label {
-  color: #ffffffb3;
-  font-size: .73rem;
-  font-weight: 700;
+  color: #ffda83;
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 6px #000000a6;
 }
+
+.unit:last-child .value { color: #ffda83; }
 
 .live {
   display: inline-block;

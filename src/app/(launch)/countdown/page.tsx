@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Image from 'next/image';
 import BrandMark from '@/modules/shared/frontend/BrandMark';
 import { LAUNCH_DATE_LABEL } from '@/modules/shared/backend/hosts';
@@ -22,6 +22,9 @@ export const metadata: Metadata = {
 };
 
 export const revalidate = 60;
+
+// Phone status bar and browser bar in the same charcoal as the page
+export const viewport: Viewport = { themeColor: '#141414' };
 
 export default async function CountdownPage() {
   // This is the page everyone sees before launch, so it must still render if the venue list cannot be read.
