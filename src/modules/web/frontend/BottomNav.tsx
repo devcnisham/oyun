@@ -28,7 +28,9 @@ const TABS = [
 ] as const;
 
 const subscribeNever = () => () => {};
-const bookingHome = () => ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) ? '/booking' : '/';
+// Local development and the demo site open on the landing page at /; their booking home is /booking.
+const LANDING_FIRST_HOSTS = ['localhost', '127.0.0.1', '[::1]', 'demo.oyun.co.in'];
+const bookingHome = () => LANDING_FIRST_HOSTS.includes(window.location.hostname) ? '/booking' : '/';
 
 // App-style tab bar on phones, on every player-facing page. The admin and partner dashboards have their own menus.
 export default function BottomNav() {
@@ -40,7 +42,7 @@ export default function BottomNav() {
   const path = raw === '/m' || raw === '/booking' ? '/' : raw;
   const landingHost = useSyncExternalStore(subscribeNever, () => {
     const host = window.location.hostname;
-    return roleForHost(host) === 'landing' || ['localhost', '127.0.0.1', '[::1]'].includes(host);
+    return roleForHost(host) === 'landing' || LANDING_FIRST_HOSTS.includes(host);
   }, () => false);
   const onLandingHome = raw === '/' && landingHost;
   if (mapOpen || onLandingHome || path.startsWith('/admin') || path.startsWith('/partner') || ['/landing', '/countdown', '/about'].includes(path) || path.startsWith('/login') || path.startsWith('/signup')) return null;

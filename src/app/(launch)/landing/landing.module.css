@@ -165,3 +165,6 @@
 }
 /* The rotating word is masked top and bottom only; side clipping cut letters off while the width changed */
 .word.rotatorMask { overflow:visible; clip-path:inset(0 -1em); }
+
+/* No tab bar on the landing page, so the footer needs no room for it */
+@media(max-width:768px) { .page > footer { padding-bottom:0; } }

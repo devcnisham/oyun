@@ -29,8 +29,8 @@ test('landing introduces the service without replacing the booking home', async 
   await expect(page.getByText('Launching soon')).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.screenshot({ path: test.info().outputPath('landing.png') });
-  await page.getByRole('link', { name: 'Browse venues', exact: true }).first().click();
-  await expect(page).toHaveURL(/\/arenas$/);
+  await page.getByRole('link', { name: 'Browse', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/booking$/);
 });
 
 test('list-turf page is a short intro above the working listing form, without fabricated statistics', async ({ page }) => {
