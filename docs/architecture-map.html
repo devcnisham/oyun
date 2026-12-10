@@ -397,7 +397,7 @@ td.who { white-space: nowrap; color: var(--muted); } .none { color: var(--muted)
     node('host', 1.4, 0, 'Host routing', 'hosts.ts', 'edge', 'www and the bare domain serve the whole public site. partner. and admin. serve their dashboards. Old app., book. and help. hosts 301 to www.', { hub: true, files: ['src/modules/shared/backend/hosts.ts', 'src/proxy.ts'] }),
     node('gate', 2.8, 0, 'Launch gate', 'until 31 Oct 2026', 'edge', 'Before launch, booking pages redirect to /countdown. The team can open them with ?preview=<key> (a 30 day cookie) or LAUNCH_OPEN. Dashboards are not gated.', { files: ['src/modules/shared/backend/hosts.ts (LAUNCH_AT)', 'src/modules/shared/backend/launch-checks.ts'] }),
     node('pauth', 0, 1, 'Player sign-in', 'Clerk or device', 'client', 'Clerk when its keys are set, otherwise a name and phone kept on the device. Booking needs sign-in when Clerk is on.', { files: ['src/modules/shared/lib/clerk.ts', 'src/modules/web/backend/current-account.ts'] }),
-    node('oauth', 2, 1, 'Partner login', 'password or Google/Apple', 'client', 'Password login, or Google and Apple through Clerk. /partner/login/sso only admits a verified email that belongs to an approved active owner or staff member; anyone else lands on "No partner account yet".', { files: ['src/app/partner/login', 'src/modules/partner/backend/partner-social.ts', 'src/modules/shared/backend/partner-auth.ts'] }),
+    node('oauth', 2, 1, 'Partner login', 'password or Google/Apple', 'client', 'Password login, or Google and Apple through Clerk. /api/partner/sso only admits a verified email that belongs to an approved active owner or staff member; anyone else lands on "No partner account yet".', { files: ['src/app/partner/login', 'src/modules/partner/backend/partner-social.ts', 'src/modules/shared/backend/partner-auth.ts'] }),
     node('aauth', 4, 1, 'Admin login', 'password + optional TOTP', 'client', 'Admin password with an optional authenticator code. Repeated failures lock the account, and the lock is checked before the password.', { files: ['src/modules/shared/backend/auth-actions.ts', 'src/modules/shared/backend/totp.ts', 'src/modules/shared/backend/login-throttle.ts'] }),
     node('sess', 3, 2, 'Signed session', 'SESSION_SECRET cookie', 'logic', 'Owners, staff and admin get a cookie signed with SESSION_SECRET, one cookie name per role. The proxy reads it optimistically.', { files: ['src/modules/shared/backend/session.ts'] }),
     node('guard', 1, 2, 'Route guard', 'proxy + layout', 'edge', 'The proxy bounces anyone without a session to the right login. Each dashboard layout verifies the session again on the server.', { files: ['src/proxy.ts (dashboardGuard)', 'src/app/partner/(dashboard)/layout.tsx', 'src/app/admin/(dashboard)/layout.tsx'] }),
@@ -479,7 +479,7 @@ td.who { white-space: nowrap; color: var(--muted); } .none { color: var(--muted)
     node('clr', 3, 1, 'Clear failures', 'on success', 'logic', 'A correct login resets the counters.', { step: 6 }),
     node('cookie', 2, 1, 'Signed cookie', 'httpOnly, per role', 'logic', 'A cookie signed with SESSION_SECRET. The proxy checks it optimistically; layouts and actions verify it again.', { step: 7, files: ['src/modules/shared/backend/session.ts', 'src/proxy.ts'] }),
     node('go', 1, 1, 'Redirect', '/admin or /partner', 'client', 'The dashboard opens.', { step: 8 }),
-    node('sso', 2, 2, 'Google or Apple', 'Clerk, owners only', 'ext', 'A verified Clerk email is mapped to an approved owner or staff member by partnerSubjectForEmail, then the same cookie is set. Anyone else sees "no partner account yet".', { files: ['src/app/partner/login/sso/route.ts', 'src/modules/partner/backend/partner-social.ts'] })
+    node('sso', 2, 2, 'Google or Apple', 'Clerk, owners only', 'ext', 'A verified Clerk email is mapped to an approved owner or staff member by partnerSubjectForEmail, then the same cookie is set. Anyone else sees "no partner account yet".', { files: ['src/app/api/partner/sso/route.ts', 'src/modules/partner/backend/partner-social.ts'] })
   ], [
     edge('sub', 'cfg', 'submit'), edge('cfg', 'fields', 'ok'), edge('fields', 'lock', 'ok'), edge('lock', 'cred', 'open'), edge('cred', 'fail', 'wrong'), edge('fail', 'bad', 'show'),
     edge('cred', 'clr', 'match'), edge('clr', 'cookie', 'sign'), edge('cookie', 'go', 'redirect'), edge('sso', 'cookie', 'verified email')
@@ -806,7 +806,7 @@ td.who { white-space: nowrap; color: var(--muted); } .none { color: var(--muted)
     ]],
     ['Owner dashboard (partner.)', [
       ['/partner/login, /partner/signup', 'Password login and Clerk sign-up.', 'Anyone', 'login action, Clerk'],
-      ['/partner/login/sso', 'After Google or Apple: admits only an approved owner or staff email.', 'Verified Clerk email', 'partnerSubjectForEmail'],
+      ['/api/partner/sso', 'After Google or Apple: admits only an approved owner or staff email.', 'Verified Clerk email', 'partnerSubjectForEmail'],
       ['/partner/login/unlinked', 'Shown when that email is not an approved partner.', 'Anyone', '-'],
       ['/partner', 'Overview.', 'Any owner or staff', 'requirePartner()'],
       ['/partner/bookings, /calendar, /invoices/[id]', 'Bookings, week and day calendar, invoices.', 'permission: bookings', 'requirePartner(bookings)'],
