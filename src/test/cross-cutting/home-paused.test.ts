@@ -36,11 +36,11 @@ describe('HOME_PAUSED switch', () => {
     const urls = (await sitemap()).map((e) => new URL(e.url).pathname);
     expect(urls).toContain('/');
   });
-  it('only lists the countdown before launch', async () => {
+  it('lists only the countdown and the pages it links to before launch', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     vi.stubEnv('LAUNCH_OPEN', 'true');
     vi.setSystemTime(LAUNCH_AT - 1);
     const urls = (await sitemap()).map((e) => new URL(e.url).pathname);
-    expect(urls).toEqual(['/countdown']);
+    expect(urls).toEqual(['/countdown', '/blog', '/news', '/about', '/guides', '/faq', '/privacy', '/terms']);
   });
 });

@@ -76,51 +76,6 @@
   line-height: 1.55;
 }
 
-.sports {
-  width: min(36rem, 100%);
-  padding: 0 1.5rem 2.5rem;
-}
-
-.sports h2 {
-  margin: 0 0 .85rem;
-  color: #ffffffb3;
-  font-size: .76rem;
-  font-weight: 800;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
-.sports ul {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(.5rem, 1.4vw, 1rem);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sports li {
-  display: grid;
-  align-content: start;
-  gap: .45rem;
-  color: #fff;
-  font-size: .77rem;
-  font-weight: 750;
-  line-height: 1.2;
-}
-
-.sportImage {
-  position: relative;
-  display: block;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border: 1px solid #ffffff33;
-  border-radius: .6rem;
-  background: #ffffff14;
-}
-
-.sportImage img { object-fit: cover; }
-
 @media (max-width: 820px) {
   .photo::before { background-image: url('/landing/night-football-mobile-768.webp'); background-position: center; }
   .brand { margin-top: 1.25rem; font-size: 1.75rem; }
@@ -129,15 +84,11 @@
 
 @media (max-width: 480px) {
   .page { gap: 1.75rem; }
-  .sports { padding-bottom: 1.75rem; }
-  .sports ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
-  .sports li { font-size: .64rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .brand, .intro > :not(.title), .sports { animation: arrive .65s ease-out both; }
+  .brand, .intro > :not(.title) { animation: arrive .65s ease-out both; }
   .intro > :not(.title) { animation-delay: .35s; }
-  .sports { animation-delay: .5s; }
   .title span { animation: reveal-word .9s cubic-bezier(.16, 1, .3, 1) both; }
   .title span:last-child { animation-delay: .16s; }
   .photo { animation: photo-reveal 1.6s cubic-bezier(.76, 0, .24, 1) both; }
@@ -180,9 +131,6 @@
   .title { font-size: min(13.5vw, 9svh, 108px); }
   .rotating { margin-top: clamp(.35rem, 1.5svh, 1.4rem); font-size: min(1.75rem, 4.2svh); }
   .intro > div { margin-top: clamp(.75rem, 3svh, 1.8rem); }
-  .sports { padding-bottom: calc(clamp(.6rem, 2svh, 1.75rem) + env(safe-area-inset-bottom)); }
-  .sports h2 { margin-bottom: .45rem; }
-  .sportImage { aspect-ratio: auto; height: clamp(2.4rem, 7.5svh, 4.2rem); }
 }
 
 /* Short phones: smaller turf names so the sports tiles are never pushed off screen */
@@ -195,7 +143,6 @@
 /* Very short screens (small phone with browser bars): drop the tiles' heading to save a line */
 @media (max-width: 820px) and (max-height: 600px) {
   .page { gap: .4rem; }
-  .sports h2 { display: none; }
 }
 
 /* iOS Safari tints its top and bottom bars from the page background, not from theme-color */
@@ -206,4 +153,73 @@ html:has(.page), html:has(.page) body { background: #141414; }
 
 @media (max-width: 820px) {
   .intro > div { top: 7svh; }
+}
+
+/* The names now end the first screen */
+.page { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
+
+/* Footer, revealed by scrolling */
+/* clip, not hidden: hidden would make the footer a scroll container and stall the rise animation */
+.footer {
+  overflow: clip;
+  padding: 64px 1.5rem env(safe-area-inset-bottom);
+  background: #141414;
+  color: #fff;
+}
+
+.footerTop { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px 64px; max-width: 72rem; margin: 0 auto; text-align: left; }
+.footerLogo { display: flex; align-items: center; align-self: flex-start; gap: .75rem; }
+.support h2 { margin: 0 0 16px; color: #ffffff99; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.support ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.support a, .cookieButton { display: inline-flex; align-items: center; min-height: 36px; padding: 0; border: 0; background: none; color: #ffffffe0; font: inherit; font-size: .9rem; text-decoration: none; cursor: pointer; }
+.support a:hover, .cookieButton:hover { color: #fff; text-decoration: underline; }
+@media (min-width: 821px) { .support { min-width: 14rem; } }
+@media (max-width: 820px) { .footerTop { flex-direction: column; } }
+.footerLogo span { display: grid; gap: .2rem; }
+.footerLogo strong { font: italic 700 1.75rem/1 var(--font-wordmark-family, sans-serif); }
+.footerLogo small { color: #ffffff99; font-size: .75rem; letter-spacing: .04em; }
+
+.copyright {
+  display: grid;
+  gap: .35rem;
+  max-width: 72rem;
+  margin: 48px auto 0;
+  padding-top: 32px;
+  border-top: 1px solid #ffffff1f;
+  color: #ffffff99;
+  font-size: .85rem;
+  text-align: center;
+}
+
+.copyright p { margin: 0; }
+
+.bigWord {
+  display: block;
+  width: min(100%, 60rem);
+  height: auto;
+  margin: 40px auto 0;
+  fill: #fff;
+  opacity: .09;
+  font: italic 700 320px var(--font-wordmark-family, sans-serif);
+  letter-spacing: -.055em;
+}
+
+.bigWord text { transition: transform .9s cubic-bezier(.16, 1, .3, 1); }
+.bigWord[data-state='down'] text { transform: translateY(290px); transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bigWord text { transform: none !important; transition: none; }
+}
+
+.linkGroups { display: flex; flex-wrap: wrap; gap: 32px 64px; }
+@media (max-width: 820px) { .linkGroups { flex-direction: column; } }
+
+/* Phones: the first screen runs on behind Safari's floating bar, so the footer logo only appears once you scroll.
+   The extra height goes into padding, so the turf names stay where they were. */
+@media (max-width: 820px) {
+  .page {
+    box-sizing: border-box;
+    min-height: calc(100lvh + 80px);
+    padding-bottom: calc(100lvh - 100svh + 80px + 1.5rem);
+  }
 }

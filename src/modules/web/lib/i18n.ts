@@ -71,7 +71,7 @@ export const TRANSLATIONS: Record<Locale, Record<TranslationKey, string>> = {
   en: {
     tagline: 'Book · Play · Repeat',
     nav_mangalore: 'Mangalore',
-    nav_list_turf: 'List your turf',
+    nav_list_turf: 'Partner',
     nav_start_earning: 'Start earning today',
     nav_my_bookings: 'My bookings',
     nav_sign_in: 'Sign in',

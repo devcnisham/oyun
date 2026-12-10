@@ -97,7 +97,7 @@ export default function ListTurfPage() {
     <div className={styles.page}>
       <div id="list-form" style={{ scrollMarginTop: '80px' }}>
         <header className={styles.intro}>
-          <h1>List your venue</h1>
+          <h1>Partner</h1>
           <p>Tell us about your venue and our team will review your application.</p>
           <p>Already a partner? <Link href="/partner/login">Log in here</Link></p>
         </header>

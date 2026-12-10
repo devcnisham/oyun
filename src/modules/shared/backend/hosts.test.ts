@@ -43,12 +43,15 @@ const perm = (path: string) => ({ kind: 'redirect', host: 'www.oyun.co.in', path
 describe('landing host (www)', () => {
   test('sends public paths to the countdown before launch', () => {
     expect(routeForHost('landing', '/countdown')).toEqual(next);
-    for (const p of ['/', '/landing', '/about', '/privacy', '/terms', '/faq', '/help', '/guides/padel', '/login', '/bookings']) {
+    for (const p of ['/', '/landing', '/help', '/arenas', '/login', '/bookings']) {
       expect(routeForHost('landing', p)).toEqual(go('www', '/countdown'));
     }
     expect(routeForHost('landing', '/arenas/perfect-pass-kodialbail')).toEqual(go('www', '/countdown'));
     expect(routeForHost('landing', '/partner/calendar')).toEqual(go('partner', '/partner/calendar'));
     expect(routeForHost('landing', '/admin')).toEqual(go('admin', '/admin'));
+  });
+  test('keeps the pages linked from the countdown footer open before launch', () => {
+    for (const p of ['/blog', '/news', '/about', '/guides', '/guides/padel', '/faq', '/privacy', '/terms']) expect(routeForHost('landing', p)).toEqual(next);
   });
   test('a team member with the preview cookie sees the player site on www; the landing page still shows at /', () => {
     expect(routeForHost('landing', '/', TEAM)).toEqual({ kind: 'rewrite', path: '/landing' });

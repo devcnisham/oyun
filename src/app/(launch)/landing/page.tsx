@@ -45,7 +45,7 @@ export default async function LandingPage() {
     <JsonLd data={[organizationSchema(settings.supportEmail, settings.supportPhone), websiteSchema(), venueList]} />
     <header className={styles.header}>
       <Link prefetch={false} href="/" className={styles.brand} aria-label="OYUN home"><Image src="/oyun-icon.svg" width={36} height={36} alt="" /><span>OYUN</span></Link>
-      <nav aria-label="Landing navigation"><Link prefetch={false} href="/about">About us</Link><Link prefetch={false} href="/list-turf">List your venue</Link><Link prefetch={false} href="/arenas" className={styles.button}>Browse venues</Link></nav>
+      <nav aria-label="Landing navigation"><Link prefetch={false} href="/about">About us</Link><Link prefetch={false} href="/list-turf">Partner</Link><Link prefetch={false} href="/arenas" className={styles.button}>Browse venues</Link></nav>
     </header>
     <main id="main">
       {/* Start the hero download before the markup that uses it is parsed: one preload per picture source that a browser can pick */}
@@ -59,7 +59,7 @@ export default async function LandingPage() {
           <source type="image/webp" srcSet="/landing/night-football-640.webp 640w, /landing/night-football-960.webp 960w, /landing/night-football-1440.webp 1440w, /landing/night-football-2200.webp 2200w" sizes="(max-width: 1440px) 100vw, 1440px" />
           <Image src="/landing/night-football.jpg" alt="An aerial view of a floodlit football pitch at night" fill unoptimized loading="eager" fetchPriority="high" className={styles.heroPhoto} />
         </picture>
-        <div className={styles.heroContent}><h1 id="landing-title">Find your pitch.<br /><em>Play your game.</em></h1><div className={styles.actions}><Link prefetch={false} href="/arenas" className={styles.lightButton}>Browse venues</Link><Link prefetch={false} href="/list-turf" className={styles.outlineButton}>List your venue</Link></div></div>
+        <div className={styles.heroContent}><h1 id="landing-title">Find your pitch.<br /><em>Play your game.</em></h1><div className={styles.actions}><Link prefetch={false} href="/arenas" className={styles.lightButton}>Browse venues</Link><Link prefetch={false} href="/list-turf" className={styles.outlineButton}>Partner</Link></div></div>
       </section>
       <section className={styles.notify} aria-labelledby="notify-title"><div><h2 id="notify-title">Be first on the ground</h2><p>Get a message when online booking goes live.</p></div><InterestForm className={styles.notifyForm} inputClassName={styles.notifyInput} buttonClassName={styles.notifyButton} noteClassName={styles.notifyNote} /></section>
       {picks.length > 0 && <section className={styles.venues} aria-labelledby="venues-title"><div className={styles.offersHead}><div><p className={styles.eyebrow}>Make room for play</p><h2 id="venues-title">Venues to play at</h2></div><Link prefetch={false} href="/arenas" className={styles.textLink}>See all {turfs.length} venues</Link></div>
@@ -79,7 +79,7 @@ export default async function LandingPage() {
         <h3>By area</h3>
         <div className={styles.linkChips}>{areas.map(area => <Link key={area} href={`/turfs/${areaSlug(area)}`}>Turfs in {area}</Link>)}</div>
       </section>}
-      <section className={styles.owner} aria-labelledby="owner-title"><h2 id="owner-title">Own a venue?</h2><p>List it on OYUN and help players find their next game.</p><Link prefetch={false} href="/list-turf" className={styles.lightButton}>List your venue</Link></section>
+      <section className={styles.owner} aria-labelledby="owner-title"><h2 id="owner-title">Own a venue?</h2><p>List it on OYUN and help players find their next game.</p><Link prefetch={false} href="/list-turf" className={styles.lightButton}>Partner</Link></section>
     </main>
     <Footer supportEmail={settings.supportEmail} />
   </div>;

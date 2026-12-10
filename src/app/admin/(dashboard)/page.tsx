@@ -39,7 +39,7 @@ export default async function AdminOverview() {
         <div className={dash.cardHeader}>
           <div>
             <h2 className={dash.cardTitle}>Listing applications</h2>
-            <p className={dash.cardDesc}>Submitted from the “List your venue” page. Approving creates the venue and a partner login.</p>
+            <p className={dash.cardDesc}>Submitted from the “Partner” page. Approving creates the venue and a partner login.</p>
           </div>
           <Badge status="pending" label={`${pending.length} pending`} />
         </div>

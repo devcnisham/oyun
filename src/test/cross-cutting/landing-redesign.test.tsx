@@ -29,7 +29,7 @@ describe('redesigned landing page', async () => {
   });
 
   it('keeps the venue owner section and does not invent claims', () => {
-    expect(html).toContain('List your venue');
+    expect(html).toContain('>Partner<');
     expect(html).not.toMatch(/\d[\d,]* (players|bookings|reviews)/i);
   });
 

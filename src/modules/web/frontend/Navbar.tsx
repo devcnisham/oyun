@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import HeaderBack from './HeaderBack';
 import HeaderMenu from './HeaderMenu';
+import { isReadingPage } from '@/modules/web/lib/reading-pages';
 import BookingSearch from './main/_booking/BookingSearch';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -43,11 +44,12 @@ export default function Navbar() {
             <Link href="/news" aria-current={pathname === '/news' || pathname === '/events' ? 'page' : undefined}>News &amp; Events</Link>
             <Link href="/about" aria-current={pathname === '/about' ? 'page' : undefined}>About us</Link>
           </div>
-          <div className={styles.actions}>
+          {/* Reading pages keep just the back button: no account or menu */}
+          {!isReadingPage(pathname ?? '') && <div className={styles.actions}>
             {logoOnly && <BookingSearch className={styles.menuButton} />}
             {clerkEnabled && ClerkAccount ? <ClerkAccount className={styles.account} /> : <Link href={signedIn ? '/profile' : '/login'} className={styles.account}>{signedIn ? `Hi, ${firstName || 'player'}` : 'Sign in'}</Link>}
             <HeaderMenu signedIn={signedIn} firstName={firstName} />
-          </div>
+          </div>}
         </div>
       </nav>
     </div>
