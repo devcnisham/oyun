@@ -1,24 +1,35 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
+import styles from './DemoNotice.module.css';
 
-const SEEN_KEY = 'oyun_demo_notice_seen';
-const SHOW_MS = 6000;
+const CLOSED_KEY = 'oyun_demo_notice_closed';
 
-/** Shows its message the first time someone visits, for a few seconds, and never again in that browser. */
-export default function DemoNotice({ style, children }: { style: CSSProperties; children: ReactNode }) {
-  const [hidden, setHidden] = useState(false);
+/** A notification card that stays until the visitor closes it, then never comes back in that browser. */
+export default function DemoNotice({ title, children }: { title: string; children: string }) {
+  const [closed, setClosed] = useState(false);
 
   useEffect(() => {
     // Storage can be blocked; then the notice simply shows on every visit.
-    let seen = false;
-    try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch {}
-    const timer = setTimeout(() => {
-      setHidden(true);
-      try { localStorage.setItem(SEEN_KEY, '1'); } catch {}
-    }, seen ? 0 : SHOW_MS);
-    return () => clearTimeout(timer);
+    try {
+      if (localStorage.getItem(CLOSED_KEY) === '1') queueMicrotask(() => setClosed(true));
+    } catch {}
   }, []);
 
-  return hidden ? null : <p role="note" style={style}>{children}</p>;
+  if (closed) return null;
+
+  const close = () => {
+    setClosed(true);
+    try { localStorage.setItem(CLOSED_KEY, '1'); } catch {}
+  };
+
+  return (
+    <div role="note" className={styles.card}>
+      <span className={styles.icon} aria-hidden="true">!</span>
+      <p><strong>{title}</strong>{children}</p>
+      <button type="button" onClick={close} aria-label="Close demo notice">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </div>
+  );
 }
