@@ -20,30 +20,28 @@ export const metadata: Metadata = {
 export default function CountdownPage() {
   return (
     <main className={styles.page}>
-      <div className={styles.content}>
-        <div className={styles.brand}><BrandMark size={48} shadow={false} /> OYUN</div>
-        <section className={styles.intro} aria-labelledby="launch-title">
-          <h1 id="launch-title" className={styles.title}>
-            <span>Coming</span>{' '}<span>soon.</span>
-          </h1>
-          <p className={styles.description}>{intro}</p>
-          <Countdown />
-        </section>
-        <section className={styles.sports} aria-labelledby="launch-sports">
-          <h2 id="launch-sports">Sports on OYUN</h2>
-          <ul>
-            {SPORTS.map((sport) => (
-              <li key={sport.value}>
-                <span className={styles.sportImage}>
-                  <Image src={sport.image} alt="" fill sizes="(max-width: 360px) 27vw, (max-width: 720px) 18vw, 120px" />
-                </span>
-                <span>{sport.label}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
+      <div className={styles.brand}><BrandMark size={48} shadow={false} /> OYUN</div>
+      <section className={styles.intro} aria-labelledby="launch-title">
+        <h1 id="launch-title" className={styles.title}>
+          <span>Coming</span>{' '}<span>soon.</span>
+        </h1>
+        <p className={styles.description}>{intro}</p>
+        <Countdown />
+      </section>
       <div className={styles.photo} aria-hidden="true" />
+      <section className={styles.sports} aria-labelledby="launch-sports">
+        <h2 id="launch-sports">Sports on OYUN</h2>
+        <ul>
+          {SPORTS.map((sport) => (
+            <li key={sport.value}>
+              <span className={styles.sportImage}>
+                <Image src={sport.image} alt="" fill sizes="(max-width: 480px) 30vw, (max-width: 820px) 19vw, 120px" />
+              </span>
+              <span>{sport.label}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 }

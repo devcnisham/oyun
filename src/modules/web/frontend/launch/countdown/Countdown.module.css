@@ -2,7 +2,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .65rem;
+  gap: clamp(.4rem, 2vw, .65rem);
   max-width: 27rem;
 }
 
