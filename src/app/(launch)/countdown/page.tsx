@@ -4,11 +4,11 @@ import BrandMark from '@/modules/shared/frontend/BrandMark';
 import { LAUNCH_DATE_LABEL } from '@/modules/shared/backend/hosts';
 import Countdown from '@/modules/web/frontend/launch/countdown/Countdown';
 import { ogBase } from '@/modules/web/lib/seo';
-import { SITE_CITY } from '@/modules/web/lib/site';
 import { SPORTS } from '@/modules/web/lib/sports';
 import styles from './page.module.css';
 
-const description = `OYUN launches on ${LAUNCH_DATE_LABEL}. Find sports venues in ${SITE_CITY}, see which slots are free, and book your next game online.`;
+const intro = 'Find sports venues, see which slots are free, and book your next game online.';
+const description = `OYUN launches on ${LAUNCH_DATE_LABEL}. ${intro}`;
 
 export const metadata: Metadata = {
   title: 'Coming soon',
@@ -26,9 +26,7 @@ export default function CountdownPage() {
           <h1 id="launch-title" className={styles.title}>
             <span>Coming</span>{' '}<span>soon.</span>
           </h1>
-          <p className={styles.description}>
-            Find sports venues in {SITE_CITY}, see which slots are free, and book your next game online.
-          </p>
+          <p className={styles.description}>{intro}</p>
           <Countdown />
         </section>
         <section className={styles.sports} aria-labelledby="launch-sports">
