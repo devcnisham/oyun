@@ -4,17 +4,18 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(.4rem, 2vw, .65rem);
   max-width: 27rem;
+  margin-inline: auto;
 }
 
 .unit {
   display: grid;
   gap: .35rem;
   padding: .7rem 0;
-  border-top: 2px solid #9e0a0a;
+  border-top: 2px solid #ffda83;
 }
 
 .value {
-  color: #4a0000;
+  color: #fff;
   font-size: clamp(1.7rem, 4vw, 3rem);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
@@ -22,7 +23,7 @@
 }
 
 .label {
-  color: #534741;
+  color: #ffffffb3;
   font-size: .73rem;
   font-weight: 700;
 }
@@ -30,7 +31,7 @@
 .live {
   display: inline-block;
   margin-top: 1.5rem;
-  color: #9e0a0a;
+  color: #ffda83;
   font-weight: 800;
   text-underline-offset: .2em;
 }
