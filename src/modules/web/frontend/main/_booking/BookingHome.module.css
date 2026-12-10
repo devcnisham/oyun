@@ -364,3 +364,6 @@
 .venue .venueBottom { padding-top: 10px; }
 .venue .price { font-size: 20px; }
 .venue .bookButton { min-height: 44px; padding: 8px 14px; font-size: 12px; }
+
+/* Phones: leave room under the price and button for the slider dots */
+@media (max-width: 768px) { .venueGrid .venue .venueBody { padding-bottom: 40px; } }
