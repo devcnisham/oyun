@@ -97,7 +97,7 @@ describe('partner and admin hosts', () => {
   test('open their dashboard and refuse the rest', () => {
     expect(routeForHost('partner', '/')).toEqual(go('partner', '/partner'));
     expect(routeForHost('partner', '/partner/bookings')).toEqual(next);
-    expect(routeForHost('partner', '/partner/login/sso')).toEqual(next);
+    expect(routeForHost('partner', '/api/partner/sso')).toEqual(next);
     expect(routeForHost('partner', '/partner/signup')).toEqual(next);
     expect(routeForHost('partner', '/admin', LIVE)).toEqual(go('admin', '/admin'));
     expect(routeForHost('partner', '/partnership', LIVE)).toEqual(perm('/partnership'));
