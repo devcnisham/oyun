@@ -41,9 +41,11 @@ describe('shared endpoints', () => {
 const perm = (path: string) => ({ kind: 'redirect', host: 'www.oyun.co.in', path, permanent: true });
 
 describe('landing host (www)', () => {
-  test('shows the landing page at / and its pages before launch; sends closed player pages to the countdown', () => {
-    expect(routeForHost('landing', '/')).toEqual({ kind: 'rewrite', path: '/landing' });
-    for (const p of ['/countdown', '/about', '/privacy', '/terms', '/faq', '/help', '/guides/padel']) expect(routeForHost('landing', p)).toEqual(next);
+  test('sends public paths to the countdown before launch', () => {
+    expect(routeForHost('landing', '/countdown')).toEqual(next);
+    for (const p of ['/', '/landing', '/about', '/privacy', '/terms', '/faq', '/help', '/guides/padel', '/login', '/bookings']) {
+      expect(routeForHost('landing', p)).toEqual(go('www', '/countdown'));
+    }
     expect(routeForHost('landing', '/arenas/perfect-pass-kodialbail')).toEqual(go('www', '/countdown'));
     expect(routeForHost('landing', '/partner/calendar')).toEqual(go('partner', '/partner/calendar'));
     expect(routeForHost('landing', '/admin')).toEqual(go('admin', '/admin'));
@@ -61,22 +63,26 @@ describe('landing host (www)', () => {
     expect(routeForHost('landing', '/admin', LIVE)).toEqual(go('admin', '/admin'));
   });
   test('the old /welcome address redirects to the countdown before launch and to / after', () => {
-    expect(routeForHost('landing', '/welcome')).toEqual(perm('/countdown'));
+    expect(routeForHost('landing', '/welcome')).toEqual(go('www', '/countdown'));
     expect(routeForHost('landing', '/welcome', LIVE)).toEqual(perm('/'));
   });
 });
 
 describe('old subdomains (app, book, help) permanently redirect to www', () => {
   test('after launch every public path moves to the same path on www', () => {
-    for (const role of ['app', 'help'] as const) {
+    for (const role of ['app', 'book', 'help'] as const) {
       for (const p of ['/arenas', '/arenas/x', '/bookings/b_1', '/faq', '/guides/padel', '/login']) expect(routeForHost(role, p, LIVE)).toEqual(perm(p));
     }
+    expect(routeForHost('book', '/', LIVE)).toEqual(perm('/arenas'));
     expect(routeForHost('help', '/', LIVE)).toEqual(perm('/help'));
     expect(routeForHost('app', '/', LIVE)).toEqual(perm('/'));
   });
-  test('help content moves to www even before launch', () => {
-    expect(routeForHost('help', '/')).toEqual(perm('/help'));
-    for (const p of ['/help', '/faq', '/guides', '/guides/padel-in-mangalore', '/privacy', '/terms']) expect(routeForHost('help', p)).toEqual(perm(p));
+  test('all legacy hosts send public requests to the countdown before launch', () => {
+    for (const role of ['app', 'book', 'help'] as const) {
+      for (const path of ['/', '/arenas', '/bookings', '/help', '/faq', '/guides/football', '/privacy', '/terms', '/countdown']) {
+        expect(routeForHost(role, path)).toEqual(go('www', '/countdown'));
+      }
+    }
   });
   test('never shows the dashboards', () => {
     expect(routeForHost('app', '/partner/login', LIVE)).toEqual(go('partner', '/partner/login'));
@@ -101,32 +107,31 @@ describe('partner and admin hosts', () => {
 describe('launch gate', () => {
   test('before launch app, book and the vercel.app address send player pages to the landing page', () => {
     expect(routeForHost('app', '/')).toEqual(go('www', '/countdown'));
-    expect(routeForHost('app', '/about')).toEqual(go('www', '/about'));
-    expect(routeForHost('app', '/faq')).toEqual(perm('/faq'));
+    expect(routeForHost('app', '/about')).toEqual(go('www', '/countdown'));
     expect(routeForHost('book', '/arenas/x')).toEqual(go('www', '/countdown'));
     expect(routeForHost('preview', '/arenas')).toEqual(go('www', '/countdown'));
   });
-  test('dashboards, shared endpoints and help content stay reachable before launch', () => {
+  test('dashboards and shared endpoints stay reachable before launch', () => {
     expect(routeForHost('preview', '/partner/login')).toEqual(next);
     expect(routeForHost('preview', '/admin')).toEqual(next);
-    expect(routeForHost('preview', '/guides/x')).toEqual(next);
+    expect(routeForHost('preview', '/guides/x')).toEqual(go('www', '/countdown'));
     expect(routeForHost('app', '/partner/login')).toEqual(go('partner', '/partner/login'));
     expect(routeForHost('book', '/api/health')).toEqual(next);
   });
   test('a team member with the preview cookie sees the player site', () => {
     expect(routeForHost('app', '/arenas', TEAM)).toEqual(perm('/arenas'));
-    expect(routeForHost('book', '/arenas/x', TEAM)).toEqual(next);
+    expect(routeForHost('book', '/arenas/x', TEAM)).toEqual(perm('/arenas/x'));
     expect(routeForHost('preview', '/', TEAM)).toEqual(next);
   });
   test('after launch the vercel.app address is just the site', () => {
     expect(routeForHost('preview', '/', LIVE)).toEqual(next);
   });
-  test('isLaunched opens at 22 Oct 2026 00:00 IST or with LAUNCH_OPEN=true', () => {
+  test('isLaunched opens at 1 Jan 2027 00:00 IST or with a non-production override', () => {
     expect(isLaunched(LAUNCH_AT - 1, undefined)).toBe(false);
     expect(isLaunched(LAUNCH_AT, undefined)).toBe(true);
     expect(isLaunched(LAUNCH_AT - 86_400_000, 'true')).toBe(true);
     expect(isLaunched(LAUNCH_AT - 86_400_000, 'false')).toBe(false);
-    expect(new Date(LAUNCH_AT).toISOString()).toBe('2026-10-21T18:30:00.000Z');
+    expect(new Date(LAUNCH_AT).toISOString()).toBe('2026-12-31T18:30:00.000Z');
   });
   test('previewAllowed needs a key of 16+ characters and an exact cookie match', () => {
     const key = 'a-long-preview-key-123';
@@ -135,14 +140,5 @@ describe('launch gate', () => {
     expect(previewAllowed(undefined, key)).toBe(false);
     expect(previewAllowed(key, undefined)).toBe(false);
     expect(previewAllowed('short', 'short')).toBe(false);
-  });
-});
-
-describe('booking subdomain', () => {
-  test('serves booking home and player screens without redirecting to www', () => {
-    for (const path of ['/', '/arenas', '/arenas/x', '/bookings', '/profile', '/login']) {
-      expect(routeForHost('book', path, LIVE)).toEqual(next);
-    }
-    for (const path of ['/help', '/terms', '/privacy', '/faq', '/guides']) expect(routeForHost('book', path, LIVE)).toEqual(next);
   });
 });

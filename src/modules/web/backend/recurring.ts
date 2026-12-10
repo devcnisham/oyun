@@ -1,3 +1,4 @@
+import { COMING_SOON_MESSAGE, bookingsOpen } from '@/modules/shared/backend/listing';
 import { ValidationError } from '@/modules/shared/backend/errors';
 import { newId, newBookingCode } from '@/modules/shared/database/ids';
 import { freePart, normalizePhone, rulesFor, slotPrice } from '@/modules/shared/lib/pricing';
@@ -153,6 +154,7 @@ async function bookRecurringInV2(req: RecurringBookingRequest, phone: string, da
  */
 export async function createRecurringBookings(req: RecurringBookingRequest): Promise<RecurringBookingResult> {
   try {
+    if (!bookingsOpen(req.turfId)) throw new ValidationError(COMING_SOON_MESSAGE);
     const phone = normalizePhone(req.phone);
     if (phone.length !== 10) throw new ValidationError('Enter a 10-digit mobile number');
     if (!String(req.name ?? '').trim()) throw new ValidationError('Enter your name');

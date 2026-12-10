@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { COMING_SOON_MESSAGE, bookingsOpen } from '../../modules/shared/backend/listing';
 
+import { LAUNCH_AT } from '../../modules/shared/backend/hosts';
+
 const live = { VERCEL_ENV: 'production' };
 
 describe('bookingsOpen (venues not officially listed yet)', () => {
@@ -19,13 +21,20 @@ describe('bookingsOpen (venues not officially listed yet)', () => {
 
   it('opens only the venues named in LISTED_TURF_IDS', () => {
     const env = { ...live, LISTED_TURF_IDS: 'goal-arena, kadri-park ' };
-    expect(bookingsOpen('goal-arena', env)).toBe(true);
-    expect(bookingsOpen('kadri-park', env)).toBe(true);
-    expect(bookingsOpen('other', env)).toBe(false);
+    expect(bookingsOpen('goal-arena', env, LAUNCH_AT)).toBe(true);
+    expect(bookingsOpen('kadri-park', env, LAUNCH_AT)).toBe(true);
+    expect(bookingsOpen('other', env, LAUNCH_AT)).toBe(false);
   });
 
   it('opens every venue with *', () => {
-    expect(bookingsOpen('other', { ...live, LISTED_TURF_IDS: '*' })).toBe(true);
+    expect(bookingsOpen('other', { ...live, LISTED_TURF_IDS: '*' }, LAUNCH_AT)).toBe(true);
+  });
+
+  it('keeps reservations closed before midnight even when every venue is listed', () => {
+    const env = { ...live, LISTED_TURF_IDS: '*', LAUNCH_OPEN: 'true' };
+    expect(bookingsOpen('any-venue', env, LAUNCH_AT - 1)).toBe(false);
+    expect(bookingsOpen('any-venue', env, LAUNCH_AT)).toBe(true);
+    expect(bookingsOpen('any-venue', { ...env, DEMO_MODE: 'true' }, LAUNCH_AT - 1)).toBe(true);
   });
 
   it('has a plain message for players', () => {

@@ -68,6 +68,6 @@ Known gap: on `/arenas` the first card image is not in the initial HTML (the lis
 
 - `/landing`: OYUN introduction, sports venue booking in Mangalore. Self-canonical after launch; booking home stays at `/`.
 
-### Landing and booking entry flow (31 October 2026)
+### Landing and booking entry flow
 
-The apex/www home rewrites to the landing presentation with Book venue and List your venue actions. Book venue opens https://book.oyun.co.in/; the booking host serves player screens directly. Public editorial/discovery canonicals remain on www. The /landing alias uses the root canonical and is excluded from the sitemap. Booking-host robots remain excluded from indexing; this is not an authentication control.
+Before 1 January 2027 at midnight IST, public hosts temporarily redirect to `https://www.oyun.co.in/countdown`, the sole sitemap entry. After launch, the www homepage shows the landing page and its booking links lead to `/arenas` on www. The app, book and help subdomains permanently redirect to www after launch. Public canonicals use www, and the `/landing` alias uses the root canonical.

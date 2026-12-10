@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import { BROWSE_URL } from './links';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 
 const BookingDialog = dynamic(() => import('./BookingDialog'));
 
 const subscribe = () => () => {};
-const localHref = () => ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) ? '/booking' : 'https://book.oyun.co.in';
-const serverHref = () => 'https://book.oyun.co.in';
+const localHref = () => ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) ? '/booking' : BROWSE_URL;
+const serverHref = () => BROWSE_URL;
 
 export default function BookingLink({ children, className }: { children: ReactNode; className?: string }) {
   const href = useSyncExternalStore(subscribe, localHref, serverHref);
