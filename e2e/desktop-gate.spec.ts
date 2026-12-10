@@ -79,7 +79,7 @@ test('a computer can access booking pages without a phone handoff', async ({ pag
 
 test('the scan screen skips the content pages and owner pages', async ({ page, isMobile }) => {
   test.skip(isMobile, 'wide windows only');
-  for (const path of ['/faq', '/guides', '/list-turf']) {
+  for (const path of ['/faq', '/guides', '/lets-partner']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
     await expect(page.locator('[data-desktop-gate]')).toHaveCount(0);

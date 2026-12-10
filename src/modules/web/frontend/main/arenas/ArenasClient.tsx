@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import TurfCard from '@/modules/web/frontend/TurfCard';
+import BookingSearch from '@/modules/web/frontend/main/_booking/BookingSearch';
 import PageSkeleton from '@/modules/shared/frontend/PageSkeleton';
 import type { TurfSummary } from '@/modules/shared/database/types';
 import styles from '@/app/(main)/arenas/page.module.css';
@@ -171,6 +172,7 @@ function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: str
 
           {/* Row 1: search, sort, grid/map */}
           <div className={styles.filterBar}>
+            <BookingSearch className={`${styles.ctrlBtn} ${styles.popupSearch}`} />
             <div className={styles.searchInputWrap}>
               <svg className={styles.searchIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="18" height="18" aria-hidden>
                 <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" strokeLinecap="round" />
@@ -190,18 +192,35 @@ function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: str
               )}
             </div>
 
-            {/* Native select laid over a compact button: icon-only on phones, with the label on desktop */}
-            <label className={styles.ctrlBtn} title="Sort">
+            <button type="button" className={`${styles.ctrlBtn} ${selectedSport !== 'All Sports' ? styles.ctrlActive : ''}`} popoverTarget="sport-menu" aria-label="Filter by sport" title="Sport">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M3 5h18l-7 8v6l-4-2v-4L3 5Z" />
+              </svg>
+              <span className={styles.ctrlLabel}>{selectedSport === 'All Sports' ? 'Sport' : selectedSport}</span>
+            </button>
+            <div id="sport-menu" popover="auto" className={styles.sortMenu} role="group" aria-label="Sport">
+              <p>Sport</p>
+              {['All Sports', ...SPORTS.map((s) => s.value)].map((sport) => (
+                <button key={sport} type="button" aria-pressed={selectedSport === sport} onClick={(e) => { setSelectedSport(sport); e.currentTarget.parentElement?.hidePopover(); }}>
+                  {sport === 'All Sports' ? 'All sports' : sport}
+                </button>
+              ))}
+            </div>
+
+            <button type="button" className={styles.ctrlBtn} popoverTarget="sort-menu" aria-label="Sort venues" title="Sort">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" />
               </svg>
               <span className={styles.ctrlLabel}>{sortOptions.find((o) => o.value === sortBy)?.label}</span>
-              <select id="arena-sort" className={styles.overlaySelect} value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort venues">
-                {sortOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </label>
+            </button>
+            <div id="sort-menu" popover="auto" className={styles.sortMenu} role="group" aria-label="Sort by">
+              <p>Sort by</p>
+              {sortOptions.map((opt) => (
+                <button key={opt.value} type="button" aria-pressed={sortBy === opt.value} onClick={(e) => { setSortBy(opt.value); e.currentTarget.parentElement?.hidePopover(); }}>
+                  {opt.label}
+                </button>
+              ))}
+            </div>
 
             <button
               className={styles.ctrlBtn}
@@ -218,22 +237,6 @@ function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: str
             </button>
           </div>
 
-          {/* Row 2: area picker chip, then sports */}
-          <div className={styles.chipRowWrap}>
-            <div className={styles.chipRow}>
-              {['All Sports', ...SPORTS.map((s) => s.value)].map((sport) => (
-                <button
-                  key={sport}
-                  id={`filter-sport-${sport.replace(/\s+/g, '-').toLowerCase()}`}
-                  className={`${styles.chip} ${selectedSport === sport ? styles.chipOn : ''}`}
-                  onClick={() => setSelectedSport(sport)}
-                  aria-pressed={selectedSport === sport}
-                >
-                  {sport === 'All Sports' ? 'All sports' : sport}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
 
@@ -247,6 +250,7 @@ function ArenasList({ turfs, areaNames }: { turfs: TurfSummary[]; areaNames: str
       </div>}
 
       <div className={`container ${styles.body}`}>
+        {viewMode === 'grid' && <h2 className={styles.countTitle}>{venueCount(filtered.length)}{selectedSport !== 'All Sports' && ` for ${selectedSport.toLowerCase()}`} in {selectedCity}</h2>}
         {/* Grid */}
         <div className={styles.main}>
           {filtered.length === 0 ? (

@@ -40,7 +40,7 @@ export default async function HelpPage() {
           <li><Link href="/faq"><span aria-hidden></span><b>FAQ</b><i>Booking, payment, cancellation and check-in answers</i></Link></li>
           <li><Link href="/bookings"><span aria-hidden></span><b>Find or cancel a booking</b><i>Open it and tap Cancel booking, up to 2 hours before</i></Link></li>
           <li><Link href="/arenas"><span aria-hidden></span><b>Book a venue</b><i>Browse venues and pick your slots</i></Link></li>
-          <li><Link href="/list-turf"><span aria-hidden></span><b>Partner</b><i>For venue owners</i></Link></li>
+          <li><Link href="/lets-partner"><span aria-hidden></span><b>Partner</b><i>For venue owners</i></Link></li>
           <li><Link href="/settings"><span aria-hidden></span><b>Settings</b><i>Cookies, account and notifications</i></Link></li>
         </ul>
       </section>

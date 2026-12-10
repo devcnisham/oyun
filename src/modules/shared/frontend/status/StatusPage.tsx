@@ -22,7 +22,7 @@ export default function StatusPage({ code, title, message, children }: { code: s
           <Link href="/arenas">All venues</Link>
           <Link href="/bookings">My bookings</Link>
           <Link href="/faq">Help &amp; FAQ</Link>
-          <Link href="/list-turf">Partner</Link>
+          <Link href="/lets-partner">Partner</Link>
         </nav>
       </div>
     </div>

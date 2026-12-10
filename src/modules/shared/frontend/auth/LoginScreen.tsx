@@ -17,7 +17,7 @@ const copy = {
     tag: 'Partner Portal',
     subtitle: 'Enter the partner portal to manage your venue',
     prompt: 'Not a partner yet?',
-    altHref: '/list-turf',
+    altHref: '/lets-partner',
     altLabel: 'Become a partner',
   },
 };
@@ -29,7 +29,12 @@ export default async function LoginScreen({ role, social, mode = 'login' }: { ro
   const signup = mode === 'signup';
 
   return (
-    <div className={styles.loginContainer}>
+    <div className={styles.loginContainer} data-role={role}>
+      {role === 'partner' && (
+        <Link href="/lets-partner" className={styles.back} aria-label="Back">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg>
+        </Link>
+      )}
       <div className={styles.leftPane}>
         <div className={styles.overlay}></div>
         <div className={styles.leftContent}>

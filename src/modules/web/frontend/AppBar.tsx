@@ -24,7 +24,7 @@ const TITLES: [string, string][] = [
   ['/events', 'Events'],
   ['/guides', 'Guides'],
   ['/membership', 'Account'],
-  ['/list-turf', 'Partner'],
+  ['/lets-partner', 'Partner'],
   ['/turfs', 'Venues'],
   ['/courts', 'Courts'],
   ['/curated', 'Collections'],

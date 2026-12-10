@@ -37,7 +37,7 @@ export default async function FAQPage() {
         </div>
 
         <p className={styles.subtitle} style={{ marginTop: 32 }}>
-          Ready to play? <Link href="/arenas">Browse venues and courts in Mangalore</Link> or <Link href="/list-turf">list your own venue</Link>.
+          Ready to play? <Link href="/arenas">Browse venues and courts in Mangalore</Link> or <Link href="/lets-partner">list your own venue</Link>.
         </p>
       </div>
     </div>

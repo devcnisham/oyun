@@ -29,7 +29,14 @@ const TABS = [
 ] as const;
 
 const subscribeNever = () => () => {};
-const bookingHome = () => ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) ? '/booking' : '/';
+const subscribeScroll = (change: () => void) => {
+  window.addEventListener('scroll', change, { passive: true });
+  return () => window.removeEventListener('scroll', change);
+};
+const hasScrolled = () => window.scrollY > 40;
+// Local development and the demo site open on the landing page at /; their booking home is /booking.
+const LANDING_FIRST_HOSTS = ['localhost', '127.0.0.1', '[::1]', 'demo.oyun.co.in'];
+const bookingHome = () => LANDING_FIRST_HOSTS.includes(window.location.hostname) ? '/booking' : '/';
 
 // App-style tab bar on phones, on every player-facing page. The admin and partner dashboards have their own menus.
 export default function BottomNav() {
@@ -41,16 +48,19 @@ export default function BottomNav() {
   const path = raw === '/m' || raw === '/booking' ? '/' : raw;
   const landingHost = useSyncExternalStore(subscribeNever, () => {
     const host = window.location.hostname;
-    return roleForHost(host) === 'landing' || ['localhost', '127.0.0.1', '[::1]'].includes(host);
+    return roleForHost(host) === 'landing' || LANDING_FIRST_HOSTS.includes(host);
   }, () => false);
   const onLandingHome = raw === '/' && landingHost;
+  // The booking home opens without the bar; it slides in once the visitor starts scrolling
+  const scrolled = useSyncExternalStore(subscribeScroll, hasScrolled, () => false);
+  const tucked = path === '/' && !scrolled;
   if (mapOpen || onLandingHome || path.startsWith('/admin') || path.startsWith('/partner') || isReadingPage(path)) return null;
 
   return (
     <>
     {/* Keeps the end of the page clear of the fixed bar */}
     <div className={styles.spacer} aria-hidden />
-    <nav className={styles.nav} aria-label="Main">
+    <nav className={`${styles.nav} ${tucked ? styles.tucked : ''}`} aria-label="Main">
       {TABS.map((t) => {
         const active = t.match(path);
         const tab = (

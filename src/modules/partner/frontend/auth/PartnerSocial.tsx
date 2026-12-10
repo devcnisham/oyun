@@ -7,8 +7,9 @@ const appearance = {
   elements: { ...clerkAppearance.elements, form: { display: 'none' }, dividerRow: { display: 'none' } },
 };
 
+// Each form names both partner addresses, or Clerk falls back to the player /login and leaves the partner site
 export function PartnerSignIn() {
-  return <SignIn path="/partner/login" routing="path" signUpUrl="/partner/signup" fallbackRedirectUrl="/partner/login/sso" appearance={appearance} />;
+  return <SignIn path="/partner/login" routing="path" signInUrl="/partner/login" signUpUrl="/partner/signup" fallbackRedirectUrl="/partner/login/sso" appearance={appearance} />;
 }
 
 export function PartnerSignUp() {

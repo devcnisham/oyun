@@ -7,8 +7,8 @@ const checkout = read('src/modules/web/frontend/main/arenas/id/CheckoutSheet.tsx
 const flowCss = read('src/modules/web/frontend/main/arenas/id/BookingFlow.module.css');
 const matches = read('src/modules/web/frontend/main/matches/MatchesClient.tsx');
 const tournaments = read('src/modules/web/frontend/main/tournaments/TournamentsClient.tsx');
-const listTurfCss = read('src/app/(main)/list-turf/page.module.css');
-const listTurf = read('src/app/(main)/list-turf/page.tsx');
+const listTurfCss = read('src/app/(main)/lets-partner/page.module.css');
+const listTurf = read('src/app/(main)/lets-partner/page.tsx');
 
 describe('checkout form', () => {
   test('phone is a tel field with the national autofill token', () => {

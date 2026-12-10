@@ -24,7 +24,7 @@ export default async function UnlinkedPage() {
               Apply to list your venue and we will approve it, then you can sign in with the same account.
             </p>
           </div>
-          <Link href="/list-turf" className={styles.loginBtn} style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>Partner</Link>
+          <Link href="/lets-partner" className={styles.loginBtn} style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>Partner</Link>
           <div className={styles.partnerPrompt}>
             {clerkEnabled && (
               <SignOutButton redirectUrl="/partner/login">
