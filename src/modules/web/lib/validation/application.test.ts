@@ -41,3 +41,18 @@ test('only the requested steps are validated', () => {
   expect(step1.length).toBeGreaterThan(0);
   expect(step1.length).toBeLessThan(all.length);
 });
+
+test.each([
+  ['Football', '5-a-side', 'Artificial Grass'],
+  ['Badminton', 'Doubles', 'Synthetic Mat'],
+  ['Pickleball', 'Singles', 'Acrylic'],
+])('%s accepts its venue format and surface', (sport, size, surface) => {
+  expect(validateApplication({ ...valid, sport, size, surface }, [2])).toEqual({});
+});
+
+test('rejects a football venue format and surface for badminton', () => {
+  expect(validateApplication({ ...valid, sport: 'Badminton' }, [2])).toMatchObject({
+    size: 'Choose a venue format for this sport',
+    surface: 'Choose a surface for this sport',
+  });
+});

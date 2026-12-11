@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { formatHour } from '@/modules/shared/lib/time';
 import type { OpenMatch, PublicTurf } from '@/modules/shared/database/types';
 import { createOpenMatch, joinOpenMatch } from '@/modules/web/backend/community';
 
@@ -213,7 +214,7 @@ export default function MatchesClient({
                 style={{ width: '100%', padding: '10px 12px', minHeight: 44, fontSize: '16px', borderRadius: '12px', border: '1px solid var(--border)' }}
               >
                 {Array.from({ length: 18 }, (_, i) => i + 6).map((h) => (
-                  <option key={h} value={h}>{h > 12 ? `${h - 12}:00 PM` : `${h}:00 AM`}</option>
+                  <option key={h} value={h}>{formatHour(h)}</option>
                 ))}
               </select>
             </div>

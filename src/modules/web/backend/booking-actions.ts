@@ -635,7 +635,7 @@ export async function submitApplication(req: ApplicationRequest): Promise<{ id?:
 
   const s = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max);
   const fields = Object.fromEntries(
-    (Object.keys(STEP_FIELDS) as unknown as number[]).flatMap((k) => STEP_FIELDS[k]).map((k) => [k, s(req[k], 1000)])
+    (Object.keys(STEP_FIELDS) as unknown as number[]).flatMap((k) => STEP_FIELDS[k]).map((k) => [k, k === 'sport' && req.sport === undefined ? 'Football' : s(req[k], 1000)])
   ) as unknown as ApplicationFields;
   const fieldErrors = validateApplication(fields);
   if (Object.keys(fieldErrors).length > 0) return { error: Object.values(fieldErrors)[0], fieldErrors };
@@ -661,7 +661,7 @@ export async function submitApplication(req: ApplicationRequest): Promise<{ id?:
         turfName: s(fields.turfName, 80),
         area: s(fields.area, 60),
         address: s(fields.address, 300),
-        sport: s(req.sport, 40) || 'Football',
+        sport: s(fields.sport, 40),
         size: s(fields.size, 40),
         surface: s(fields.surface, 60),
         openTime: fields.openTime,

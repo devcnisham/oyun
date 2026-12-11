@@ -1,6 +1,6 @@
 // "List your turf" form rules, shared by the browser (instant feedback) and the server (the real check)
 import { hoursError } from '@/modules/shared/lib/hours';
-
+import { venueOptionsFor } from '@/modules/web/lib/venue-application-options';
 
 export interface ApplicationFields {
   ownerName: string;
@@ -10,6 +10,7 @@ export interface ApplicationFields {
   turfName: string;
   area: string;
   address: string;
+  sport?: string;
   size: string;
   surface: string;
   openTime: string;
@@ -24,7 +25,7 @@ export type FieldErrors = Partial<Record<keyof ApplicationFields, string>>;
 
 export const STEP_FIELDS: Record<number, (keyof ApplicationFields)[]> = {
   1: ['ownerName', 'ownerPhone', 'ownerEmail', 'whatsapp'],
-  2: ['turfName', 'area', 'size', 'address', 'surface', 'openTime', 'closeTime'],
+  2: ['turfName', 'area', 'sport', 'size', 'address', 'surface', 'openTime', 'closeTime'],
   3: ['weekdayPrice', 'eveningPrice', 'weekendPrice'],
   4: ['description'],
 };
@@ -55,9 +56,12 @@ export function validateApplication(f: ApplicationFields, steps: number[] = [1, 
   check('whatsapp', t('whatsapp') !== '' && !/^[6-9]\d{9}$/.test(digits(t('whatsapp'))) && 'Enter a valid 10-digit WhatsApp number or leave it blank');
   check('turfName', t('turfName').length < 3 ? 'Enter the turf name' : t('turfName').length > 80 && 'Turf name is too long');
   check('area', !t('area') && 'Choose an area');
-  check('size', !t('size') && 'Choose the turf format');
+  const options = f.sport === undefined ? undefined : venueOptionsFor(t('sport'));
+  const includes = (choices: string[], value: string) => choices.some((choice) => choice.toLowerCase() === value.toLowerCase());
+  check('sport', f.sport !== undefined && !options && 'Choose a supported sport');
+  check('size', (!t('size') || Boolean(options && !includes(options.formats, t('size')))) && 'Choose a venue format for this sport');
   check('address', t('address').length < 10 ? 'Enter the full address with a landmark' : t('address').length > 300 && 'Address is too long');
-  check('surface', !t('surface') && 'Choose the surface type');
+  check('surface', (!t('surface') || Boolean(options && !includes(options.surfaces, t('surface')))) && 'Choose a surface for this sport');
   check('openTime', !TIME.test(t('openTime')) && 'Enter an opening time');
   check('closeTime', !TIME.test(t('closeTime')) ? 'Enter a closing time' : hoursError(t('openTime'), t('closeTime')) ?? false);
   check('weekdayPrice', price(t('weekdayPrice'), 'weekday rate'));
