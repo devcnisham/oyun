@@ -6,7 +6,9 @@ import Link from 'next/link';
 import { submitApplication } from '@/modules/web/backend/booking-actions';
 import { STEP_FIELDS, validateApplication, type FieldErrors } from '@/modules/web/lib/validation/application';
 import ListingSubmitted from '@/modules/web/frontend/main/list-turf/ListingSubmitted';
-import { amenitiesOptions, EMPTY_FORM, mangaloreAreas, sizes, surfaces, type ListingForm } from '@/modules/web/frontend/main/list-turf/listing-options';
+import { amenitiesOptions, EMPTY_FORM, mangaloreAreas, type ListingForm } from '@/modules/web/frontend/main/list-turf/listing-options';
+import { SPORTS } from '@/modules/web/lib/sports';
+import { venueOptionsFor } from '@/modules/web/lib/venue-application-options';
 import styles from './page.module.css';
 
 export default function ListTurfPage() {
@@ -22,6 +24,13 @@ export default function ListTurfPage() {
   const [website, setWebsite] = useState('');
   const [otherWhatsapp, setOtherWhatsapp] = useState(false);
   const [formData, setFormData] = useState<ListingForm>(EMPTY_FORM);
+
+  const venueOptions = venueOptionsFor(formData.sport);
+
+  const handleSportChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+    setFormData({ ...formData, sport: event.target.value, size: '', surface: '' });
+    setErrors({ ...errors, sport: undefined, size: undefined, surface: undefined });
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -214,6 +223,13 @@ export default function ListTurfPage() {
                   <input id="turfName" name="turfName" type="text" required placeholder="e.g. Arena Central" className={styles.input} value={formData.turfName} onChange={handleChange} />
                 </div>
 
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="sport">Sport *</label>
+                  <select id="sport" name="sport" required className={styles.select} value={formData.sport} onChange={handleSportChange}>
+                    {SPORTS.map((sport) => <option key={sport.value} value={sport.value}>{sport.label}</option>)}
+                  </select>
+                </div>
+
                 <div className={styles.fieldGroup}>
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="area">Area / Locality *</label>
@@ -225,8 +241,8 @@ export default function ListTurfPage() {
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="size">Venue Format *</label>
                     <select id="size" name="size" required className={styles.select} value={formData.size} onChange={handleChange}>
-                      <option value="">Select size</option>
-                      {sizes.map((s) => <option key={s} value={s}>{s}</option>)}
+                      <option value="">Select format</option>
+                      {venueOptions?.formats.map((s) => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </div>
                 </div>
@@ -240,7 +256,7 @@ export default function ListTurfPage() {
                   <label className={styles.label} htmlFor="surface">Surface Type *</label>
                   <select id="surface" name="surface" required className={styles.select} value={formData.surface} onChange={handleChange}>
                     <option value="">Select surface</option>
-                    {surfaces.map((s) => <option key={s} value={s}>{s}</option>)}
+                    {venueOptions?.surfaces.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </div>
 
@@ -343,9 +359,11 @@ export default function ListTurfPage() {
                   <div className={styles.reviewGrid}>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Name</span><span className={styles.reviewValue}>{formData.turfName || '—'}</span></div>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Area</span><span className={styles.reviewValue}>{formData.area || '—'}</span></div>
+                    <div className={styles.reviewItem}><span className={styles.reviewLabel}>Sport</span><span className={styles.reviewValue}>{formData.sport}</span></div>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Format</span><span className={styles.reviewValue}>{formData.size || '—'}</span></div>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Surface</span><span className={styles.reviewValue}>{formData.surface || '—'}</span></div>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Weekday</span><span className={styles.reviewValue}>{formData.weekdayPrice ? `₹${formData.weekdayPrice}/hr` : '—'}</span></div>
+                    <div className={styles.reviewItem}><span className={styles.reviewLabel}>Evening</span><span className={styles.reviewValue}>{formData.eveningPrice ? `₹${formData.eveningPrice}/hr` : '—'}</span></div>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Weekend</span><span className={styles.reviewValue}>{formData.weekendPrice ? `₹${formData.weekendPrice}/hr` : '—'}</span></div>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Hours</span><span className={styles.reviewValue}>{formData.openTime} – {formData.closeTime}</span></div>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Amenities</span><span className={styles.reviewValue}>{selectedAmenities.length > 0 ? selectedAmenities.slice(0,3).join(', ') + (selectedAmenities.length > 3 ? ` +${selectedAmenities.length - 3}` : '') : '—'}</span></div>

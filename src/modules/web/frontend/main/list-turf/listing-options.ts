@@ -4,8 +4,6 @@ export const amenitiesOptions = [
   'Changing Rooms', 'Parking', 'Floodlights', 'Drinking Water',
   'Restrooms', 'Café', 'AC Lobby', 'First Aid', 'WiFi',
 ];
-export const sizes = ['3-a-side', '5-a-side', '6-a-side', '7-a-side', '11-a-side'];
-export const surfaces = ['Artificial Grass', 'FIFA Certified Grass', 'FIFA Pro Artificial Grass', 'Synthetic Turf', 'Natural Grass'];
 export const mangaloreAreas = ['Kodialbail', 'Kankanady', 'Bejai', 'Hampankatta', 'Kadri', 'Falnir', 'Mangaladevi', 'Attavar', 'Bunder', 'Urwa', 'Other'];
 
 export const EMPTY_FORM = {
