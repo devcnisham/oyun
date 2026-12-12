@@ -392,8 +392,8 @@
 .sortMenu p { margin: 0; padding: 10px 14px 8px; color: #ffffff99; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .sortMenu button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: none; color: #fff; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
 .sortMenu button:hover { background: #ffffff14; }
-.sortMenu button:focus-visible { outline: 2px solid #ffda83; outline-offset: -2px; }
-.sortMenu button[aria-pressed='true'] { background: #ffda83; color: #141414; font-weight: 800; }
+.sortMenu button:focus-visible { outline: 2px solid #f1b8b0; outline-offset: -2px; }
+.sortMenu button[aria-pressed='true'] { background: #4a0000; color: #fff; font-weight: 800; }
 .sortMenu button[aria-pressed='true']::after { content: '✓' / ''; }
 @media (min-width: 1000px) {
   .sortMenu { position: fixed; inset: 70px calc(max(0px, (100% - 1440px) / 2) + 182px) auto auto; margin: 0; }

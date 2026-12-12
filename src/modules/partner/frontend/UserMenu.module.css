@@ -1,0 +1,17 @@
+.trigger { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 10px; border: 0; border-radius: 16px; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.trigger:hover { background: #ffffff14; }
+.avatar { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: #4a0000; font-weight: 750; }
+.who { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.who strong { font-size: 13px; }
+.who small { font-size: 11px; color: #ffffff99; overflow-wrap: anywhere; }
+.menu { position: fixed; inset: auto auto 84px 12px; width: 250px; margin: 0; padding: 8px; border: 1px solid #ffffff1f; border-radius: 18px; background: #262626; color: #fff; box-shadow: 0 20px 50px rgb(0 0 0 / .45); }
+.menu p { margin: 0; padding: 8px 12px; color: #ffffff99; font-size: 13px; overflow-wrap: anywhere; }
+.menu a, .menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: #fff; font: inherit; font-size: 15px; text-decoration: none; cursor: pointer; }
+.menu a:hover, .menu button:hover { background: #ffffff14; }
+.menu hr { margin: 6px 12px; border: 0; border-top: 1px solid #ffffff1f; }
+@media (prefers-reduced-motion: no-preference) {
+  .menu:popover-open { animation: rise .2s cubic-bezier(.16, 1, .3, 1); }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+:global(html[data-sidebar='hidden']) aside:not([data-peek]) .who,
+:global(html[data-sidebar='hidden']) aside:not([data-peek]) .trigger > svg { display: none; }

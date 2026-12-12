@@ -16,13 +16,15 @@ import { generateTempPassword, hashPassword, verifyPassword } from '@/modules/sh
 import { AccessError, TURF_COOKIE, getPartnerContext, requirePartnerAction, type PartnerContext } from '@/modules/shared/backend/partner-auth';
 import { buildQuote, getSlots, turfHours } from '@/modules/shared/lib/pricing';
 import { getDb, mutate, newBookingCode, newId } from '@/modules/shared/database/store';
-import { addDays, formatHour, formatSlotRange, isValidDate, istNow, parseHour } from '@/modules/shared/lib/time';
+import { addDays, formatHour, formatSlotRange, isValidDate, istNow, parseHour, formatDate } from '@/modules/shared/lib/time';
 import type { ActionResult, Booking, Database, OfferType, Slot, StaffRole } from '@/modules/shared/database/types';
 import { checkInWindow } from '@/modules/partner/backend/checkin-window';
 import { mapTurfToResourcesAndBookables } from '@/modules/shared/lib/venue-mapping';
 import { withDate, withoutDate } from '@/modules/shared/lib/rain';
 import { isOutdoorTurf } from '@/modules/shared/lib/weather';
 import { createPlayer, refundDue, rewardCheckIn, walletTxn } from '@/modules/shared/lib/wallet';
+import { matchBookings } from '@/modules/shared/lib/booking-search';
+import { balanceDue } from '@/modules/shared/lib/reports';
 import { isV2SlotsActive, v2BlockSlot, v2BookRanges, v2Range, v2UnblockSlot } from '@/modules/shared/database/v2-slots';
 import { v2QuoteOf } from '@/modules/shared/database/v2-bookings';
 import { sharedRateLimit } from '@/modules/shared/backend/shared-rate-limit';
@@ -99,6 +101,10 @@ export async function changePassword(_prev: ActionResult, fd: FormData): Promise
 
 /* ---------- bookings ---------- */
 
+function walkInMoney(total: number, mode: 'cash' | 'upi' | 'venue') {
+  return mode === 'venue' ? `₹${total} not paid yet` : `collect ₹${total} by ${mode.toUpperCase()}`;
+}
+
 export async function createWalkIn(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const ctx = await requirePartnerAction('bookings');
@@ -107,7 +113,9 @@ export async function createWalkIn(_prev: ActionResult, fd: FormData): Promise<A
     const date = required(fd, 'date', 'Date', 10);
     if (!isValidDate(date)) throw new ValidationError('Pick a valid date');
     const hour = int(fd, 'hour', { min: 0, max: 23, label: 'Slot' });
-    const paymentMode = str(fd, 'paymentMode') === 'upi' ? 'upi' : 'cash';
+    // 'venue' is a walk-in who has not paid yet; the money is collected, and counted, at check-in
+    const chosen = str(fd, 'paymentMode');
+    const paymentMode = chosen === 'upi' ? 'upi' : chosen === 'unpaid' ? 'venue' : 'cash';
     const addOns = [...fd.keys()]
       .filter((k) => k.startsWith('addon_'))
       .map((k) => ({ id: k.slice(6), qty: Number(fd.get(k)) || 0 }));
@@ -143,14 +151,14 @@ export async function createWalkIn(_prev: ActionResult, fd: FormData): Promise<A
         addOns: quote.addOns,
         pricing: quote.breakdown,
         paymentMode,
-        amountPaid: quote.breakdown.total,
+        amountPaid: paymentMode === 'venue' ? 0 : quote.breakdown.total,
         status: 'confirmed',
         checkedInAt: null,
         createdAt: new Date().toISOString(),
       };
       db.bookings.push(booking);
-      logActivity(db, ctx, 'Walk-in booking', `${name} · ${date} ${booking.timeLabel} · ₹${quote.breakdown.total} by ${paymentMode.toUpperCase()}`);
-      return { ok: `Walk-in booked: ${name}, ${booking.timeLabel} — collect ₹${quote.breakdown.total} by ${paymentMode.toUpperCase()}. Code ${booking.code}` };
+      logActivity(db, ctx, 'Walk-in booking', `${name} · ${date} ${booking.timeLabel} · ${walkInMoney(quote.breakdown.total, paymentMode)}`);
+      return { ok: `Walk-in booked: ${name}, ${booking.timeLabel} — ${walkInMoney(quote.breakdown.total, paymentMode)}. Code ${booking.code}` };
     });
   });
 }
@@ -164,7 +172,7 @@ async function v2WalkIn(
     phone: string;
     date: string;
     hour: number;
-    paymentMode: 'cash' | 'upi';
+    paymentMode: 'cash' | 'upi' | 'venue';
     addOns: { id: string; qty: number }[];
     durationMinutes: number;
     startMinute: number;
@@ -193,7 +201,7 @@ async function v2WalkIn(
     addOns: quote.addOns,
     pricing: quote.breakdown,
     paymentMode,
-    amountPaid: quote.breakdown.total,
+    amountPaid: paymentMode === 'venue' ? 0 : quote.breakdown.total,
     status: 'confirmed',
     checkedInAt: null,
     createdAt: new Date().toISOString(),
@@ -211,9 +219,9 @@ async function v2WalkIn(
   if (!booked) throw new Error('[walk-in] could not reach the booking service');
   if (!booked.ok) throw new ValidationError(booked.error);
   await mutate((db) => {
-    logActivity(db, ctx, 'Walk-in booking', `${name} · ${date} ${booking.timeLabel} · ₹${quote.breakdown.total} by ${paymentMode.toUpperCase()}`);
+    logActivity(db, ctx, 'Walk-in booking', `${name} · ${date} ${booking.timeLabel} · ${walkInMoney(quote.breakdown.total, paymentMode)}`);
   });
-  return { ok: `Walk-in booked: ${name}, ${booking.timeLabel} — collect ₹${quote.breakdown.total} by ${paymentMode.toUpperCase()}. Code ${booked.code}` };
+  return { ok: `Walk-in booked: ${name}, ${booking.timeLabel} — ${walkInMoney(quote.breakdown.total, paymentMode)}. Code ${booked.code}` };
 }
 
 export async function cancelBooking(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -277,7 +285,7 @@ export async function checkInBooking(_prev: ActionResult, fd: FormData): Promise
       if (win === 'late') throw new ValidationError(`The ${booking.timeLabel} slot has ended`);
 
       // Money owed at the venue is only counted once the desk says it took it
-      const due = Math.max(0, booking.pricing.total - booking.amountPaid);
+      const due = balanceDue(booking);
       if (due > 0 && !bool(fd, 'cashCollected')) {
         return { error: `₹${due} is due from ${booking.customerName}. Collect it, then confirm to check them in.`, data: { due: String(due), code: booking.code } };
       }
@@ -292,6 +300,22 @@ export async function checkInBooking(_prev: ActionResult, fd: FormData): Promise
       return {
         ok: `✓ ${booking.customerName} checked in for ${booking.timeLabel}${due > 0 ? ` — ₹${due} collected` : ''}${rewards.length ? ` · ${rewards.join(', ')}` : ''}`,
       };
+    });
+  });
+}
+
+// The desk has taken the rest of the money, before the player is checked in
+export async function markPaid(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const ctx = await requirePartnerAction('checkin');
+    return await mutate((db) => {
+      const booking = bookingInTurf(db, ctx, str(fd, 'bookingId'));
+      const due = balanceDue(booking);
+      if (due <= 0) throw new ValidationError('Nothing is due on this booking');
+      booking.cashCollected = { amount: due, at: new Date().toISOString(), by: ctx.userName };
+      if (booking.paymentMode === 'venue') booking.amountPaid = booking.pricing.total;
+      logActivity(db, ctx, 'Marked paid', `${booking.customerName} · ${booking.date} ${booking.timeLabel} · ₹${due}`);
+      return { ok: `₹${due} marked as paid` };
     });
   });
 }
@@ -320,6 +344,32 @@ export async function getWalkInSlots(date: string): Promise<Slot[]> {
   const ctx = await requirePartnerAction('bookings');
   if (!isValidDate(String(date))) return [];
   return getSlots(await getDb(), ctx.turf, String(date), istNow(), null, true);
+}
+
+export interface BookingHit {
+  id: string;
+  name: string;
+  phone: string;
+  code: string;
+  when: string;
+  status: string;
+  view: 'today' | 'upcoming' | 'past' | 'cancelled';
+}
+
+// The top bar search: a few matching bookings for this venue, as the person types
+export async function searchBookings(query: string): Promise<BookingHit[]> {
+  const ctx = await requirePartnerAction('bookings');
+  const db = await getDb();
+  const today = istNow().date;
+  return matchBookings(db.bookings.filter((b) => b.turfId === ctx.turf.id), String(query).slice(0, 60)).map((b) => ({
+    id: b.id,
+    name: b.customerName,
+    phone: b.customerPhone,
+    code: b.code,
+    when: `${formatDate(b.date, { day: 'numeric', month: 'short' })} · ${b.timeLabel}`,
+    status: b.status.replace(/_/g, ' '),
+    view: ['cancelled', 'refunded'].includes(b.status) ? 'cancelled' : b.date === today ? 'today' : b.date > today ? 'upcoming' : 'past',
+  }));
 }
 
 export async function blockSlot(_prev: ActionResult, fd: FormData): Promise<ActionResult> {

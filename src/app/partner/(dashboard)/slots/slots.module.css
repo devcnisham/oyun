@@ -827,3 +827,15 @@ a.slotNote:hover {
 .grid button, .slotTile button, .blockBox button, .bulkFoot button, .grid input, .blockBox input, .bulkGrid input, .bulkGrid select, .bulkFoot input { min-height: 44px; }
 @media (max-width: 600px) { .cell { min-height: 44px; } .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .cell, .day, .stepBtn, .dateInput, .tile, .bulkChevron, .dayPick span { transition: none; } .cell:hover { transform: none; } }
+
+/* Wine for whatever is selected */
+.segActive, .segActive:hover, .tileActive, .tileActive:hover, .dayPick input:checked + span { background: #4a0000; border-color: #4a0000; }
+/* Phones: view switch on its own line, then arrows around the date, all inside the card */
+@media (max-width: 600px) {
+  .toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+  .toolbar .segment { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+  .toolbar .segment > * { justify-content: center; text-align: center; }
+  .toolbar .dateRow { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; width: 100%; }
+  .toolbar .dateInput { width: 100%; min-width: 0; }
+  .toolbar .todayBtn { grid-column: 1 / -1; justify-content: center; text-align: center; }
+}

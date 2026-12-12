@@ -1,4 +1,4 @@
-import { PageHeader, Stat, dash, tableScroll } from '@/modules/shared/frontend/dash/ui';
+import { Empty, PageHeader, Stat, dash, tableScroll } from '@/modules/shared/frontend/dash/ui';
 import Stars from '@/modules/shared/frontend/Stars';
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
 import { turfReviews } from '@/modules/shared/lib/reviews';
@@ -20,7 +20,7 @@ export default async function PartnerReviews() {
       </div>
       <div className={dash.card}>
         {reviews.length === 0 ? (
-          <p className={dash.muted}>No reviews yet. Players are asked to rate the venue on their booking after you check them in.</p>
+          <Empty title="No reviews yet">Players are asked to rate the venue after you check them in. Their ratings show up here.</Empty>
         ) : (
           <div {...tableScroll}>
             <table className={dash.table}>

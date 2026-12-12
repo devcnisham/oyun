@@ -13,7 +13,13 @@ export interface TabItem {
 }
 
 // App-style bottom tab bar for phones: the most used pages plus "More", which opens a sheet with every page
-export default function MobileTabBar({ items, all, extra }: { items: TabItem[]; all: TabItem[]; extra: TabItem[] }) {
+export interface TabSection extends TabItem {
+  children?: TabItem[];
+}
+
+// App-style bottom tab bar for phones: the most used pages plus "More", which opens a sheet with every page
+// grouped like the desktop menu, then Settings, help and log out
+export default function MobileTabBar({ items, sections, logout }: { items: TabItem[]; sections: TabSection[]; logout: () => Promise<void> }) {
   const pathname = usePathname();
   // the sheet is keyed to the page it was opened on, so navigating closes it
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -34,19 +40,29 @@ export default function MobileTabBar({ items, all, extra }: { items: TabItem[]; 
       {open && (
         <div className={styles.sheet} role="dialog" aria-label="All pages">
           <div className={styles.grab} aria-hidden />
-          <div className={styles.sheetGrid}>
-            {all.map((p) => (
-              <Link key={p.href} href={p.href} className={`${styles.sheetLink} ${isActive(p.href) ? styles.active : ''}`}>
-                <NavIcon name={p.icon} size={22} />
-                <span>{p.label}</span>
-              </Link>
+          <div className={styles.groups}>
+            {sections.map((section) => (
+              <section key={section.href} className={styles.group}>
+                <Link href={section.href} className={`${styles.groupMain} ${isActive(section.href) ? styles.active : ''}`}>
+                  <NavIcon name={section.icon} size={20} />
+                  <span>{section.label}</span>
+                </Link>
+                {section.children && section.children.length > 0 && (
+                  <div className={styles.subs}>
+                    {section.children.map((child) => (
+                      <Link key={child.href} href={child.href} className={`${styles.sub} ${isActive(child.href) ? styles.active : ''}`}>{child.label}</Link>
+                    ))}
+                  </div>
+                )}
+              </section>
             ))}
-            {extra.map((p) => (
-              <Link key={p.href} href={p.href} className={styles.sheetLink}>
-                <NavIcon name={p.icon} size={22} />
-                <span>{p.label}</span>
-              </Link>
-            ))}
+          </div>
+          <div className={styles.account}>
+            <Link href="/partner/profile" className={styles.accountLink}><NavIcon name="settings" size={18} /> Settings</Link>
+            <Link href="/faq" className={styles.accountLink}><NavIcon name="site" size={18} /> Help &amp; FAQ</Link>
+            <form action={logout}>
+              <button type="submit" className={styles.accountLink}>Log out</button>
+            </form>
           </div>
         </div>
       )}

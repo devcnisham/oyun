@@ -1,5 +1,5 @@
 import ActionForm from '@/modules/shared/frontend/dash/ActionForm';
-import { Badge, PageHeader, dash } from '@/modules/shared/frontend/dash/ui';
+import { Badge, Empty, PageHeader, dash } from '@/modules/shared/frontend/dash/ui';
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
 import { createOffer, deleteOffer, toggleOffer } from '@/modules/partner/backend/partner-actions';
 import { getDb } from '@/modules/shared/database/store';
@@ -63,7 +63,7 @@ export default async function OffersPage() {
         <div className={dash.card}>
           <div className={dash.cardHeader}><h2 className={dash.cardTitle}>Your offers</h2></div>
           {offers.length === 0 ? (
-            <p className={dash.empty}>No offers yet.</p>
+            <Empty title="No offers yet">Run a deal on the hours you struggle to sell. Create your first one on the left.</Empty>
           ) : (
             <div className={dash.list}>
               {offers.map((o) => (

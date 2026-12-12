@@ -48,7 +48,7 @@ export default async function PayoutsPage() {
       <div className={dash.card}>
         <div className={dash.cardHeader}><h2 className={dash.cardTitle}>Weekly settlements</h2></div>
         <div {...tableScroll}>
-          <table className={dash.table}>
+          <table className={`${dash.table} ${dash.stack}`}>
             <thead>
               <tr>
                 <th>Week</th><th className={dash.num}>Bookings</th><th className={dash.num}>Total revenue</th>
@@ -59,14 +59,14 @@ export default async function PayoutsPage() {
             <tbody>
               {weeks.map((w) => (
                 <tr key={w.weekStart}>
-                  <td className={dash.strong}>{formatDate(w.weekStart, { day: 'numeric', month: 'short' })} – {formatDate(w.weekEnd, { day: 'numeric', month: 'short' })}</td>
-                  <td className={dash.num}>{w.bookings}</td>
-                  <td className={dash.num}>{inr(w.gross)}</td>
-                  <td className={dash.num}>{inr(w.online)}</td>
-                  <td className={dash.num}>−{inr(w.commission)}</td>
-                  <td className={dash.num}>−{inr(w.commissionGst)}</td>
-                  <td className={`${dash.num} ${dash.strong}`}>{inr(w.payout)}</td>
-                  <td><Badge status={w.status === 'paid' ? 'active' : w.status === 'processing' ? 'pending' : 'confirmed'} label={w.status === 'upcoming' ? 'In progress' : w.status} /></td>
+                  <td className={dash.strong} data-label="Week">{formatDate(w.weekStart, { day: 'numeric', month: 'short' })} – {formatDate(w.weekEnd, { day: 'numeric', month: 'short' })}</td>
+                  <td className={dash.num} data-label="Bookings">{w.bookings}</td>
+                  <td className={dash.num} data-label="Revenue">{inr(w.gross)}</td>
+                  <td className={dash.num} data-label="Online">{inr(w.online)}</td>
+                  <td className={dash.num} data-label="Commission">−{inr(w.commission)}</td>
+                  <td className={dash.num} data-label="GST">−{inr(w.commissionGst)}</td>
+                  <td className={`${dash.num} ${dash.strong}`} data-label="Payout">{inr(w.payout)}</td>
+                  <td data-label="Status"><Badge status={w.status === 'paid' ? 'active' : w.status === 'processing' ? 'pending' : 'confirmed'} label={w.status === 'upcoming' ? 'In progress' : w.status} /></td>
                 </tr>
               ))}
             </tbody>
@@ -79,15 +79,15 @@ export default async function PayoutsPage() {
         <div className={dash.card}>
           <div className={dash.cardHeader}><h2 className={dash.cardTitle}>Invoices</h2></div>
           <div {...tableScroll}>
-            <table className={dash.table}>
+            <table className={`${dash.table} ${dash.stack}`}>
               <thead><tr><th>Invoice</th><th>Player</th><th className={dash.num}>Amount</th><th></th></tr></thead>
               <tbody>
                 {recent.map((b) => (
                   <tr key={b.id}>
-                    <td>INV-{b.code.slice(3)}<div className={dash.muted}>{formatDate(b.date)}</div></td>
-                    <td>{b.customerName}</td>
-                    <td className={dash.num}>{inr(b.pricing.total)}</td>
-                    <td><Link href={`/partner/invoices/${b.id}`} className={`${dash.btn} ${dash.btnSecondary} ${dash.btnSm}`}>View</Link></td>
+                    <td data-label="Invoice">INV-{b.code.slice(3)}<div className={dash.muted}>{formatDate(b.date)}</div></td>
+                    <td data-label="Player">{b.customerName}</td>
+                    <td className={dash.num} data-label="Amount">{inr(b.pricing.total)}</td>
+                    <td data-label=""><Link href={`/partner/invoices/${b.id}`} className={`${dash.btn} ${dash.btnSecondary} ${dash.btnSm}`}>View</Link></td>
                   </tr>
                 ))}
               </tbody>

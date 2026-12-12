@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { rupees } from '@/modules/shared/lib/format';
+import BannerOverview, { StatValue } from '@/modules/shared/frontend/dash/BannerOverview';
 import styles from '@/modules/shared/frontend/dash/dash.module.css';
 
 export function PageHeader({ title, desc, children }: { title: string; desc?: string; children?: React.ReactNode }) {
@@ -10,6 +11,18 @@ export function PageHeader({ title, desc, children }: { title: string; desc?: st
         {desc && <p className={styles.pageDesc}>{desc}</p>}
       </div>
       {children && <div className={styles.actions}>{children}</div>}
+      <BannerOverview />
+    </div>
+  );
+}
+
+// An empty list says what goes here and what to do next
+export function Empty({ title, children, action }: { title: string; children?: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className={styles.empty}>
+      <strong className={styles.emptyTitle}>{title}</strong>
+      {children && <p>{children}</p>}
+      {action}
     </div>
   );
 }
@@ -18,7 +31,7 @@ export function Stat({ label, value, hint }: { label: string; value: React.React
   return (
     <div className={styles.stat}>
       <div className={styles.statLabel}>{label}</div>
-      <div className={styles.statValue}>{value}</div>
+      <div className={styles.statValue}><StatValue value={value} /></div>
       {hint && <div className={styles.statHint}>{hint}</div>}
     </div>
   );

@@ -540,3 +540,77 @@
   .listItem { align-items: flex-start; flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+
+/* ---- Partner dashboard look (data-partner): wine title banner, soft cards, pill controls. Admin is unchanged. ---- */
+:global([data-partner]) .pageHeader { align-items: center; padding: 28px 32px; border-radius: 28px; background: linear-gradient(100deg, #4a0000 45%, #7a0c0c); color: #fff; }
+:global([data-partner]) .pageTitle { color: #fff; font-size: clamp(28px, 3.2vw, 40px); font-weight: 850; letter-spacing: -.045em; }
+:global([data-partner]) .pageDesc { max-width: 62ch; color: #ffffffcc; }
+:global([data-partner]) .pageHeader :is(.btn, .btnSecondary) { border-color: #fff; background: #fff; color: #4a0000; }
+:global([data-partner]) .pageHeader :is(.btn, .btnSecondary):hover { background: #f1b8b0; border-color: #f1b8b0; }
+:global([data-partner]) :is(.card, .stat) { border: 0; border-radius: 24px; box-shadow: 0 1px 0 #e9e3de, 0 8px 24px rgb(74 0 0 / 4%); }
+:global([data-partner]) .cardTitle { font-size: 20px; font-weight: 800; letter-spacing: -.03em; }
+:global([data-partner]) .statLabel { text-transform: none; letter-spacing: 0; font-size: 14px; color: #625955; }
+:global([data-partner]) .statValue { font-size: clamp(28px, 3vw, 40px); font-weight: 850; letter-spacing: -.05em; }
+:global([data-partner]) .stats > .stat:first-child { background: #4a0000; }
+:global([data-partner]) .stats > .stat:first-child :is(.statLabel, .statValue, .statHint) { color: #fff; }
+:global([data-partner]) .btn { padding-inline: 22px; border-radius: 999px; background: #4a0000; font-weight: 750; }
+:global([data-partner]) .btn:hover { background: #750909; }
+:global([data-partner]) .btnSecondary { border: 1.5px solid #ded6d0; background: #fff; color: #4a0000; }
+:global([data-partner]) .btnSecondary:hover { border-color: #4a0000; background: #fff; }
+:global([data-partner]) .btnDanger { border: 1.5px solid #f3c4bf; background: #fff; color: #b42318; }
+:global([data-partner]) .btnDanger:hover { background: #fef3f2; }
+:global([data-partner]) .btnSm { padding-inline: 14px; }
+:global([data-partner]) :is(.input, .select, .textarea) { min-height: 50px; border-width: 1.5px; border-radius: 14px; background: #faf9f7; }
+:global([data-partner]) :is(.input, .select, .textarea):focus { outline: 3px solid #f1b8b0; border-color: #4a0000; background: #fff; }
+:global([data-partner]) .label { font-size: 13px; }
+:global([data-partner]) .check input { width: 18px; height: 18px; accent-color: #4a0000; }
+:global([data-partner]) .table th { text-transform: none; letter-spacing: 0; font-size: 13px; background: #f4f1ed; color: #625955; }
+:global([data-partner]) .table th:first-child { border-radius: 12px 0 0 12px; }
+:global([data-partner]) .table th:last-child { border-radius: 0 12px 12px 0; }
+:global([data-partner]) .tabs { gap: 4px; width: fit-content; max-width: 100%; padding: 5px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 1px 0 #e9e3de; }
+:global([data-partner]) .tab { min-height: 44px; margin: 0; padding-inline: 20px; border: 0; border-radius: 999px; }
+:global([data-partner]) .tabActive { background: #4a0000; color: #fff; }
+:global([data-partner]) .slot { border-radius: 16px; }
+:global([data-partner]) .empty { margin: 4px 0; border: 1.5px dashed #ded6d0; border-radius: 18px; }
+:global([data-partner]) .notice { border-radius: 16px; }
+:global([data-partner]) .chartBar { background: #4a0000; border-radius: 10px 10px 0 0; }
+@media (max-width: 600px) {
+  :global([data-partner]) .pageHeader { padding: 22px 20px; border-radius: 22px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-partner]) .page > * { animation: partner-in .45s cubic-bezier(.16, 1, .3, 1) both; }
+  :global([data-partner]) .page > :nth-child(2) { animation-delay: .06s; }
+  :global([data-partner]) .page > :nth-child(3) { animation-delay: .12s; }
+}
+@keyframes partner-in { from { opacity: 0; translate: 0 14px; } }
+
+/* Phones: a stacked table turns each row into a card, with the column name before each value */
+.stack { }
+@media (max-width: 600px) {
+  :global([data-partner]) .stack { min-width: 0; }
+  :global([data-partner]) .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :global([data-partner]) .stack, :global([data-partner]) .stack tbody { display: block; }
+  :global([data-partner]) .stack tr { display: grid; gap: 2px; margin-bottom: 12px; padding: 12px 14px; border: 1.5px solid #eee6e1; border-radius: 18px; background: #fff; }
+  :global([data-partner]) .stack td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border: 0; text-align: right; }
+  :global([data-partner]) .stack td::before { content: attr(data-label); flex: none; color: #6f5f5a; font-size: 12px; font-weight: 700; text-align: left; }
+  :global([data-partner]) .stack td[data-label='']::before { display: none; }
+  :global([data-partner]) .stack td[data-label=''] { justify-content: flex-start; }
+  :global([data-partner]) .tableWrap { margin-inline: 0; padding-inline: 0; overflow: visible; }
+}
+
+.emptyTitle { display: block; color: var(--text-primary); font-size: 16px; font-weight: 800; }
+.empty p { max-width: 44ch; margin: 6px auto 14px; }
+
+/* Form pages: one card per rule, switches for on and off, and a save bar that stays in reach */
+.rule { display: grid; gap: 14px; margin-top: 8px; padding: 18px; border-radius: 18px; background: #faf9f7; }
+.rule .cardTitle { margin: 0; }
+:global([data-partner]) .switch { position: relative; width: fit-content; padding-left: 56px; cursor: pointer; }
+:global([data-partner]) .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; left: 0; margin: 0; cursor: pointer; }
+:global([data-partner]) .switch::before { content: ''; position: absolute; left: 0; top: 50%; width: 44px; height: 26px; translate: 0 -50%; border-radius: 999px; background: #cfc5bf; transition: background .2s; }
+:global([data-partner]) .switch::after { content: ''; position: absolute; left: 3px; top: 50%; width: 20px; height: 20px; translate: 0 -50%; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: left .2s; }
+:global([data-partner]) .switch:has(input:checked)::before { background: #4a0000; }
+:global([data-partner]) .switch:has(input:checked)::after { left: 21px; }
+:global([data-partner]) .switch:has(input:focus-visible)::before { outline: 3px solid #eaa6ad; outline-offset: 2px; }
+.stickyActions { position: sticky; bottom: 12px; z-index: 5; justify-content: flex-end; margin-top: 8px; padding: 10px; border-radius: 999px; background: rgb(255 255 255 / .92); box-shadow: 0 8px 30px rgb(26 15 14 / .18); backdrop-filter: blur(8px); }
+@media (max-width: 768px) { .stickyActions { bottom: calc(88px + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { :global([data-partner]) .switch::before, :global([data-partner]) .switch::after { transition: none; } }

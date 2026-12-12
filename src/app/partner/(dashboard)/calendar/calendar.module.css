@@ -287,3 +287,6 @@
 .grid thead th { background: #faf9f7; }
 .grid thead th a { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .navBtn { transition: none; } }
+
+/* Wine for whatever is selected */
+.navActive, .navActive:hover, .segActive, .segActive:hover { background: #4a0000; border-color: #4a0000; }

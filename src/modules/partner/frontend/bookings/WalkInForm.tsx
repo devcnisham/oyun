@@ -5,15 +5,17 @@ import ActionForm from '@/modules/shared/frontend/dash/ActionForm';
 import { dash } from '@/modules/shared/frontend/dash/ui';
 import { createWalkIn, getWalkInSlots } from '@/modules/partner/backend/partner-actions';
 import type { AddOn, Slot } from '@/modules/shared/database/types';
+import styles from './WalkInForm.module.css';
 
 interface WalkInFormProps {
   turfId: string;
   today: string;
   maxDate: string;
   addOns: AddOn[];
+  hour?: number; // already chosen by tapping a free hour today, so date and time are not asked again
 }
 
-export default function WalkInForm({ turfId, today, maxDate, addOns }: WalkInFormProps) {
+export default function WalkInForm({ turfId, today, maxDate, addOns, hour }: WalkInFormProps) {
   const [date, setDate] = useState(today);
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [version, setVersion] = useState(0);
@@ -33,6 +35,7 @@ export default function WalkInForm({ turfId, today, maxDate, addOns }: WalkInFor
   }, [turfId, date, version]); // turfId: reload when the owner switches turf
 
   const available = (slots ?? []).filter((s) => s.available);
+  const chosen = available.find((s) => s.hour === hour);
 
   return (
     <ActionForm
@@ -43,7 +46,16 @@ export default function WalkInForm({ turfId, today, maxDate, addOns }: WalkInFor
       }}
       resetOnSuccess
     >
-      <div className={dash.formGrid}>
+      {hour !== undefined && (
+        <p className={styles.picked} aria-live="polite">
+          <input type="hidden" name="date" value={today} />
+          <input type="hidden" name="hour" value={hour} />
+          <span>Today</span>
+          <strong>{chosen?.label ?? (slots === null ? 'Loading…' : 'This hour is no longer free')}</strong>
+          {chosen && <b>₹{chosen.price}</b>}
+        </p>
+      )}
+      <div className={styles.who}>
         <label className={dash.field}>
           <span className={dash.label}>Customer name</span>
           <input name="name" required className={dash.input} placeholder="e.g. Rahul" />
@@ -52,28 +64,38 @@ export default function WalkInForm({ turfId, today, maxDate, addOns }: WalkInFor
           <span className={dash.label}>Mobile number</span>
           <input name="phone" required inputMode="numeric" className={dash.input} placeholder="10 digits" />
         </label>
-        <label className={dash.field}>
-          <span className={dash.label}>Date</span>
-          <input name="date" type="date" required min={today} max={maxDate} value={date} onChange={(e) => setDate(e.target.value)} className={dash.input} />
-        </label>
-        <label className={dash.field}>
-          <span className={dash.label}>Slot</span>
-          <select name="hour" required className={dash.select} disabled={slots === null}>
-            {slots === null && <option>Loading…</option>}
-            {slots !== null && available.length === 0 && <option value="">No free slots</option>}
-            {available.map((s) => (
-              <option key={s.hour} value={s.hour}>{s.label} — ₹{s.price}</option>
-            ))}
-          </select>
-        </label>
-        <label className={dash.field}>
-          <span className={dash.label}>Payment collected</span>
-          <select name="paymentMode" className={dash.select}>
-            <option value="cash">Cash</option>
-            <option value="upi">UPI</option>
-          </select>
-        </label>
+        {hour === undefined && (
+          <label className={dash.field}>
+            <span className={dash.label}>Date</span>
+            <input name="date" type="date" required min={today} max={maxDate} value={date} onChange={(e) => setDate(e.target.value)} className={dash.input} />
+          </label>
+        )}
       </div>
+      {hour === undefined && <fieldset className={styles.group}>
+        <legend className={dash.label}>Pick a time</legend>
+        {slots === null && <p className={dash.muted}>Loading…</p>}
+        {slots !== null && available.length === 0 && <p className={dash.muted}>No free slots on this day.</p>}
+        <div className={styles.slots}>
+          {available.map((s, i) => (
+            <label key={`${date}-${s.hour}`} className={styles.chip}>
+              <input type="radio" name="hour" value={s.hour} required defaultChecked={i === 0} />
+              <strong>{s.label.split(' – ')[0]}</strong>
+              <span>₹{s.price}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>}
+      <fieldset className={styles.group}>
+        <legend className={dash.label}>Payment collected</legend>
+        <div className={styles.pay}>
+          {[['cash', 'Cash'], ['upi', 'UPI'], ['unpaid', 'Unpaid']].map(([value, label]) => (
+            <label key={value} className={styles.chip}>
+              <input type="radio" name="paymentMode" value={value} defaultChecked={value === 'cash'} />
+              <strong>{label}</strong>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       {addOns.length > 0 && (
         <div className={dash.formGrid}>
           {addOns.map((a) => (
@@ -84,10 +106,8 @@ export default function WalkInForm({ turfId, today, maxDate, addOns }: WalkInFor
           ))}
         </div>
       )}
-      <div className={dash.actions}>
-        <button type="submit" className={dash.btn} disabled={available.length === 0}>Create walk-in booking</button>
-        <span className={dash.muted}>Walk-ins use your normal dynamic prices; online offers don&apos;t apply.</span>
-      </div>
+      <button type="submit" className={`${dash.btn} ${styles.book}`} disabled={hour === undefined ? available.length === 0 : !chosen}>Create walk-in booking</button>
+      <p className={`${dash.muted} ${styles.note}`}>Walk-ins use your normal dynamic prices; online offers don&apos;t apply.</p>
     </ActionForm>
   );
 }

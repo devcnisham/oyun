@@ -126,3 +126,20 @@
  .sheetLink.active { border-color: #9e0a0a; color: #9e0a0a; }
  .tab:focus-visible, .sheetLink:focus-visible { outline: 3px solid #eaa6ad; outline-offset: 2px; }
 }
+
+/* Grouped sheet and wine selection, matching the desktop menu */
+@media (max-width: 768px) {
+  .bar { border-radius: 24px 24px 0 0; }
+  .tab.active { background: #4a0000; color: #fff; }
+  .sheet { max-height: 86vh; padding-inline: 16px; }
+  .groups { display: grid; gap: 14px; }
+  .group { display: grid; gap: 8px; }
+  .groupMain { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border: 1.5px solid #e9e3de; border-radius: 16px; background: #faf9f7; color: #241d1b; font-size: 16px; font-weight: 800; text-decoration: none; }
+  .groupMain.active { border-color: #4a0000; background: #4a0000; color: #fff; }
+  .subs { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 8px; }
+  .sub { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #f4f1ed; color: #241d1b; font-size: 14px; font-weight: 700; text-decoration: none; }
+  .sub.active { background: #4a0000; color: #fff; }
+  .account { display: grid; gap: 4px; margin-top: 18px; padding-top: 12px; border-top: 1.5px dashed #e4dad4; }
+  .accountLink { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 8px; border: 0; background: none; color: #241d1b; font: inherit; font-size: 15px; font-weight: 700; text-decoration: none; text-align: left; cursor: pointer; }
+  .account form:last-child .accountLink { color: #b42318; }
+}

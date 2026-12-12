@@ -33,13 +33,13 @@ export default async function PartnerCourtsPage() {
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 padding: '12px 16px',
-                background: 'var(--color-surface, #1e293b)',
-                border: '1px solid var(--color-border, #334155)',
-                borderRadius: 8,
+                background: '#faf9f7',
+                border: '1.5px solid #e9e3de',
+                borderRadius: 18,
               }}
             >
               <div>
-                <div style={{ fontWeight: 600, color: 'var(--color-text, #f8fafc)' }}>{res.name}</div>
+                <div style={{ fontWeight: 600, color: '#241d1b' }}>{res.name}</div>
                 <div className={dash.muted} style={{ fontSize: '0.8rem' }}>ID: {res.id}</div>
               </div>
               {resources.length > 1 && (
@@ -54,7 +54,7 @@ export default async function PartnerCourtsPage() {
           ))}
         </div>
 
-        <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 8, color: 'var(--color-text, #f8fafc)' }}>Add New Court / Resource</h3>
+        <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 8, color: '#241d1b' }}>Add New Court / Resource</h3>
         <ActionForm action={addCourtResource}>
           <div className={dash.inline} style={{ gap: 8 }}>
             <input
@@ -86,9 +86,9 @@ export default async function PartnerCourtsPage() {
               key={bk.id}
               style={{
                 padding: 16,
-                background: 'var(--color-surface, #1e293b)',
-                border: '1px solid var(--color-border, #334155)',
-                borderRadius: 8,
+                background: '#faf9f7',
+                border: '1.5px solid #e9e3de',
+                borderRadius: 18,
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -96,13 +96,13 @@ export default async function PartnerCourtsPage() {
             >
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-                  <div style={{ fontWeight: 600, fontSize: '1.05rem', color: 'var(--color-text, #f8fafc)' }}>{bk.name}</div>
+                  <div style={{ fontWeight: 600, fontSize: '1.05rem', color: '#241d1b' }}>{bk.name}</div>
                   <span className={dash.badge} style={{ textTransform: 'capitalize' }}>{bk.sport}</span>
                 </div>
-                <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted, #94a3b8)', marginBottom: 4 }}>
+                <div style={{ fontSize: '0.875rem', color: '#625955', marginBottom: 4 }}>
                   Duration: {bk.slotMinutes} mins · Base: ₹{bk.basePrice}
                 </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted, #94a3b8)', marginBottom: 12 }}>
+                <div style={{ fontSize: '0.8rem', color: '#625955', marginBottom: 12 }}>
                   Occupies: {bk.resourceIds.map((rid) => resources.find((r) => r.id === rid)?.name ?? rid).join(' + ')}
                 </div>
               </div>
@@ -120,7 +120,7 @@ export default async function PartnerCourtsPage() {
           ))}
         </div>
 
-        <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 12, color: 'var(--color-text, #f8fafc)' }}>Add Bookable Offering</h3>
+        <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 12, color: '#241d1b' }}>Add Bookable Offering</h3>
         <ActionForm action={addBookableOffering}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 12 }}>
             <label className={dash.field}>
@@ -155,7 +155,7 @@ export default async function PartnerCourtsPage() {
             <span className={dash.label} style={{ display: 'block', marginBottom: 6 }}>Physical Resources Occupied (Select at least one)</span>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
               {resources.map((res) => (
-                <label key={res.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.875rem', color: 'var(--color-text, #f8fafc)', cursor: 'pointer' }}>
+                <label key={res.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.875rem', color: '#241d1b', cursor: 'pointer' }}>
                   <input type="checkbox" name="resourceIds" value={res.id} defaultChecked />
                   {res.name}
                 </label>
