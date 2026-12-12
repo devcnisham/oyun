@@ -6,6 +6,7 @@ const browser = await chromium.launch();
 try {
   for (const [name, device] of [['desktop', devices['Desktop Chrome']], ['mobile', devices['Pixel 7']]]) {
     const context = await browser.newContext({ ...device, baseURL });
+    await context.addCookies([{ name: 'oyun_consent', value: 'essential', url: baseURL }]);
     const page = await context.newPage();
     const prefetches = new Set();
     const heroes = [];
@@ -20,7 +21,9 @@ try {
     assert.equal(heroes.length, 1);
     assert.match(heroes[0], /\.(avif|webp)$/);
     assert.ok(await page.locator('picture img').evaluate(img => img.complete && img.naturalWidth > 0));
-    await page.getByRole('link', { name: 'Browse venues', exact: true }).first().click();
+    await page.locator('[aria-labelledby="landing-title"]').getByRole('link', { name: 'Browse', exact: true }).click();
+    await page.waitForURL('**/booking');
+    await page.locator('[aria-labelledby="featured-title"] a[href="/arenas"]').first().click();
     await page.waitForURL('**/arenas');
     console.log(`${name}: no eager route prefetch, one responsive hero, venue list opens`);
     await context.close();
