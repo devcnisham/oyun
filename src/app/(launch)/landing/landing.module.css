@@ -140,12 +140,12 @@
 @keyframes wordUp { from { transform:translateY(130%); } to { transform:none; } }
 @media (prefers-reduced-motion: reduce) { .word > span { animation:none; } }
 /* Photo reveal: opens from a centred window while easing out of a zoom. Starts partly visible so the largest paint is not delayed. */
-.heroPhoto { animation:photoReveal 1.6s cubic-bezier(.76,0,.24,1) both; }
+.heroPhoto { animation:photoReveal .75s cubic-bezier(.76,0,.24,1) both; }
 @keyframes photoReveal {
  from { clip-path:inset(22% 26% 22% 26% round 28px); transform:scale(1.25); }
  to { clip-path:inset(0 0 0 0 round 0); transform:scale(1); }
 }
-@media (prefers-reduced-motion: reduce) { .heroPhoto { animation:none; } }
+@media (max-width: 768px), (prefers-reduced-motion: reduce) { .heroPhoto { animation:none; } }
 /* Sections ease up into place as they scroll in. Browsers without view timelines just show them. */
 @media (prefers-reduced-motion: no-preference) {
  @supports (animation-timeline: view()) {
@@ -200,3 +200,5 @@ html:has(.page), html:has(.page) body { background:#141414; }
   .venues .offersHead { display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
   .venues .offersHead p { margin:0; }
 }
+
+.hero > picture { position: absolute; inset: 0; pointer-events: none; }

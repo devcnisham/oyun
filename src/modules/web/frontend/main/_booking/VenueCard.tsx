@@ -13,7 +13,7 @@ export default function VenueCard({ turf, eager = false, date, nextSlot, showSav
       {showSave && <FavouriteButton turfId={turf.id} turfName={turf.name} className={styles.saveButton} />}
       <Link href={date ? `/arenas/${turf.id}?date=${encodeURIComponent(date)}` : `/arenas/${turf.id}`} className={styles.venueLink} draggable={false} aria-label={`Book ${turf.name}`}>
         <div className={styles.venueImage}>
-          {photo ? <Image src={photo} alt={turf.name} draggable={false} fill sizes="(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 25vw" loading={eager ? 'eager' : 'lazy'} unoptimized={!canOptimize(photo)} /> : <span className={styles.photoFallback}>{turf.sports[0] || 'Sports'}<br />{turf.city}</span>}
+          {photo ? <Image src={photo} alt={turf.name} draggable={false} fill sizes="(max-width: 768px) calc(100vw - 36px), (max-width: 1100px) 48vw, (max-width: 1440px) 24vw, 340px" loading={eager ? 'eager' : 'lazy'} unoptimized={!canOptimize(photo)} /> : <span className={styles.photoFallback}>{turf.sports[0] || 'Sports'}<br />{turf.city}</span>}
           <div className={styles.venueBadges}>
             {turf.isFeatured && <span className={styles.featuredBadge}>Featured</span>}
             {turf.reviewCount > 0 && turf.rating > 0 && <span className={styles.rating}><span aria-hidden>★</span> {turf.rating.toFixed(1)}<span className="sr-only"> out of 5 from {turf.reviewCount} reviews</span></span>}

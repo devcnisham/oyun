@@ -68,7 +68,7 @@ export default async function LandingPage() {
       </section>
       {picks.length > 0 && <section className={styles.venues} aria-label="Venues"><div className={styles.offersHead}><div><p className={styles.eyebrow}>Make room for play</p></div><Link prefetch={false} href="/arenas" className={styles.textLink}>See all {turfs.length} venues</Link></div>
         <div className={styles.venueGrid}>{picks.map(venue => <Link prefetch={false} key={venue.id} href={`/arenas/${venue.id}`} className={styles.venueCard}>
-          <span className={styles.venueImage}>{venue.images[0] ? <Image src={venue.images[0]} alt="" fill sizes="(max-width: 760px) 100vw, 25vw" /> : null}</span>
+          <span className={styles.venueImage}>{venue.images[0] ? <Image src={venue.images[0]} alt="" fill sizes="(max-width: 900px) 46vw, 25vw" /> : null}</span>
           <span className={styles.venueBody}><strong>{venue.name}</strong><span>{venue.area || venue.city} · {venue.sports.slice(0, 2).join(', ')}</span></span>
         </Link>)}</div></section>}
       <section className={styles.owner} aria-labelledby="owner-title"><h2 id="owner-title">Own a venue?</h2><p>Get more bookings with OYUN.</p><TransitionLink href="/lets-partner" className={styles.lightButton}>Partner</TransitionLink></section>
