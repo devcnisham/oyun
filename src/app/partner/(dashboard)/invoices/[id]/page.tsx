@@ -1,6 +1,7 @@
 import NavIcon from '@/modules/shared/frontend/dash/NavIcon';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import PayStatus from '@/modules/partner/frontend/PayStatus';
 import Invoice from '@/modules/shared/frontend/Invoice';
 import PrintButton from '@/modules/shared/frontend/PrintButton';
 import { dash } from '@/modules/shared/frontend/dash/ui';
@@ -21,6 +22,7 @@ export default async function PartnerInvoicePage({ params }: { params: Promise<{
         <Link href="/partner/bookings" className={`${dash.btn} ${dash.btnSecondary}`}><NavIcon name="arrowLeft" size={16} /> Bookings</Link>
         <PrintButton className={dash.btn} />
       </div>
+      <div className="noPrint"><PayStatus booking={booking} canMark={ctx.can('checkin')} /></div>
       <Invoice booking={booking} turf={turf} partner={ctx.partner} settings={db.settings} />
     </div>
   );

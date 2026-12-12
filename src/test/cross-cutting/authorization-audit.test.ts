@@ -124,6 +124,7 @@ describe('dashboard pages', () => {
     'payouts': 'payouts',
     'analytics': 'payouts',
     'profile': null,
+    '@modal/(.)profile': null, // the same page, opened as a popup
     'invoices/[id]': 'bookings',
     'staff': 'staff',
     'turf': 'turf',

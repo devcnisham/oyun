@@ -54,7 +54,7 @@ export default async function MyTurfPage() {
       <div className={dash.card}>
         <ActionForm action={updateTurfProfile}>
           <TurfProfileFields turf={turf} />
-          <div className={dash.actions}><button className={dash.btn}>Save changes</button></div>
+          <div className={`${dash.actions} ${dash.stickyActions}`}><button className={dash.btn}>Save changes</button></div>
         </ActionForm>
       </div>
     </div>

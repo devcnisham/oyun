@@ -38,8 +38,9 @@ export default async function PricingPage() {
               <input name="pricePerHour" type="number" min={100} max={20000} defaultValue={ctx.turf.pricePerHour} className={dash.input} required />
             </label>
 
+            <section className={dash.rule}>
             <h3 className={dash.cardTitle}>Peak hours</h3>
-            <label className={dash.check}><input type="checkbox" name="peakEnabled" defaultChecked={rules.peakEnabled} /> Charge extra during peak hours</label>
+            <label className={`${dash.check} ${dash.switch}`}><input type="checkbox" name="peakEnabled" defaultChecked={rules.peakEnabled} /> Charge extra during peak hours</label>
             <div className={dash.formGrid}>
               <label className={dash.field}>
                 <span className={dash.label}>From</span>
@@ -59,15 +60,21 @@ export default async function PricingPage() {
               </label>
             </div>
 
+            </section>
+
+            <section className={dash.rule}>
             <h3 className={dash.cardTitle}>Weekends</h3>
-            <label className={dash.check}><input type="checkbox" name="weekendEnabled" defaultChecked={rules.weekendEnabled} /> Charge extra on Saturday and Sunday</label>
+            <label className={`${dash.check} ${dash.switch}`}><input type="checkbox" name="weekendEnabled" defaultChecked={rules.weekendEnabled} /> Charge extra on Saturday and Sunday</label>
             <label className={dash.field}>
               <span className={dash.label}>Markup %</span>
               <input name="weekendPercent" type="number" min={0} max={200} defaultValue={rules.weekendPercent} className={dash.input} />
             </label>
 
+            </section>
+
+            <section className={dash.rule}>
             <h3 className={dash.cardTitle}>Last-minute deals</h3>
-            <label className={dash.check}><input type="checkbox" name="lastMinuteEnabled" defaultChecked={rules.lastMinuteEnabled} /> Discount empty slots that start soon</label>
+            <label className={`${dash.check} ${dash.switch}`}><input type="checkbox" name="lastMinuteEnabled" defaultChecked={rules.lastMinuteEnabled} /> Discount empty slots that start soon</label>
             <div className={dash.formGrid}>
               <label className={dash.field}>
                 <span className={dash.label}>Within (hours)</span>
@@ -79,7 +86,9 @@ export default async function PricingPage() {
               </label>
             </div>
 
-            <div className={dash.actions}>
+            </section>
+
+            <div className={`${dash.actions} ${dash.stickyActions}`}>
               <button className={dash.btn}>Save pricing</button>
             </div>
           </ActionForm>

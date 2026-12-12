@@ -6,13 +6,40 @@ import type { Booking, Database, Turf } from '@/modules/shared/database/types';
 export function bookingRevenue(b: Booking) {
   if (b.status === 'cancelled' || b.status === 'refunded') return 0;
   if (b.status === 'checked_in') return b.pricing.total; // balance collected at the venue
-  return b.amountPaid; // confirmed (paid so far) or no-show (advance kept)
+  if (b.status === 'no_show') return b.amountPaid; // advance kept
+  return b.amountPaid + deskBalance(b); // confirmed: paid so far, plus what the desk has already taken
+}
+
+// Money taken at the desk on top of amountPaid. A pay-at-venue booking already has it in amountPaid.
+function deskBalance(b: Booking) {
+  return b.paymentMode === 'venue' ? 0 : b.cashCollected?.amount ?? 0;
+}
+
+// What the desk still has to take from the player. Checking in settles a booking. For a walk-in or
+// pay-at-venue booking money taken is added to amountPaid; for an online part payment it is only noted in
+// cashCollected, so that it is never mistaken for money OYUN collected.
+export function balanceDue(b: Booking) {
+  if (b.status !== 'confirmed') return 0;
+  return Math.max(0, b.pricing.total - b.amountPaid - deskBalance(b));
 }
 
 // Part of the revenue collected online by OYUN (walk-ins are paid to the turf directly)
 export function onlineCollected(b: Booking) {
   if (b.source !== 'online' || b.paymentMode === 'venue' || b.status === 'cancelled' || b.status === 'refunded') return 0;
   return b.amountPaid;
+}
+
+// The till for one day: where the money came from, and what is still to collect
+export function dayTally(bookings: Booking[]) {
+  const live = bookings.filter((b) => b.status !== 'cancelled' && b.status !== 'refunded');
+  const walkIn = (mode: string) => live.filter((b) => b.source === 'walk_in' && b.paymentMode === mode).reduce((sum, b) => sum + b.amountPaid, 0);
+  return {
+    cash: walkIn('cash'),
+    upi: walkIn('upi'),
+    desk: live.reduce((sum, b) => sum + (b.cashCollected?.amount ?? 0), 0), // balances taken at the desk
+    online: live.reduce((sum, b) => sum + onlineCollected(b), 0),
+    owed: live.reduce((sum, b) => sum + balanceDue(b), 0),
+  };
 }
 
 export interface PayoutWeek {

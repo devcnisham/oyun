@@ -1,0 +1,8 @@
+.paid { display: inline-flex; align-items: center; gap: 6px; color: #05603a; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.paid i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #12805c; color: #fff; font-size: 12px; font-style: normal; }
+.collect { display: inline-flex; align-items: center; gap: 12px; padding: 4px 4px 4px 16px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1.5px #b42318; }
+.collect > span { color: #912018; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.collect strong { margin-right: 3px; font-size: 16px; font-weight: 850; }
+.collect button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: #b42318; color: #fff; font: inherit; font-size: 12px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.collect button:hover { background: #912018; }
+.collect:not(:has(button)) { padding-right: 16px; min-height: 40px; }

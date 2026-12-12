@@ -1,11 +1,13 @@
 import ActionForm from '@/modules/shared/frontend/dash/ActionForm';
-import { Badge, PageHeader, Stat, dash, inr, tableScroll } from '@/modules/shared/frontend/dash/ui';
+import { Badge, Empty, PageHeader, Stat, dash, inr, tableScroll } from '@/modules/shared/frontend/dash/ui';
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
 import { checkInBooking, markNoShow } from '@/modules/partner/backend/partner-actions';
 import { getDb } from '@/modules/shared/database/store';
 import { addDays, formatDate, formatDateTime, formatSlotRange, isSlotInPast, istNow, parseHour } from '@/modules/shared/lib/time';
 import CheckInDesk from '@/modules/partner/frontend/check-in/CheckInDesk';
 import { halfNote } from '@/modules/shared/lib/pricing';
+import { balanceDue } from '@/modules/shared/lib/reports';
+import PayStatus from '@/modules/partner/frontend/PayStatus';
 
 export default async function CheckInPage({ searchParams }: { searchParams?: Promise<{ code?: string }> }) {
   const ctx = await requirePartner('checkin');
@@ -51,32 +53,32 @@ export default async function CheckInPage({ searchParams }: { searchParams?: Pro
       <div className={dash.card}>
         <div className={dash.cardHeader}><h2 className={dash.cardTitle}>Today — {formatDate(now.date, { weekday: 'long', day: 'numeric', month: 'long' })}</h2></div>
         {today.length === 0 ? (
-          <p className={dash.empty}>No bookings today.</p>
+          <Empty title="No bookings today">Players with a booking for today will show up here to check in.</Empty>
         ) : (
           <div {...tableScroll}>
-            <table className={dash.table}>
-              <thead><tr><th>Slot</th><th>Player</th><th>Code</th><th>Status</th><th className={dash.num}>Due at venue</th><th></th></tr></thead>
+            <table className={`${dash.table} ${dash.stack}`}>
+              <thead><tr><th>Slot</th><th>Player</th><th>Code</th><th>Status</th><th>Payment</th><th></th></tr></thead>
               <tbody>
                 {today.map((b) => {
                   const started = isSlotInPast(b.date, b.hour, now, openHour, false, b.startMinute, b.durationMinutes);
                   return (
                     <tr key={b.id}>
-                      <td className={dash.strong}>{b.timeLabel || formatSlotRange(b.hour, b.durationMinutes, b.startMinute)}{halfNote(b.pitch, ctx.turf.halfNames)}</td>
-                      <td>{b.customerName}<div className={dash.muted}>{b.customerPhone}</div></td>
-                      <td className={dash.muted}>{b.code}</td>
-                      <td>
+                      <td data-label="Slot" className={dash.strong}>{b.timeLabel || formatSlotRange(b.hour, b.durationMinutes, b.startMinute)}{halfNote(b.pitch, ctx.turf.halfNames)}</td>
+                      <td data-label="Player">{b.customerName}<div className={dash.muted}>{b.customerPhone}</div></td>
+                      <td data-label="Code" className={dash.muted}>{b.code}</td>
+                      <td data-label="Status">
                         <Badge status={b.status} />
                         {b.checkedInAt && <div className={dash.muted}>{formatDateTime(b.checkedInAt)}</div>}
                       </td>
-                      <td className={dash.num}>{b.status === 'confirmed' ? inr(b.pricing.total - b.amountPaid) : '—'}</td>
-                      <td>
+                      <td data-label="Payment"><PayStatus booking={b} canMark={true} /></td>
+                      <td data-label="">
                         {b.status === 'confirmed' && (
                           <div className={dash.inline}>
                             <ActionForm action={checkInBooking} inline>
                               <input type="hidden" name="bookingId" value={b.id} />
-                              {b.pricing.total - b.amountPaid > 0 && (
+                              {balanceDue(b) > 0 && (
                                 <label className={dash.muted}>
-                                  <input type="checkbox" name="cashCollected" value="true" required /> Collected {inr(b.pricing.total - b.amountPaid)}
+                                  <input type="checkbox" name="cashCollected" value="true" required /> Collected {inr(balanceDue(b))}
                                 </label>
                               )}
                               <button className={`${dash.btn} ${dash.btnSm}`}>Check in</button>

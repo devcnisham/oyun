@@ -14,9 +14,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: '#d31027',
     categories: ['sports', 'lifestyle'],
     icons: [
-      { src: '/oyun-icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: '/oyun-icon-512.png', sizes: '512x512', type: 'image/png' },
-      { src: '/oyun-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/oyun-app-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/oyun-app-512.png', sizes: '512x512', type: 'image/png' },
+      { src: '/oyun-app-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
       { name: 'Book a turf', url: '/arenas' },

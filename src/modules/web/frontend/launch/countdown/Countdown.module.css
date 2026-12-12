@@ -26,7 +26,7 @@
 }
 
 .label {
-  color: #ffda83;
+  color: #f1b8b0;
   font-size: .62rem;
   font-weight: 800;
   letter-spacing: .12em;
@@ -34,12 +34,12 @@
   text-shadow: 0 1px 6px #000000a6;
 }
 
-.unit:last-child .value { color: #ffda83; }
+.unit:last-child .value { color: #f1b8b0; }
 
 .live {
   display: inline-block;
   margin-top: 1.5rem;
-  color: #ffda83;
+  color: #f1b8b0;
   font-weight: 800;
   text-underline-offset: .2em;
 }

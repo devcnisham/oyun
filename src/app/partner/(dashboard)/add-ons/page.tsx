@@ -1,5 +1,5 @@
 import ActionForm from '@/modules/shared/frontend/dash/ActionForm';
-import { Badge, PageHeader, dash, inr, tableScroll } from '@/modules/shared/frontend/dash/ui';
+import { Badge, Empty, PageHeader, dash, inr, tableScroll } from '@/modules/shared/frontend/dash/ui';
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
 import { deleteAddOn, saveAddOn, toggleAddOn } from '@/modules/partner/backend/partner-actions';
 import { getDb } from '@/modules/shared/database/store';
@@ -45,7 +45,7 @@ export default async function AddOnsPage() {
       <div className={dash.card}>
         <div className={dash.cardHeader}><h2 className={dash.cardTitle}>Items ({addOns.length})</h2></div>
         {addOns.length === 0 ? (
-          <p className={dash.empty}>No add-ons yet.</p>
+          <Empty title="No add-ons yet">Sell bibs, balls or drinks along with the slot. Add your first item above.</Empty>
         ) : (
           <div {...tableScroll}>
             <table className={dash.table}>

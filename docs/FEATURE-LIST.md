@@ -31,6 +31,8 @@ What is built, what is partly built and what is still to do. Updated 9 Oct 2026 
 *Status: Mostly complete*
 - [x] Owner dashboard with turf details, images, pricing rules, offers, add-ons and staff roles.
 - [x] Manual slot blocking and walk-in bookings.
+- [x] Partner dashboard (11 Dec 2026): grouped menu with sub-pages, account menu with Settings as a popup, a title card per page with its own numbers, "today, hour by hour" strip, booking rows with Paid or amount due and Mark paid, booking ticket popup, walk-in popup with Cash, UPI or Unpaid, phone layouts. Added 12 Dec: Paid or amount due and Mark paid on Bookings, Check-in and Invoice, today's till (cash, UPI, desk balances, online, still owed), new online booking alert (checks every 30 seconds, optional sound), setup checklist for new venues, top bar booking search, stacked tables on phones, empty states, loading skeletons, switches and a save bar on form pages. Not yet released.
+- [x] Partner page (`/lets-partner`): showcase that switches between a phone and a laptop, per-feature tour, free to join, FAQ. Not yet released.
 - [x] Check-in desk with QR scan and no-show marking.
 - [x] Revenue, payouts and invoices, with a payouts CSV.
 - [x] Week calendar across the day's hours, with each half of a split pitch (`/partner/calendar`); day detail and blocking stay on Manage Slots.

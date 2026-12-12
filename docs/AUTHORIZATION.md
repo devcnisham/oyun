@@ -46,8 +46,8 @@ Each calls `requirePartnerAction(permission)` before touching data, and scopes e
 | Permission | Actions |
 | --- | --- |
 | any partner or staff | `switchTurf` (only to the caller's own turfs) |
-| bookings | `createWalkIn`, `cancelBooking`, `getWalkInSlots` |
-| checkin | `checkInBooking` (cash confirmation when a balance is due), `markNoShow` |
+| bookings | `createWalkIn`, `cancelBooking`, `getWalkInSlots`, `searchBookings` (top bar search, six matches at most) |
+| checkin | `checkInBooking` (cash confirmation when a balance is due), `markPaid` (the desk took the balance before check-in), `markNoShow` |
 | slots | `blockSlot`, `unblockSlot`, `setRainOut` (only the signed-in context turf; no turf id is read from the form) |
 | pricing | `savePricing` |
 | offers | `createOffer`, `toggleOffer`, `deleteOffer` |

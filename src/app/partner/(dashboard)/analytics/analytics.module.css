@@ -103,3 +103,5 @@
 .peak { background: #9e0a0a; }
 .val { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+
+.peak { background: #4a0000; }

@@ -1,0 +1,31 @@
+.trigger { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.trigger::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+.trigger:focus-visible::after { outline: 3px solid #eaa6ad; outline-offset: 2px; }
+
+/* A match ticket: when and who on the wine half, tear line, then the code to show at the gate */
+dialog.ticket { width: min(400px, calc(100vw - 24px)); background: #fff; }
+.top { padding: 26px 28px 28px; background: radial-gradient(120% 90% at 100% 0, #8a1010, transparent 60%), #4a0000; color: #fff; text-align: center; }
+.top p, .top h2 { margin: 0; }
+.status { display: inline-block; padding: 5px 14px; border-radius: 999px; background: #ffffff24; font-size: 12px; font-weight: 800; text-transform: capitalize; }
+.top .time { margin-top: 16px; font-size: 54px; font-weight: 850; line-height: 1; letter-spacing: -.05em; }
+.top .range { margin-top: 8px; color: #f1b8b0; font-size: 13px; font-weight: 700; }
+.top h2 { margin-top: 22px; color: #fff; font-size: 26px; font-weight: 850; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.top a { display: inline-block; padding: 6px 10px; color: #ffffffd9; font-size: 15px; }
+
+.stub { padding: 24px 28px 28px; border-top: 2px dashed #d8cbc4; text-align: center; }
+.stub p { margin: 0; }
+.stub .code { margin-top: 0; color: #1a0f0e; font-family: ui-monospace, Menlo, monospace; font-size: 30px; font-weight: 800; letter-spacing: .08em; }
+.money { display: grid; grid-template-columns: repeat(3, 1fr); margin: 20px 0 0; padding: 14px 0; border-radius: 18px; background: #f6f1ee; }
+.money div + div { border-left: 1.5px dashed #d8cbc4; }
+.money dt { color: #6f5f5a; font-size: 12px; font-weight: 700; }
+.money dd { margin: 4px 0 0; color: #1a0f0e; font-size: 18px; font-weight: 850; }
+.money [data-due='true'] dd { color: #9e0a0a; }
+.actions { display: flex; gap: 10px; margin-top: 20px; }
+.actions a { display: grid; place-items: center; flex: 1; min-height: 52px; border: 1.5px solid #4a0000; border-radius: 999px; font-weight: 800; text-decoration: none; }
+.actions .primary { background: #4a0000; color: #fff; }
+.actions .secondary { background: #fff; color: #4a0000; }
+
+/* Just the cross, no disc behind it */
+.ticket > button { background: none; color: #fff; }
+.ticket > button:hover { background: #ffffff1f; color: #fff; }
+.ticket > button { width: 52px; height: 52px; top: 14px; right: 14px; }

@@ -17,6 +17,20 @@ Every defect found while building goes here, including ones introduced and fixed
 - **Two old addresses returned 404 and sport FAQs showed the old name.** Search Console reported `/turfs/mangalore` and `/curated` as not found, and sport page FAQs still said "Slot Arena" and listed Kadri, which has no public venue. Fixed: both addresses redirect to `/arenas`, FAQs say OYUN and drop Kadri. Prevention: `src/test/cross-cutting/search-redirects.test.ts`.
 - **`/turfs/kadri` also returned 404.** Search Console still listed it after the two fixes above, since Kadri has no public venue. Fixed: it redirects to `/arenas` too. Prevention: same test.
 
+## 2026-12-11 and 2026-12-12
+
+Found while checking the partner dashboard and Partner page redesign before release.
+
+- **Spinning numbers had an `aria-label` on a `<strong>`.** Axe reports `aria-prohibited-attr` on the partner dashboard, check-in and calendar pages (serious). The plain figure is now visually hidden text and the spinning digits are `aria-hidden`. Prevention: `e2e/a11y.spec.ts` already scans these pages.
+- **Two buttons called "Become a partner" on phones.** The sticky phone button and the header button shared a name, so `getByRole` matched both and four e2e tests failed. The sticky one now reads "Join as a partner".
+- **Sports list on the Partner page scrolled sideways but could not be reached by keyboard.** Axe `scrollable-region-focusable` (serious, phones). It now has `tabIndex={0}` and a label.
+- **Partner table headings were 4.26:1 contrast.** `#7b706b` on `#f4f1ed` misses 4.5:1 (axe `color-contrast`, check-in page on phones). Headings are now `#625955`.
+- **Dashboard "Peak Day" showed ₹1 with no sales.** The chart scale was floored at 1 and also printed. It now prints the real peak.
+- **Online part payments could be counted as money OYUN collected.** Marking the balance paid at the desk must not raise `amountPaid`, which feeds `onlineCollected` and payouts. The desk balance is stored in `cashCollected`, and `balanceDue()` reads both. Walk-ins and pay-at-venue bookings (`paymentMode: 'venue'`) do raise `amountPaid`, since OYUN never collected them. Prevention: `src/modules/shared/lib/balance-due.test.ts`.
+- **Check-in desk still asked for money the desk had already taken.** The "due at venue" column and the cash tick box used `pricing.total - amountPaid`, which ignores the balance recorded by Mark paid. Both now use `balanceDue()`. Prevention: `src/modules/shared/lib/balance-due.test.ts`, `e2e/partner-money.spec.ts`.
+- **Revenue left out money the desk had taken but not yet checked in.** `bookingRevenue()` counted a confirmed booking at `amountPaid` only. It now adds the desk balance (`deskBalance()`), and `onlineCollected()` is unchanged so payouts stay correct. Prevention: `src/modules/shared/lib/day-tally.test.ts`.
+- **Release branch failed `tsc` on stale generated types.** A reused worktree still held `.next/types` from before the `@modal` slot existed. Prevention: delete `.next` before the release build.
+
 ## 2026-10-22
 
 - **Service worker served the home page for any failed request.** The offline fallback returned the cached `/` HTML for every failed GET, so an offline `/api/*` call got HTML instead of an error, and cross-origin requests (Clerk, analytics) were intercepted too. Found in a mobile-web audit reading `public/sw.js`. Fixed: only same-origin requests are handled and only page navigations fall back to `/`; other failures return a network error. Prevention: `src/test/cross-cutting/service-worker.test.ts` runs the worker in a stubbed context.

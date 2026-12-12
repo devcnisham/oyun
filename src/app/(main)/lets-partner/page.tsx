@@ -5,6 +5,7 @@ import { OyunLoader } from '@/modules/shared/frontend/OyunMotion';
 import Link from 'next/link';
 import { submitApplication } from '@/modules/web/backend/booking-actions';
 import { STEP_FIELDS, validateApplication, type FieldErrors } from '@/modules/web/lib/validation/application';
+import PartnerBenefits from '@/modules/web/frontend/main/list-turf/PartnerBenefits';
 import ListingSubmitted from '@/modules/web/frontend/main/list-turf/ListingSubmitted';
 import { amenitiesOptions, EMPTY_FORM, mangaloreAreas, type ListingForm } from '@/modules/web/frontend/main/list-turf/listing-options';
 import { SPORTS } from '@/modules/web/lib/sports';
@@ -114,6 +115,7 @@ export default function ListTurfPage() {
           <h1>Partner</h1>
           <p className={styles.lead}>Put your venue on <span>OYUN.</span></p>
           <button type="button" className={styles.openForm} onClick={() => popup.current?.showModal()} aria-haspopup="dialog">Become a partner</button>
+          <a className={styles.more} href="#benefits">See what you get ↓</a>
         </header>
 
       <dialog ref={popup} className={styles.popup} aria-label="Partner application">
@@ -414,6 +416,8 @@ export default function ListTurfPage() {
           </div>
         </div>
       </dialog>
+
+      <PartnerBenefits onApply={() => popup.current?.showModal()} />
       </div>
     </div>
   );

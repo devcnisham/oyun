@@ -1,12 +1,16 @@
 import NavIcon from '@/modules/shared/frontend/dash/NavIcon';
 import Link from 'next/link';
-import { Badge, inr, tableScroll } from '@/modules/shared/frontend/dash/ui';
+import { Badge, inr } from '@/modules/shared/frontend/dash/ui';
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
-import { bookingRevenue } from '@/modules/shared/lib/reports';
+import { balanceDue, bookingRevenue, dayTally } from '@/modules/shared/lib/reports';
 import { getDb } from '@/modules/shared/database/store';
-import { addDays, formatDate, formatHour, formatSlotRange, istNow } from '@/modules/shared/lib/time';
+import { addDays, formatHour, formatSlotRange, istNow } from '@/modules/shared/lib/time';
 import { halfNote, turfHours } from '@/modules/shared/lib/pricing';
-import QuickSlotBlocker from '@/modules/partner/frontend/QuickSlotBlocker';
+import BannerOverview from '@/modules/shared/frontend/dash/BannerOverview';
+import RollingNumber from '@/modules/shared/frontend/dash/RollingNumber';
+import PayStatus from '@/modules/partner/frontend/PayStatus';
+import BookingPreview from '@/modules/partner/frontend/BookingPreview';
+import WalkInPopup from '@/modules/partner/frontend/WalkInPopup';
 import styles from './PartnerDashboard.module.css';
 
 export default async function PartnerDashboard() {
@@ -16,8 +20,6 @@ export default async function PartnerDashboard() {
   const monthPrefix = now.date.slice(0, 7);
   const bookings = db.bookings.filter((b) => b.turfId === ctx.turf.id);
 
-  // Time & Status computations
-  const currentHourFormatted = `${String(now.hour).padStart(2, '0')}:${String(now.minute).padStart(2, '0')}`;
   const operatingHours = turfHours(ctx.turf);
   const isFacilityOpen = operatingHours.includes(now.hour);
 
@@ -29,38 +31,41 @@ export default async function PartnerDashboard() {
   const upcoming = bookings.filter((b) => b.status === 'confirmed' && b.date > now.date && b.date <= addDays(now.date, 7));
   const upcomingRevenue = upcoming.reduce((s, b) => s + bookingRevenue(b), 0);
   
-  const pastMonth = bookings.filter((b) => b.date >= addDays(now.date, -30) && b.date < now.date);
-  const noShows = pastMonth.filter((b) => b.status === 'no_show').length;
-  const attended = pastMonth.filter((b) => b.status === 'checked_in').length;
-  const attendanceRate = attended + noShows > 0 ? Math.round((attended / (attended + noShows)) * 100) : 100;
-
-  const todayOccupancy = operatingHours.length > 0 ? Math.min(100, Math.round((today.length / operatingHours.length) * 100)) : 0;
-
-  // 7-day revenue trend
-  const days = Array.from({ length: 7 }, (_, i) => addDays(now.date, i - 6));
-  const daily = days.map((d) => ({
-    date: d,
-    value: bookings.filter((b) => b.date === d).reduce((s, b) => s + bookingRevenue(b), 0),
-  }));
-  const max = Math.max(1, ...daily.map((d) => d.value));
-  const weeklyRevenue = daily.reduce((sum, d) => sum + d.value, 0);
-  const dailyAverageRevenue = Math.round(weeklyRevenue / 7);
-
-  // Recent bookings and active blocks
-  const recent = [...bookings].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 7);
-  const activeBlocks = db.blocks
-    .filter((b) => b.turfId === ctx.turf.id && b.date >= now.date)
-    .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
+  const activeBlocks = db.blocks.filter((b) => b.turfId === ctx.turf.id && b.date >= now.date);
 
   // Next-Up Booking Spotlight: Next booking happening today at or after current hour
   const nextBooking = today.find((b) => b.hour >= now.hour && b.status === 'confirmed');
 
-  // Greeting based on IST time
-  let timeGreeting = 'Good afternoon';
-  if (now.hour < 12) timeGreeting = 'Good morning';
-  else if (now.hour >= 18) timeGreeting = 'Good evening';
+  // One tile per opening hour: who has it, or whether it is blocked, gone or still free to sell
+  const blockedHours = new Set(activeBlocks.filter((b) => b.date === now.date).map((b) => b.hour));
+  const dayPlan = operatingHours.map((hour) => {
+    const booking = today.find((b) => b.hour === hour);
+    const state = booking ? 'booked' : blockedHours.has(hour) ? 'blocked' : hour < now.hour ? 'past' : 'free';
+    const due = booking ? balanceDue(booking) : undefined;
+    return { hour, state, due, online: booking?.source === 'online', label: booking ? booking.customerName.split(' ')[0] : state === 'blocked' ? 'Blocked' : state === 'past' ? 'Passed' : 'Free' };
+  });
+  const freeHours = dayPlan.filter((h) => h.state === 'free').length;
+  // Hours that went by empty would only push the sellable ones off screen
+  const stripHours = dayPlan.filter((h) => h.state !== 'past');
 
-  const partnerFirstName = ctx.userName.split(' ')[0] || 'Partner';
+  // What the ticket popup shows for a booking
+  const preview = (b: (typeof today)[number]) => {
+    const paid = b.pricing.total - balanceDue(b);
+    return {
+      name: b.customerName,
+      start: formatHour(b.hour),
+      range: formatSlotRange(b.hour),
+      code: b.code,
+      phone: b.customerPhone,
+      status: b.status.replace(/_/g, ' '),
+      money: ctx.can('bookings') ? { total: inr(b.pricing.total), paid: inr(paid), due: b.pricing.total > paid ? inr(b.pricing.total - paid) : null } : undefined,
+      checkInHref: b.status === 'confirmed' && ctx.can('checkin') ? `/partner/check-in?code=${b.code}` : undefined,
+      invoiceHref: ctx.can('bookings') ? `/partner/invoices/${b.id}` : undefined,
+    };
+  };
+
+  const tally = dayTally(today);
+  const walkIn = { turfId: ctx.turf.id, today: now.date, maxDate: addDays(now.date, 14), addOns: db.addOns.filter((a) => a.turfId === ctx.turf.id && a.active) };
 
   return (
     <div className={styles.dashboard}>
@@ -68,49 +73,55 @@ export default async function PartnerDashboard() {
       <section className={styles.commandHero}>
         <div className={styles.heroLeft}>
           <div className={styles.greetingRow}>
-            <h1 className={styles.greetingTitle}>
-              {timeGreeting}, {partnerFirstName}
-            </h1>
-            <div className={`${styles.facilityStatusPill} ${isFacilityOpen ? styles.facilityOpen : styles.facilityClosed}`}>
+            {/* The greeting shows in the top bar */}
+            <h1 className={styles.hiddenTitle}>{ctx.turf.name} dashboard</h1>
+            {/* Now shown in the top bar; kept here, unseen, so the card stays the same height */}
+            <div aria-hidden="true" style={{ visibility: 'hidden' }} className={`${styles.facilityStatusPill} ${isFacilityOpen ? styles.facilityOpen : styles.facilityClosed}`}>
               {isFacilityOpen && <span className={styles.pulseDot} aria-hidden="true" />}
               <span>{isFacilityOpen ? 'Facility Open · Taking Bookings' : 'Facility Closed for the day'}</span>
             </div>
           </div>
-          <p className={styles.heroSubtitle}>
-            <span>{ctx.turf.name}</span>
-            <span className={styles.heroSubtitleDot}>•</span>
-            <span>{ctx.turf.city || ctx.turf.location}</span>
-            <span className={styles.heroSubtitleDot}>•</span>
-            <span>Current Time: <strong>{currentHourFormatted} IST</strong></span>
-          </p>
+          {/* The venue's name moved to the top bar; this keeps the card the same height */}
+          <p className={styles.heroSubtitle} aria-hidden="true">&nbsp;</p>
         </div>
 
         <div className={styles.heroActions}>
           {ctx.can('bookings') && (
-            <Link href="/partner/bookings#walk-in" className={`${styles.actionBtnPrimary} ${styles.btnRed}`}>
+            <WalkInPopup {...walkIn} className={`${styles.actionBtnPrimary} ${styles.btnRed}`}>
               <span>+</span> Walk-in Booking
-            </Link>
-          )}
-          {ctx.can('checkin') && (
-            <Link href="/partner/check-in" className={`${styles.actionBtnSecondary} ${styles.btnGreen}`}>
-              <NavIcon name="camera" size={16} /> Check-in Desk
-            </Link>
+            </WalkInPopup>
           )}
           {ctx.can('slots') && (
-            <a href="#block-slot" className={`${styles.actionBtnSecondary} ${styles.btnAmber}`}>
+            <Link href="/partner/slots" className={`${styles.actionBtnSecondary} ${styles.btnAmber}`}>
               <NavIcon name="lock" size={16} /> Block Slot
-            </a>
+            </Link>
           )}
-          <Link href={`/arenas/${ctx.turf.id}`} className={`${styles.actionBtnSecondary} ${styles.btnBlue}`}>
-            <NavIcon name="external" size={16} /> Public Page
-          </Link>
         </div>
+        <BannerOverview />
+      </section>
+
+      {/* Today, hour by hour */}
+      <section className={styles.dayStrip} aria-labelledby="day-strip-title">
+        <div className={styles.dayHead}>
+          <h2 id="day-strip-title">Today, hour by hour</h2>
+          <p>{freeHours === 0 ? 'No free hours left today' : `${freeHours} ${freeHours === 1 ? 'hour' : 'hours'} still to sell`}</p>
+        </div>
+        <ul className={styles.dayHours}>
+          {stripHours.map((h) => {
+            const inner = <><strong>{formatHour(h.hour)}</strong><span>{h.label}</span>{h.due !== undefined && <em data-paid={h.due === 0}>{h.due === 0 ? 'Paid' : `${inr(h.due)} due`}</em>}{h.online && <small>Online</small>}</>;
+            return (
+              <li key={h.hour} data-state={h.state} data-now={h.hour === now.hour || undefined}>
+                {h.state === 'free' && ctx.can('bookings') ? <WalkInPopup {...walkIn} hour={h.hour} label={`${formatHour(h.hour)} is free, add a walk-in booking`}>{inner}</WalkInPopup> : <div>{inner}</div>}
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       {/* 2. "Next Up" Operational Priority Card */}
       {nextBooking && (
         <section className={styles.nextUpCard} aria-label="Next upcoming booking">
-          <div className={styles.nextUpLeft}>
+          <BookingPreview className={styles.nextUpLeft} booking={preview(nextBooking)}>
             <div className={styles.nextUpBadge}>
               <span className={styles.nextUpBadgeLabel}>NEXT UP</span>
               <span className={styles.nextUpBadgeTime}>{formatHour(nextBooking.hour)}</span>
@@ -124,7 +135,7 @@ export default async function PartnerDashboard() {
                 {nextBooking.timeLabel}{halfNote(nextBooking.pitch, ctx.turf.halfNames)} • {nextBooking.customerPhone} • {nextBooking.source === 'walk_in' ? 'Walk-in' : 'Online Booking'}
               </div>
             </div>
-          </div>
+          </BookingPreview>
 
           {ctx.can('checkin') && (
             <Link
@@ -137,126 +148,22 @@ export default async function PartnerDashboard() {
         </section>
       )}
 
-      {/* 4. KPI Telemetry Metric Grid */}
-      <section className={styles.kpiGrid} aria-label="Key Performance Indicators">
-        {/* Revenue This Month */}
+      <section className={styles.kpiGrid} aria-label="Money at a glance">
         {ctx.can('payouts') && (
-          <div className={styles.kpiCard}>
-            <div className={styles.kpiHeader}>
-              <span className={styles.kpiLabel}>Revenue This Month</span>
-              <div className={styles.kpiIconBox} title="Monthly revenue"><NavIcon name="payouts" size={18} /></div>
-            </div>
-            <div className={styles.kpiValue}>{inr(revenue)}</div>
-            <div className={styles.kpiFooter}>
-              <span>{thisMonth.filter((b) => bookingRevenue(b) > 0).length} paid bookings</span>
-              <span className={styles.kpiPillPositive}>+ Active</span>
-            </div>
-          </div>
+          <Link href="/partner/payouts" className={styles.kpiCard}>
+            <span className={styles.kpiLabel}>This month</span>
+            <div className={styles.kpiValue}><RollingNumber value={inr(revenue)} /></div>
+            <div className={styles.kpiFooter}><span>{thisMonth.filter((b) => bookingRevenue(b) > 0).length} paid bookings</span></div>
+          </Link>
         )}
-
-        {/* Today's Bookings & Occupancy */}
         <div className={styles.kpiCard}>
-          <div className={styles.kpiHeader}>
-            <span className={styles.kpiLabel}>Today&apos;s Court Occupancy</span>
-            <div className={styles.kpiIconBox} title="Occupancy"><NavIcon name="analytics" size={18} /></div>
-          </div>
-          <div className={styles.kpiValue}>{todayOccupancy}%</div>
-          <div className={styles.kpiProgressTrack}>
-            <div className={styles.kpiProgressBar} style={{ width: `${todayOccupancy}%` }} />
-          </div>
-          <div className={styles.kpiFooter}>
-            <span>{today.length} of {operatingHours.length} slots booked</span>
-            <span style={{ fontWeight: 600 }}>{today.filter((b) => b.status === 'checked_in').length} checked in</span>
-          </div>
-        </div>
-
-        {/* Next 7 Days Pipeline */}
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiHeader}>
-            <span className={styles.kpiLabel}>Next 7 Days Pipeline</span>
-            <div className={styles.kpiIconBox} title="Upcoming pipeline"><NavIcon name="calendar" size={18} /></div>
-          </div>
-          <div className={styles.kpiValue}>{upcoming.length} bookings</div>
-          <div className={styles.kpiFooter}>
-            <span>Pipeline potential</span>
-            <strong style={{ color: '#111827' }}>{inr(upcomingRevenue)}</strong>
-          </div>
-        </div>
-
-        {/* Attendance & No-Show Rate */}
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiHeader}>
-            <span className={styles.kpiLabel}>Player Attendance Rate</span>
-            <div className={styles.kpiIconBox} title="Attendance rate"><NavIcon name="target" size={18} /></div>
-          </div>
-          <div className={styles.kpiValue}>{attendanceRate}%</div>
-          <div className={styles.kpiFooter}>
-            <span>30-day history ({noShows} no-shows)</span>
-            <span className={attendanceRate >= 90 ? styles.kpiPillPositive : undefined} style={{ fontSize: 11, fontWeight: 700 }}>
-              {attendanceRate >= 90 ? 'Healthy' : 'Needs attention'}
-            </span>
-          </div>
+          <span className={styles.kpiLabel}>Next 7 days</span>
+          <div className={styles.kpiValue}><RollingNumber value={String(upcoming.length)} /></div>
+          <div className={styles.kpiFooter}><span>{upcoming.length === 1 ? 'booking' : 'bookings'}{ctx.can('payouts') ? ` worth ${inr(upcomingRevenue)}` : ''}</span></div>
         </div>
       </section>
 
-      {/* 5. Two-Column Operational Layout */}
-      <section className={styles.dashboardGrid}>
-        {/* Left Column: Revenue Trend & Weekly Analytics */}
-        {ctx.can('payouts') ? (
-          <div className={styles.card}>
-            <div className={styles.cardHeader}>
-              <div>
-                <h2 className={styles.cardTitle}>Revenue & Volume (Last 7 Days)</h2>
-                <p className={styles.cardSubtitle}>Total earnings across online and walk-in sales</p>
-              </div>
-              <Link href="/partner/payouts" className={styles.actionBtnSecondary} style={{ padding: '6px 12px', fontSize: 13 }}>
-                View Payouts <NavIcon name="external" size={14} />
-              </Link>
-            </div>
-
-            <div className={styles.chartContainer}>
-              <div className={styles.chartStatsSummary}>
-                <div className={styles.chartStatCol}>
-                  <span className={styles.chartStatLabel}>7-Day Total</span>
-                  <span className={styles.chartStatVal}>{inr(weeklyRevenue)}</span>
-                </div>
-                <div className={styles.chartStatCol}>
-                  <span className={styles.chartStatLabel}>Daily Average</span>
-                  <span className={styles.chartStatVal}>{inr(dailyAverageRevenue)}</span>
-                </div>
-                <div className={styles.chartStatCol}>
-                  <span className={styles.chartStatLabel}>Peak Day</span>
-                  <span className={styles.chartStatVal}>{inr(max)}</span>
-                </div>
-              </div>
-
-              <div className={styles.chartBarsWrapper}>
-                {daily.map((d) => {
-                  const isToday = d.date === now.date;
-                  const barHeightPercent = max > 0 ? Math.round((d.value / max) * 100) : 0;
-                  return (
-                    <div key={d.date} className={styles.chartCol}>
-                      <span className={styles.chartAmountLabel}>
-                        {d.value ? `₹${Math.round(d.value / 1000)}k` : '—'}
-                      </span>
-                      <div className={styles.chartBarTrack}>
-                        <div
-                          className={`${styles.chartBarFill} ${isToday ? styles.chartBarFillToday : ''}`}
-                          style={{ height: `${Math.max(barHeightPercent, 4)}%` }}
-                          title={`${formatDate(d.date)}: ${inr(d.value)}`}
-                        />
-                      </div>
-                      <span className={`${styles.chartDayLabel} ${isToday ? styles.chartDayLabelToday : ''}`}>
-                        {formatDate(d.date, { weekday: 'short' })}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        ) : null}
-
+      <section>
         {/* Right Column: Today's Full Schedule Feed */}
         <div className={styles.card}>
           <div className={styles.cardHeader}>
@@ -287,10 +194,12 @@ export default async function PartnerDashboard() {
                   <div
                     key={b.id}
                     className={`${styles.scheduleRow} ${isNow ? styles.scheduleRowNow : ''}`}
+                    data-due={balanceDue(b) > 0}
                   >
-                    <div className={styles.scheduleLeft}>
+                    <BookingPreview className={styles.scheduleLeft} booking={preview(b)}>
                       <span className={styles.slotTimePill}>
-                        {formatSlotRange(b.hour)}
+                        <strong>{formatHour(b.hour)}</strong>
+                        <span>to {formatHour((b.hour + 1) % 24)}</span>
                       </span>
                       <div className={styles.scheduleInfo}>
                         <div className={styles.schedulePlayerName}>
@@ -298,13 +207,15 @@ export default async function PartnerDashboard() {
                           {isNow && <span className={styles.slotNowTag}>LIVE NOW</span>}
                         </div>
                         <div className={styles.scheduleMeta}>
-                          {b.source === 'walk_in' ? 'Walk-in' : 'Online'} • {b.code} • {b.customerPhone}
+                          <b className={styles.channel} data-online={b.source === 'online'}>{b.source === 'walk_in' ? 'Walk-in' : 'Online'}</b> {b.code} • {b.customerPhone}
                         </div>
                       </div>
-                    </div>
+                    </BookingPreview>
 
                     <div className={styles.scheduleRight}>
-                      <Badge status={b.status} />
+                      {/* "Confirmed" is the normal case, so only other states are spelled out */}
+                      {b.status !== 'confirmed' && <Badge status={b.status} />}
+                      <PayStatus booking={b} canMark={ctx.can('checkin')} />
                       {b.status === 'confirmed' && ctx.can('checkin') && (
                         <Link
                           href={`/partner/check-in?code=${b.code}`}
@@ -323,102 +234,18 @@ export default async function PartnerDashboard() {
         </div>
       </section>
 
-      {/* 6. Recent Bookings Activity Table */}
-      <section className={styles.card}>
-        <div className={styles.cardHeader}>
-          <div>
-            <h2 className={styles.cardTitle}>Recent Activity & Bookings</h2>
-            <p className={styles.cardSubtitle}>All incoming online and front-desk reservations</p>
-          </div>
-          {ctx.can('bookings') && (
-            <Link href="/partner/bookings" className={styles.actionBtnSecondary} style={{ padding: '6px 12px', fontSize: 13 }}>
-              View All Bookings <NavIcon name="external" size={14} />
-            </Link>
-          )}
-        </div>
-
-        <div {...tableScroll} className={styles.tableContainer}>
-          <table className={styles.modernTable}>
-            <thead>
-              <tr>
-                <th>Player / Customer</th>
-                <th>Slot Time</th>
-                <th>Channel</th>
-                <th>Status</th>
-                <th style={{ textAlign: 'right' }}>Total Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recent.map((b) => {
-                const initials = b.customerName
-                  .split(' ')
-                  .map((p) => p[0])
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .join('')
-                  .toUpperCase() || 'P';
-
-                return (
-                  <tr key={b.id}>
-                    <td>
-                      <div className={styles.playerCell}>
-                        <div className={styles.playerAvatar} aria-hidden="true">
-                          {initials}
-                        </div>
-                        <div>
-                          <div className={styles.playerName}>{b.customerName}</div>
-                          <div className={styles.playerContact}>{b.customerPhone}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div>
-                        <strong>{formatDate(b.date, { month: 'short', day: 'numeric' })}</strong>
-                      </div>
-                      <div style={{ fontSize: 12, color: '#6b7280' }}>
-                        {b.timeLabel}{halfNote(b.pitch, ctx.turf.halfNames)}
-                      </div>
-                    </td>
-                    <td>
-                      <span className={b.source === 'walk_in' ? styles.sourceBadgeWalkIn : styles.sourceBadgeOnline}>
-                        {b.source === 'walk_in' ? 'Walk-in Desk' : 'Online App'}
-                      </span>
-                    </td>
-                    <td>
-                      <Badge status={b.status} />
-                    </td>
-                    <td className={styles.amountCell}>
-                      {inr(b.pricing.total)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* 7. Quick Slot Blocker & Active Block Manager */}
-      <section id="block-slot" className={styles.card}>
-        <div className={styles.cardHeader}>
-          <div>
-            <h2 className={styles.cardTitle}>Manual Slot Management & Facility Holds</h2>
-            <p className={styles.cardSubtitle}>
-              Quickly block slots for offline customer phone bookings, venue maintenance, or weather emergencies
-            </p>
-          </div>
-          <Link href="/partner/slots" className={styles.actionBtnSecondary} style={{ padding: '6px 12px', fontSize: 13 }}>
-            Full Slot Calendar Grid <NavIcon name="external" size={14} />
-          </Link>
-        </div>
-
-        <QuickSlotBlocker
-          turfHours={operatingHours}
-          minDate={now.date}
-          activeBlocks={activeBlocks}
-          canManageSlots={ctx.can('slots')}
-        />
-      </section>
+      {ctx.can('bookings') && today.length > 0 && (
+        <section className={styles.till} aria-labelledby="till-title">
+          <h2 id="till-title">Today&apos;s till</h2>
+          <dl>
+            <div><dt>Cash at the desk</dt><dd>{inr(tally.cash)}</dd></div>
+            <div><dt>UPI at the desk</dt><dd>{inr(tally.upi)}</dd></div>
+            <div><dt>Balances collected</dt><dd>{inr(tally.desk)}</dd></div>
+            <div><dt>Paid online</dt><dd>{inr(tally.online)}</dd></div>
+            <div data-owed={tally.owed > 0}><dt>Still to collect</dt><dd>{inr(tally.owed)}</dd></div>
+          </dl>
+        </section>
+      )}
     </div>
   );
 }
