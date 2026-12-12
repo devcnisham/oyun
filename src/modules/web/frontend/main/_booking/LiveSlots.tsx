@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getSlotsForDate } from '@/modules/web/backend/booking-actions';
-import { istNow } from '@/modules/shared/lib/time';
+import { countOpenSlots } from '@/modules/web/backend/booking-actions';
 import type { TurfSummary } from '@/modules/shared/database/types';
 import styles from './LiveSlots.module.css';
 import UpcomingGame from './UpcomingGame';
@@ -16,20 +15,24 @@ export default function LiveSlots({ turfs }: { turfs: TurfSummary[] }) {
   useEffect(() => {
     let active = true;
     let pending = false;
-    const refresh = async (initial = false) => {
-      if (pending || (!initial && document.visibilityState === 'hidden')) return;
+    const refresh = async () => {
+      if (!active || pending || document.hidden) return;
       pending = true;
-      const date = istNow().date;
-      const ids = key ? key.split('|') : [];
-      const results = await Promise.allSettled(ids.map(id => getSlotsForDate(id, date)));
-      if (active) setSnapshot({ key, count: results.reduce((total, result) => total + (result.status === 'fulfilled' ? result.value.filter(slot => slot.available).length : 0), 0), error: results.some(result => result.status === 'rejected') });
-      pending = false;
+      try {
+        const count = await countOpenSlots(key ? key.split('|') : []);
+        if (active) setSnapshot({ key, count, error: false });
+      } catch {
+        if (active) setSnapshot({ key, count: 0, error: true });
+      } finally {
+        pending = false;
+      }
     };
-    void refresh(true);
+    // Coalesce quick filter changes and cancelled mounts.
+    const initial = window.setTimeout(refresh, 120);
     const timer = window.setInterval(() => void refresh(), 30_000);
     const visible = () => { if (document.visibilityState === 'visible') void refresh(); };
     document.addEventListener('visibilitychange', visible);
-    return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
+    return () => { active = false; window.clearTimeout(initial); window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
   }, [key]);
   const ready = snapshot?.key === key;
   const count = ready ? snapshot.count : turfs.reduce((total, turf) => total + turf.availableToday, 0);

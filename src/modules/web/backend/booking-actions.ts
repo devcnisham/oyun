@@ -78,6 +78,27 @@ import { v2Checkout } from '@/modules/web/backend/v2-checkout';
 
 /* ---------- slots ---------- */
 
+// One request per refresh. Resolve IDs against active venues before doing slot work.
+export async function countOpenSlots(ids: string[]): Promise<number> {
+  if (!Array.isArray(ids) || !ids.length) return 0;
+  const db = await getDb();
+  const requested = new Set(ids);
+  const now = istNow();
+  const holder = await deviceHolder(false);
+  const v2 = isV2SlotsActive();
+  const venues = db.turfs.filter(t => requested.has(t.id) && bookableTurf(db, t.id));
+  let total = 0;
+  for (let i = 0; i < venues.length; i += 4) {
+    const counts = await Promise.all(venues.slice(i, i + 4).map(async turf => {
+      const slots = (v2 ? await v2GetSlotsForDate(turf.id, now.date, 'full', undefined, holder) : null)
+        ?? getSlots(db, turf, now.date, now, holder, false, 'full');
+      return slots.filter(slot => slot.available).length;
+    }));
+    total += counts.reduce((sum, count) => sum + count, 0);
+  }
+  return total;
+}
+
 export async function getSlotsForDate(turfId: string, date: string, size: PitchSize = 'full', side?: PitchSide): Promise<Slot[]> {
   const db = await getDb();
   const turf = bookableTurf(db, String(turfId));
