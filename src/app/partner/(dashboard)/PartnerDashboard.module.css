@@ -1257,7 +1257,9 @@
 }
 /* Phones: drop the unseen spacers that hold the card's height on a computer */
 @media (max-width: 768px) {
-  .dashboard .greetingRow, .dashboard .heroSubtitle { display: none; }
+  /* Keep the page's heading in the tree (it is read aloud, not drawn); only the unseen spacers go */
+  .dashboard .greetingRow { height: 0; margin: 0; }
+  .dashboard .greetingRow .facilityStatusPill, .dashboard .heroSubtitle { display: none; }
   .dashboard .commandHero { row-gap: 12px; padding: 16px; }
 }
 
