@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 
 export default function AnimatedSlotCount({ value }: { value: number }) {
   const [display, setDisplay] = useState(value);
-  const current = useRef(0);
+  const current = useRef(value);
   useEffect(() => {
     const start = current.current;
+    if (start === value) return;
     const began = performance.now();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let frame: number;

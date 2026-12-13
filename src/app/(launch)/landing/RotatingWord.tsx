@@ -16,7 +16,7 @@ export default function RotatingWord({ words }: { words: string[] }) {
   const previous = step > 0 ? (step - 1) % words.length : -1;
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 768px)').matches) return;
     const timer = setInterval(() => setStep(s => s + 1), HOLD_MS);
     return () => clearInterval(timer);
   }, []);

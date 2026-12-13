@@ -92,6 +92,12 @@ async function handle(req: NextRequest) {
     return new NextResponse('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   }
 
+  // Server actions post to the address bar URL. Route them to the same booking page as the GET.
+  if (req.method === 'POST' && localPath && req.nextUrl.pathname === '/booking') {
+    const target = req.nextUrl.clone();
+    target.pathname = localPath;
+    return NextResponse.rewrite(target);
+  }
   if (req.method === 'GET' && isPrerendered(pathname)) {
     // Phones get the app-style home page, prebuilt at /m (the address bar still shows /)
     const phone = route.kind === 'next' && pathname === '/' && /Mobi|Android|iPhone|iPod/i.test(req.headers.get('user-agent') ?? '');

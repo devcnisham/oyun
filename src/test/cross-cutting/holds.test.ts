@@ -33,7 +33,7 @@ vi.mock('@/modules/shared/database/store', () => {
   };
 });
 
-import { createBookings, getSlotsForDate, holdSlots, releaseHolds } from '@/modules/web/backend/booking-actions';
+import { countOpenSlots, createBookings, getSlotsForDate, holdSlots, releaseHolds } from '@/modules/web/backend/booking-actions';
 
 const NOW = new Date('2026-10-12T04:00:00Z'); // 09:30 in India, a Monday
 const DATE = '2026-10-13';
@@ -114,4 +114,17 @@ describe('slot holds', () => {
     expect('error' in res).toBe(true);
     expect(getTestDb().bookings).toHaveLength(0);
   });
+});
+
+test('home count matches today’s slot map and ignores duplicate, unknown and inactive venues', async () => {
+  const ids = ['turf_test', 'missing', 'turf_test'];
+  const slots = await getSlotsForDate('turf_test', '2026-10-12');
+  const open = slots.filter(s => s.available);
+  expect(open.length).toBeGreaterThan(0);
+  expect(await countOpenSlots(ids)).toBe(open.length);
+  await holdSlots('turf_test', '2026-10-12', [open[0].hour]);
+  as(B);
+  expect(await countOpenSlots(ids)).toBe(open.length - 1);
+  getTestDb().turfs.find(t => t.id === 'turf_test')!.status = 'suspended';
+  expect(await countOpenSlots(ids)).toBe(0);
 });

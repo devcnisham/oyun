@@ -68,7 +68,7 @@ export default function ConsentManager() {
         <div className={styles.banner} role="dialog" aria-modal="true" aria-live="polite" aria-label="Cookie preferences">
           <div className={styles.inner} ref={card} tabIndex={-1}>
             <p>
-              We use essential cookies to hold your slots and keep you signed in. With your OK we also use analytics to see what works and make OYUN faster{adsEnabled() ? ', and Google may use cookies to show ads' : ''}.{' '}
+              Essential cookies keep you signed in and hold slots. Allow optional analytics{adsEnabled() ? ' and Google ad cookies' : ''}?{' '}
               <Link href="/privacy" prefetch={false}>Privacy policy</Link>
             </p>
             <div className={styles.actions}>

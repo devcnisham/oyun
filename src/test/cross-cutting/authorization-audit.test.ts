@@ -26,6 +26,7 @@ function files(dir: string, name: string, acc: string[] = []) {
 // Public actions: anyone can call them, so each one names the defence it relies on.
 // Every string must appear in the function body.
 const PUBLIC_ACTIONS: Record<string, { why: string; needs: string[] }> = {
+  countOpenSlots: { why: 'aggregate availability for active venues only', needs: ['bookableTurf('] },
   getSlotsForDate: { why: 'public availability of active turfs only', needs: ['bookableTurf('] },
   holdSlots: { why: 'rate limited, refused when bookings would not be saved', needs: ['throttle(', 'assertBookingsAreSaved()'] },
   releaseHolds: { why: "releases only this device's own holds", needs: ['deviceHolder(false)', 'h.holder !== holder'] },

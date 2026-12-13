@@ -27,3 +27,4 @@
 @media(max-width:760px) { .heroNames { margin:auto 24px 40px; } }
 /* Phones show two names. This also hides the extra two before the script has run. */
 @media(max-width:760px) { .nameSlot:nth-child(n+3) { display:none; } }
+@media(max-width:768px) { .heroNames a, .heroNames .nameText { font-family:system-ui,sans-serif; } }

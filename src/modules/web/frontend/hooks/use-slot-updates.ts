@@ -21,8 +21,11 @@ export function useSlotUpdates(turfId: string, date: string, onChange: () => voi
 
   useEffect(() => {
     if (!enabled) return;
+    let lastRefresh = -Infinity;
     const fire = () => {
-      if (document.visibilityState === 'visible') callback.current();
+      if (document.hidden || performance.now() - lastRefresh < 250) return;
+      lastRefresh = performance.now();
+      callback.current();
     };
 
     const poll = window.setInterval(fire, POLL_MS);
@@ -37,7 +40,7 @@ export function useSlotUpdates(turfId: string, date: string, onChange: () => voi
         .then(({ createClient }) => {
           if (cancelled) return;
           const supabase = createClient();
-          const channel = supabase.channel(slotTopic(turfId, date)).on('broadcast', { event: SLOTS_CHANGED }, () => callback.current()).subscribe();
+          const channel = supabase.channel(slotTopic(turfId, date)).on('broadcast', { event: SLOTS_CHANGED }, () => { if (!document.hidden) callback.current(); }).subscribe();
           cleanupChannel = () => void supabase.removeChannel(channel);
         })
         .catch(() => {
