@@ -1,6 +1,7 @@
 'use client';
 
-import type { MouseEvent, ReactNode } from 'react';
+import { useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import { BROWSE_URL } from '@/modules/web/frontend/launch/_ui/links';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -52,4 +53,14 @@ export default function TransitionLink({ href, className, children }: { href: st
   };
 
   return <Link prefetch={false} href={href} className={className} onClick={onClick}>{children}</Link>;
+}
+
+// Keep the landing page prerendered. A production build can also run on localhost.
+const subscribe = () => () => {};
+const isLoopback = () => ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+const serverLocal = () => process.env.NODE_ENV === 'development';
+
+export function BrowseLink({ demo, className }: { demo: boolean; className: string }) {
+  const local = useSyncExternalStore(subscribe, isLoopback, serverLocal);
+  return <TransitionLink href={demo || local ? '/booking' : BROWSE_URL} className={className}>Browse</TransitionLink>;
 }

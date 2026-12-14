@@ -132,13 +132,16 @@ jobs:
           NEXT_TELEMETRY_DISABLED: 1
       - name: Start app and run Lighthouse
         run: |
-          npx next start -p 3000 &
+          export LAUNCH_PREVIEW_KEY="$(openssl rand -hex 24)"
+          npx next start -H localhost -p 3000 &
           npx --yes wait-on@8 http://localhost:3000/robots.txt --timeout 60000
           npm run test:landing-performance
+          node scripts/check-browse-routing.mjs
           CHROME_PATH="$(node -p 'require("@playwright/test").chromium.executablePath()')" npm run test:lighthouse
         env:
           NEXT_TELEMETRY_DISABLED: 1
           DATA_DIR: .lighthouse-data
+          ALLOW_HTTP: "true"
           # Keep the homepage budget at 90 and use a fixed runner image and browser for the audit.
           LH_MIN_PERFORMANCE: '0.55'
           LH_MIN_HOME_PERFORMANCE: '0.90'

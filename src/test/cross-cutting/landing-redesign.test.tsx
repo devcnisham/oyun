@@ -11,6 +11,18 @@ describe('redesigned landing page', async () => {
   const html = renderToStaticMarkup(await LandingPage());
   const turfs = await listPublicTurfs();
 
+  it.each([['false', '/arenas'], ['true', '/booking']])('renders both Browse links with DEMO_MODE=%s', async (demo, target) => {
+    vi.stubEnv('DEMO_MODE', demo);
+    try {
+      const markup = renderToStaticMarkup(await LandingPage());
+      const links = markup.match(/<a\b[^>]*>Browse<\/a>/g) ?? [];
+      expect(links).toHaveLength(2);
+      for (const link of links) expect(link).toContain(`href="${target}"`);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('has one h1 and the new headline', () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     // Each word is wrapped for the reveal animation, so compare the text without tags
