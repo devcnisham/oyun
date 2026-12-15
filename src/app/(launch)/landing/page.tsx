@@ -10,7 +10,8 @@ import JsonLd from '@/modules/web/frontend/JsonLd';
 import { organizationSchema, websiteSchema } from '@/modules/web/lib/schema';
 import { absoluteUrl, SITE_CITY } from '@/modules/web/lib/site';
 import styles from './landing.module.css';
-import TransitionLink from './TransitionLink';
+import TransitionLink, { BrowseLink } from './TransitionLink';
+import { demoMode } from '@/modules/shared/backend/demo';
 import HeroNames from './HeroNames';
 import { heroVenues } from './hero-venues';
 import RotatingWord from './RotatingWord';
@@ -49,7 +50,7 @@ export default async function LandingPage() {
     <JsonLd data={[organizationSchema(settings.supportEmail, settings.supportPhone), websiteSchema(), venueList]} />
     <header className={styles.header}>
       <Link prefetch={false} href="/" className={styles.brand} aria-label="OYUN home"><Image src="/oyun-icon.svg" width={36} height={36} alt="" /><span>OYUN</span></Link>
-      <nav aria-label="Landing navigation"><Link prefetch={false} href="/about">About us</Link><TransitionLink href="/lets-partner">Partner</TransitionLink><TransitionLink href="/booking" className={styles.button}>Browse</TransitionLink></nav>
+      <nav aria-label="Landing navigation"><Link prefetch={false} href="/about">About us</Link><TransitionLink href="/lets-partner">Partner</TransitionLink><BrowseLink demo={demoMode()} className={styles.button} /></nav>
     </header>
     <main id="main">
       {/* Start the hero download before the markup that uses it is parsed: one preload per picture source that a browser can pick */}
@@ -63,7 +64,7 @@ export default async function LandingPage() {
           <source type="image/webp" srcSet="/landing/night-football-640.webp 640w, /landing/night-football-960.webp 960w, /landing/night-football-1440.webp 1440w, /landing/night-football-2200.webp 2200w" sizes="(max-width: 1440px) 100vw, 1440px" />
           <Image src="/landing/night-football.jpg" alt="An aerial view of a floodlit football pitch at night" fill unoptimized loading="eager" fetchPriority="high" className={styles.heroPhoto} />
         </picture>
-        <div className={styles.heroContent}><h1 id="landing-title"><span className={styles.mobileTitle}>Find your pitch.<br /><em>Play your way.</em></span><span className={styles.animatedTitle}>{revealWords('Find your', 0)}{' '}<span className={`${styles.word} ${styles.rotatorMask}`}><span style={{ animationDelay: '220ms' }}><RotatingWord words={['pitch.', 'court.', 'turf.', 'game.']} /></span></span><br /><em>{revealWords('Play your way.', 3)}</em></span></h1><div className={styles.actions}><TransitionLink href="/booking" className={styles.lightButton}>Browse</TransitionLink><TransitionLink href="/lets-partner" className={styles.outlineButton}>Partner</TransitionLink></div></div>
+        <div className={styles.heroContent}><h1 id="landing-title"><span className={styles.mobileTitle}>Find your pitch.<br /><em>Play your way.</em></span><span className={styles.animatedTitle}>{revealWords('Find your', 0)}{' '}<span className={`${styles.word} ${styles.rotatorMask}`}><span style={{ animationDelay: '220ms' }}><RotatingWord words={['pitch.', 'court.', 'turf.', 'game.']} /></span></span><br /><em>{revealWords('Play your way.', 3)}</em></span></h1><div className={styles.actions}><BrowseLink demo={demoMode()} className={styles.lightButton} /><TransitionLink href="/lets-partner" className={styles.outlineButton}>Partner</TransitionLink></div></div>
         <HeroNames venues={heroVenues(listed)} />
       </section>
       {picks.length > 0 && <section className={styles.venues} aria-label="Venues"><div className={styles.offersHead}><div><p className={styles.eyebrow}>Make room for play</p></div><Link prefetch={false} href="/arenas" className={styles.textLink}>See all {turfs.length} venues</Link></div>
