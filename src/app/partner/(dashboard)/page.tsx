@@ -10,6 +10,7 @@ import BannerOverview from '@/modules/shared/frontend/dash/BannerOverview';
 import RollingNumber from '@/modules/shared/frontend/dash/RollingNumber';
 import PayStatus from '@/modules/partner/frontend/PayStatus';
 import BookingPreview from '@/modules/partner/frontend/BookingPreview';
+import BlockSlotPopup from '@/modules/partner/frontend/BlockSlotPopup';
 import WalkInPopup from '@/modules/partner/frontend/WalkInPopup';
 import styles from './PartnerDashboard.module.css';
 
@@ -92,9 +93,11 @@ export default async function PartnerDashboard() {
             </WalkInPopup>
           )}
           {ctx.can('slots') && (
-            <Link href="/partner/slots" className={`${styles.actionBtnSecondary} ${styles.btnAmber}`}>
-              <NavIcon name="lock" size={16} /> Block Slot
-            </Link>
+            <BlockSlotPopup
+              className={`${styles.actionBtnSecondary} ${styles.btnAmber}`}
+              today={now.date}
+              slots={operatingHours.map(hour => ({ hour, label: formatSlotRange(hour) }))}
+            />
           )}
         </div>
         <BannerOverview />
