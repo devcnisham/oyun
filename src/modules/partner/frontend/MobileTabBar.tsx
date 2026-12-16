@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import NavIcon from '@/modules/shared/frontend/dash/NavIcon';
 import styles from '@/modules/partner/frontend/MobileTabBar.module.css';
 
@@ -18,54 +18,52 @@ export interface TabSection extends TabItem {
 }
 
 // App-style bottom tab bar for phones: the most used pages plus "More", which opens a sheet with every page
-// grouped like the desktop menu, then Settings, help and log out
+// Settings includes Help and FAQ.
 export default function MobileTabBar({ items, sections, logout }: { items: TabItem[]; sections: TabSection[]; logout: () => Promise<void> }) {
   const pathname = usePathname();
-  // the sheet is keyed to the page it was opened on, so navigating closes it
-  const [openOn, setOpenOn] = useState<string | null>(null);
-  const open = openOn === pathname;
-  const isActive = (href: string) => (href === '/partner' ? pathname === href : pathname.startsWith(href));
+  const sheet = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const isActive = (href: string) => pathname === href || (href !== '/partner' && pathname.startsWith(href + '/'));
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenOn(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+    const desktop = window.matchMedia('(min-width: 769px)');
+    const close = () => sheet.current?.close();
+    close();
+    desktop.addEventListener('change', close);
+    return () => desktop.removeEventListener('change', close);
+  }, [pathname]);
 
   return (
     <>
-      {open && <button type="button" className={styles.backdrop} aria-label="Close menu" onClick={() => setOpenOn(null)} />}
-      {open && (
-        <div className={styles.sheet} role="dialog" aria-label="All pages">
-          <div className={styles.grab} aria-hidden />
-          <div className={styles.groups}>
-            {sections.map((section) => (
-              <section key={section.href} className={styles.group}>
-                <Link href={section.href} className={`${styles.groupMain} ${isActive(section.href) ? styles.active : ''}`}>
-                  <NavIcon name={section.icon} size={20} />
-                  <span>{section.label}</span>
-                </Link>
-                {section.children && section.children.length > 0 && (
-                  <div className={styles.subs}>
-                    {section.children.map((child) => (
-                      <Link key={child.href} href={child.href} className={`${styles.sub} ${isActive(child.href) ? styles.active : ''}`}>{child.label}</Link>
-                    ))}
-                  </div>
-                )}
-              </section>
+      <dialog ref={sheet} className={styles.sheet} aria-label="All pages"
+        onClose={() => setOpen(false)}
+        onClick={event => {
+          if (event.target === event.currentTarget || (event.target instanceof Element && event.target.closest('a'))) sheet.current?.close();
+        }}>
+        <div className={styles.panel}>
+          <div className={styles.heading}>
+            <h2>Partner menu</h2>
+            <button type="button" aria-label="Close menu" onClick={() => sheet.current?.close()}><NavIcon name="close" size={20} /></button>
+          </div>
+          <div className={styles.links}>
+            {sections.flatMap(section => [section, ...(section.children ?? [])]).filter(item => !items.some(tab => tab.href === item.href)).map(item => (
+              <Link key={item.href} href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+                <NavIcon name={item.icon} size={25} />
+                <span>{item.label}</span>
+              </Link>
             ))}
+            <Link href="/partner/profile" aria-current={isActive('/partner/profile') ? 'page' : undefined}><NavIcon name="settings" size={25} /><span>Settings</span></Link>
           </div>
-          <div className={styles.account}>
-            <Link href="/partner/profile" className={styles.accountLink}><NavIcon name="settings" size={18} /> Settings</Link>
-            <Link href="/faq" className={styles.accountLink}><NavIcon name="site" size={18} /> Help &amp; FAQ</Link>
-            <form action={logout}>
-              <button type="submit" className={styles.accountLink}>Log out</button>
-            </form>
-          </div>
+          <form action={logout}>
+            <button type="submit" className={styles.logout}>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5" />
+              </svg>
+              Log out
+            </button>
+          </form>
         </div>
-      )}
+      </dialog>
       <nav className={`${styles.bar} noPrint`} aria-label="Main">
         {items.map((item) => (
           <Link key={item.href} href={item.href} className={`${styles.tab} ${isActive(item.href) ? styles.active : ''}`} aria-current={isActive(item.href) ? 'page' : undefined}>
@@ -73,7 +71,7 @@ export default function MobileTabBar({ items, sections, logout }: { items: TabIt
             <span>{item.label}</span>
           </Link>
         ))}
-        <button type="button" className={`${styles.tab} ${open ? styles.active : ''}`} aria-expanded={open} onClick={() => setOpenOn(open ? null : pathname)}>
+        <button type="button" className={`${styles.tab} ${open ? styles.active : ''}`} aria-expanded={open} aria-haspopup="dialog" onClick={() => { sheet.current?.showModal(); setOpen(true); }}>
           <NavIcon name="menu" size={22} />
           <span>More</span>
         </button>
