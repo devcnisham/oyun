@@ -169,9 +169,6 @@ export default async function PartnerLayout({ children, modal }: { children: Rea
             {ctx.can('bookings') && (
               <BookingSearch className={styles.headerSearch} />
             )}
-            <form action={logout.bind(null, 'partner')} className={styles.phoneLogout}>
-              <button type="submit" className="btn btn--secondary btn--sm">Log Out</button>
-            </form>
           </div>
         </header>
         <div className={styles.content}><OverviewProvider value={overview}>{children}</OverviewProvider></div>

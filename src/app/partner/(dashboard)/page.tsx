@@ -168,9 +168,9 @@ export default async function PartnerDashboard() {
         <div className={styles.card}>
           <div className={styles.cardHeader}>
             <div>
-              <h2 className={styles.cardTitle}>Today&apos;s Bookings Schedule</h2>
+              <h2 className={styles.cardTitle}>Today&apos;s bookings</h2>
               <p className={styles.cardSubtitle}>
-                {today.length} total reservations scheduled for today
+                {today.length} {today.length === 1 ? 'reservation' : 'reservations'}
               </p>
             </div>
             {ctx.can('checkin') && (

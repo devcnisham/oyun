@@ -13,6 +13,7 @@ export default async function ProfilePage() {
     <div className={dash.page}>
       <PageHeader title="Profile & settings" desc="Your own details and password. Turf, pricing and business settings are on their own pages." />
 
+      <Link className={`${dash.btn} ${dash.btnSecondary}`} href="https://www.oyun.co.in/faq">Help &amp; FAQ</Link>
       <div className={dash.grid2}>
         <div className={dash.card}>
           <div className={dash.cardHeader}>
