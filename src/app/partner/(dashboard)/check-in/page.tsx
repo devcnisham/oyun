@@ -4,6 +4,7 @@ import { requirePartner } from '@/modules/shared/backend/partner-auth';
 import { checkInBooking, markNoShow } from '@/modules/partner/backend/partner-actions';
 import { getDb } from '@/modules/shared/database/store';
 import { addDays, formatDate, formatDateTime, formatSlotRange, isSlotInPast, istNow, parseHour } from '@/modules/shared/lib/time';
+import MissedCheckIns from '@/modules/partner/frontend/check-in/MissedCheckIns';
 import CheckInDesk from '@/modules/partner/frontend/check-in/CheckInDesk';
 import { halfNote } from '@/modules/shared/lib/pricing';
 import { balanceDue } from '@/modules/shared/lib/reports';
@@ -112,7 +113,7 @@ export default async function CheckInPage({ searchParams }: { searchParams?: Pro
           {pendingNoShows.length === 0 ? (
             <p className={dash.empty}>All caught up.</p>
           ) : (
-            <div className={dash.list}>
+            <MissedCheckIns>
               {pendingNoShows.slice(0, 15).map((b) => (
                 <div key={b.id} className={dash.listItem}>
                   <div>
@@ -125,7 +126,7 @@ export default async function CheckInPage({ searchParams }: { searchParams?: Pro
                   </ActionForm>
                 </div>
               ))}
-            </div>
+            </MissedCheckIns>
           )}
         </div>
 
