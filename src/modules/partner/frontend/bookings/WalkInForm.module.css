@@ -10,7 +10,7 @@
 .chip:hover { border-color: #4a0000; }
 .chip:has(input:checked) { border-color: #4a0000; background: #4a0000; color: #fff; }
 .chip:has(input:checked) span { color: #f1b8b0; }
-.chip:has(input:focus-visible) { outline: 3px solid #f1b8b0; outline-offset: 1px; }
+.chip:has(input:focus-visible) { outline: 2px solid #6e6e73; outline-offset: 1px; }
 button.book { width: 100%; min-height: 54px; font-size: 16px; }
 p.note { margin: -6px 0 0; text-align: center; }
 @media (prefers-reduced-motion: no-preference) {

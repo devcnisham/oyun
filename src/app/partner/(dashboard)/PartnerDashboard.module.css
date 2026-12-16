@@ -1138,8 +1138,8 @@
 .dayHours li[data-state='booked'] span { color: #4a0000; font-weight: 800; }
 .dayHours li[data-state='blocked'] > * { background: repeating-linear-gradient(135deg, #ffffff14 0 6px, transparent 6px 12px); }
 .dayHours li[data-state='past'] > * { opacity: .55; }
-.dayHours li[data-now] > * { outline: 2px solid #f1b8b0; outline-offset: 1px; }
-.dayHours a:focus-visible { outline: 2px solid #f1b8b0; outline-offset: 2px; }
+.dayHours li[data-now] > * { outline: 2px solid #6e6e73; outline-offset: 1px; }
+.dayHours a:focus-visible { outline: 2px solid #6e6e73; outline-offset: 2px; }
 
 .dashboard .kpiCard { border: 0; border-radius: 24px; padding: 24px; background: #fff; box-shadow: 0 1px 0 #e9e3de; }
 .dashboard .kpiIconBox { display: none; }
@@ -1328,5 +1328,5 @@
 .tlTrack li[data-state='in'] > * { border-color: #12805c; background: #effcf4; }
 .tlTrack li[data-state='blocked'] > * { background: repeating-linear-gradient(135deg, #f4f1ed 0 6px, #fff 6px 12px); }
 .tlTrack li[data-state='past'] > * { opacity: .5; }
-.tlTrack li[data-now] > * { box-shadow: 0 0 0 3px #f1b8b0; border-color: #4a0000; }
-.tlTrack a:focus-visible, .tlTrack li > a:focus-visible { outline: 3px solid #eaa6ad; outline-offset: 2px; }
+.tlTrack li[data-now] > * { box-shadow: 0 0 0 3px #6e6e73; border-color: #6e6e73; }
+.tlTrack a:focus-visible, .tlTrack li > a:focus-visible { outline: 2px solid #6e6e73; outline-offset: 2px; }

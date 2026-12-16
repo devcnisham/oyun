@@ -93,5 +93,5 @@
   .links a[aria-current], .links a[aria-current] svg { background: #4a0000; color: white; }
   .logout { width: 100%; justify-content: center; color: #a41420; background: #fff3f3; border: 1px solid #efc4c7; cursor: pointer; font-weight: 750; font-size: 15px; }
   .sheet a:active, .sheet button:active { opacity: .75; }
-  .sheet :focus-visible, .tab:focus-visible { outline: 2px solid #bb5360; outline-offset: -2px; }
+  .sheet :focus-visible, .tab:focus-visible { outline: 2px solid #6e6e73; outline-offset: -2px; }
 }
