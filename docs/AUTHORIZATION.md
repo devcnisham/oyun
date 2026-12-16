@@ -80,10 +80,12 @@ Every exported action calls `requireAdmin()` before touching data: approve and r
 
 | Area | Guard |
 | --- | --- |
-| `/admin/*` | `proxy.ts` cookie check, then `admin/(dashboard)/layout.tsx` verifies the admin session; only `/admin/login` is outside |
+| `/admin/*` | `proxy.ts` cookie check, then `admin/(dashboard)/layout.tsx` verifies the admin session; `/admin/login` and its OAuth callback are outside |
 | `/partner/*` | `proxy.ts` cookie check, then `requirePartner()` in the layout; each page asks for its permission (table in the audit test); the calendar needs `bookings` |
 | Player pages | `/bookings`, `/profile`, `/saved`, `/settings` read the signed-in account or device data; ticket and invoice pages are capability links by booking id with the phone masked |
 
 ## Known gaps
 
 Cancelling or reviewing an anonymous ticket needs the booking phone number as well as the unguessable id (P9-05); wallet and booking identity still trust a typed phone number without Clerk (P9-03); admin is one credential with no MFA (P9-09). See `docs/SECURITY.md`.
+
+Admin Google sign-in at `/api/admin/sso` requires an active Clerk session, a verified primary email matching the designated admin address and a verified Google account for that same address. Clerk impersonation is denied.

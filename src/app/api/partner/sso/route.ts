@@ -5,7 +5,7 @@ import { partnerSubjectForEmail } from '@/modules/partner/backend/partner-social
 import { createSession } from '@/modules/shared/backend/session';
 import { getDb } from '@/modules/shared/database/store';
 
-// Where Clerk sends a partner after Google or Apple sign-in. If the verified email belongs to a partner an admin has
+// Where Clerk sends a partner after Google sign-in. If the verified email belongs to a partner an admin has
 // approved, the normal partner session starts; otherwise they are told how to apply. Never trusts an unverified email.
 export async function GET(req: Request) {
   const go = (path: string) => NextResponse.redirect(new URL(path, req.url));

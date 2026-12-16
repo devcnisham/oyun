@@ -22,7 +22,7 @@ const copy = {
   },
 };
 
-// `social` is the Google / Apple block (Clerk), shown above the password form; `mode="signup"` shows only that block
+// `social` is the Google sign-in block (Clerk), shown above the password form; `mode="signup"` shows only that block
 export default async function LoginScreen({ role, social, mode = 'login' }: { role: Role; social?: ReactNode; mode?: 'login' | 'signup' }) {
   await connection(); // render per request (reads login settings at runtime)
   const c = copy[role];
@@ -59,7 +59,7 @@ export default async function LoginScreen({ role, social, mode = 'login' }: { ro
         <div className={styles.loginCard}>
           <div className={styles.loginHeader}>
             <h2>{signup ? 'Create your partner account' : 'Welcome Back'}</h2>
-            <p>{signup ? 'Sign up with Google or Apple. Your venue goes live once we approve your application.' : c.subtitle}</p>
+            <p>{signup ? 'Sign up with Google. Your venue goes live once we approve your application.' : c.subtitle}</p>
           </div>
 
           {social}

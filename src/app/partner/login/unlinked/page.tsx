@@ -8,7 +8,7 @@ import styles from '@/modules/shared/frontend/auth/LoginScreen.module.css';
 
 export const metadata: Metadata = { title: 'No partner account yet' };
 
-// Shown after a Google or Apple sign-in whose email is not an approved partner
+// Shown after a Google sign-in whose email is not an approved partner
 export default async function UnlinkedPage() {
   await connection();
   const user = clerkEnabled ? await currentUser() : null;
