@@ -149,9 +149,6 @@ export default async function PartnerLayout({ children, modal }: { children: Rea
           <div className={styles.headerTitle}>
             {/* With several venues the switcher beside this already names the one you are on */}
             {ctx.turfs.length === 1 && <p className={styles.greeting}>{ctx.turf.name}</p>}
-            <span className={styles.openState} data-open={turfHours(ctx.turf).includes(now.hour)}>
-              {turfHours(ctx.turf).includes(now.hour) ? 'Open' : 'Closed'}
-            </span>
             {ctx.turfs.length > 1 && (
               <div className={styles.turfName}>
                 <ActionForm action={switchTurf} inline>

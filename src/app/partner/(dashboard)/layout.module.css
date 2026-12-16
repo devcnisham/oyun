@@ -165,18 +165,12 @@
 }
 @keyframes card-flip { from { opacity: 0; transform: perspective(700px) rotateX(-100deg); } }
 
-.openState { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #f1ebe7; color: #4a3b37; font-size: 12px; font-weight: 750; white-space: nowrap; }
-.openState::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #8a7a75; }
-.openState[data-open='true'] { background: #dcfae6; color: #05603a; }
-.openState[data-open='true']::before { background: #12805c; }
-@media (max-width: 768px) { .openState { grid-column: 1 / -1; justify-self: start; font-size: 11px; } }
 /* Phones: name and status stacked on the left, Log Out on the right */
 @media (max-width: 768px) {
   .header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: 6px; }
   .header .headerTitle { display: grid; justify-items: start; gap: 6px; grid-column: 1; margin: 0; }
   .header .headerActions { grid-column: 2; grid-row: 1; }
   .header .turfName { grid-row: auto; grid-column: 1; width: 100%; }
-  .openState { grid-column: auto; padding: 4px 10px; }
   /* The scoreboard fits any phone: labels wrap, figures shrink */
   .overview { width: 100%; max-width: 100%; }
   .overview li { min-width: 0; padding: 12px 2px; }

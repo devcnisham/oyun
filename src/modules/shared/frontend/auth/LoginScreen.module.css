@@ -303,3 +303,21 @@
 [data-role='partner'] :global(.cl-socialButtonsBlockButton),
 [data-role='partner'] :global(.cl-socialButtonsIconButton) { background: #fff; border-color: #fff; color: #141414; }
 [data-role='partner'] :global(.cl-socialButtonsBlockButtonText) { color: #141414; }
+
+.googleButton {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid #e4ddd7;
+  border-radius: 12px;
+  background: #fff;
+  color: #241d1b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.googleButton:disabled {
+  cursor: wait;
+  opacity: .65;
+}
