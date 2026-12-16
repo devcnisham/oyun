@@ -84,12 +84,13 @@ jobs:
           sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
           supabase db start
 
+      # Same pinned image as CI, pulled from the AWS mirror so a Docker Hub rate limit cannot fail the backup
       - name: Restore into the scratch database and compare row counts
         run: >-
           docker run --rm --network host
           -v "$PWD":/w -v "$RUNNER_TEMP/backup":/backup:ro -w /w
           -e PGHOST=127.0.0.1 -e PGPORT=54322 -e PGUSER=postgres -e PGPASSWORD=postgres -e PGDATABASE=postgres
-          postgres:17@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3
+          public.ecr.aws/docker/library/postgres:17@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3
           bash scripts/backup/verify-restore.sh /backup
 
       - name: Remove the plain backup files
