@@ -93,6 +93,7 @@ describe('API and file routes', () => {
     'src/app/api/cron/retention-purge/route.ts': ['runRetentionPurge(', 'requireCronSecret('],
     'src/app/api/monitoring/double-bookings/route.ts': ['sharedRateLimit(', 'detectDoubleBookings('],
     'src/app/api/partner/payouts/[id]/statement/route.ts': ["!ctx || !ctx.can('payouts')", 'payout.partnerId !== ctx.partner.id'],
+    'src/app/api/admin/sso/route.ts': ['await auth()', 'await currentUser()', 'verifiedEmail', 'googleAccount'],
     'src/app/api/partner/sso/route.ts': ['partnerSubjectForEmail(', "verification?.status !== 'verified'", 'clerkEnabled'],
     'src/app/api/partner/upload/route.ts': ['getPartnerContext()', "getSessionSubject('admin')"],
     'src/app/api/student-id/route.ts': ['isSameOrigin(', 'sharedRateLimit(', 'existing.accountId !== accountId', 'studentIdFileError('],
@@ -147,8 +148,8 @@ describe('dashboard pages', () => {
   test('every admin page sits under the dashboard layout that checks the admin session', () => {
     const pages = files('src/app/admin', 'page.tsx');
     const guarded = pages.filter((p) => p.startsWith('src/app/admin/(dashboard)/'));
-    // the only page outside the guarded group is the login screen
-    expect(pages.filter((p) => !guarded.includes(p))).toEqual(['src/app/admin/login/page.tsx']);
+    // The OAuth callback exchanges Clerk login state and renders no dashboard data.
+    expect(pages.filter((p) => !guarded.includes(p))).toEqual(['src/app/admin/login/page.tsx', 'src/app/admin/login/sso-callback/page.tsx'].sort());
     expect(read('src/app/admin/(dashboard)/layout.tsx')).toContain("!(await hasSession('admin'))");
   });
 });
