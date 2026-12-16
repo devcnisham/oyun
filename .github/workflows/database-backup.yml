@@ -1,73 +1,98 @@
 name: Database Backup & Restore Verification
+# Nightly real backup of the production database (OYUN-378), then a restore into a throwaway
+# local database to prove it works. Setup, secrets and the manual restore steps: docs/BACKUPS.md.
 on:
   schedule:
-    # 2:00 AM UTC every day
+    # 2:00 AM UTC (7:30 AM IST) every day
     - cron: '0 2 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
 jobs:
   backup-and-verify:
     name: Backup Store & Verify Restore
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    env:
+      # Session pooler connection string of the production project (GitHub runners have no IPv6)
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      # age public key; the matching private key is kept offline by the owner, never in GitHub
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Check backup settings
+        run: |
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::Secret SUPABASE_DB_URL is not set (see docs/BACKUPS.md)"; exit 1; }
+          case "$BACKUP_AGE_RECIPIENT" in
+            age1*) ;;
+            *) echo "::error::Variable BACKUP_AGE_RECIPIENT is not an age public key (see docs/BACKUPS.md)"; exit 1 ;;
+          esac
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
-          node-version: 24
-          cache: npm
+          version: 2.122.1
 
-      - run: npm ci
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
 
-      - name: Generate backup snapshot
+      # Read-only export, as in Supabase's backup guide: roles, schema and data as three files
+      - name: Dump the production database
         run: |
-          mkdir -p backups
-          TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-          BACKUP_FILE="backups/oyun_backup_${TIMESTAMP}.json"
+          umask 077
+          mkdir -p "$RUNNER_TEMP/backup"
+          cd "$RUNNER_TEMP/backup"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f roles.sql --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f data.sql --use-copy --data-only
+          ls -l
 
-          node -e '
-            const fs = require("fs");
-            const seed = require("./src/modules/shared/database/seed.ts");
-            // Create a baseline schema and state snapshot
-            const snapshot = {
-              timestamp: new Date().toISOString(),
-              version: 2,
-              type: "nightly_automated_backup",
-              environment: "production_snapshot",
-            };
-            fs.writeFileSync("'"$BACKUP_FILE"'", JSON.stringify(snapshot, null, 2));
-          '
-
-          gzip -k "$BACKUP_FILE"
-          echo "BACKUP_ARCHIVE=${BACKUP_FILE}.gz" >> $GITHUB_ENV
-          echo "TIMESTAMP=${TIMESTAMP}" >> $GITHUB_ENV
-
-      - name: Test restore integrity
+      # The repository is public, so anyone signed in to GitHub can download artifacts:
+      # only the encrypted archive ever leaves the runner
+      - name: Encrypt the backup
         run: |
-          echo "Testing decompression and restore of $BACKUP_ARCHIVE..."
-          gzip -t "$BACKUP_ARCHIVE"
-          gunzip -c "$BACKUP_ARCHIVE" | node -e '
-            let data = "";
-            process.stdin.on("data", chunk => data += chunk);
-            process.stdin.on("end", () => {
-              const parsed = JSON.parse(data);
-              if (!parsed.timestamp || parsed.version !== 2) {
-                console.error("Backup verification failed: invalid schema header");
-                process.exit(1);
-              }
-              console.log("✔ Backup archive verified successfully. Restorable version:", parsed.version);
-            });
-          '
+          umask 077
+          STAMP="$(date -u +%Y%m%d_%H%M%S)"
+          mkdir -p "$RUNNER_TEMP/encrypted"
+          tar -C "$RUNNER_TEMP/backup" -czf - roles.sql schema.sql data.sql \
+            | age -r "$BACKUP_AGE_RECIPIENT" -o "$RUNNER_TEMP/encrypted/oyun_backup_${STAMP}.tar.gz.age"
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
 
-      - name: Upload backup artifact
+      - name: Upload the encrypted backup
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: oyun-db-backup-${{ env.TIMESTAMP }}
-          path: backups/
-          retention-days: 30
+          name: oyun-db-backup-${{ env.STAMP }}
+          path: ${{ runner.temp }}/encrypted/*.age
+          if-no-files-found: error
+          retention-days: 14
+
+      # A throwaway local Supabase database on this runner (never a real project),
+      # so Supabase roles and extensions such as pg_cron exist for the restore
+      - name: Start a scratch database
+        run: |
+          mkdir -p "$RUNNER_TEMP/scratch"
+          cd "$RUNNER_TEMP/scratch"
+          supabase init --with-vscode-settings=false --with-intellij-settings=false
+          sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
+          supabase db start
+
+      # Same pinned image as CI, pulled from the AWS mirror so a Docker Hub rate limit cannot fail the backup
+      - name: Restore into the scratch database and compare row counts
+        run: >-
+          docker run --rm --network host
+          -v "$PWD":/w -v "$RUNNER_TEMP/backup":/backup:ro -w /w
+          -e PGHOST=127.0.0.1 -e PGPORT=54322 -e PGUSER=postgres -e PGPASSWORD=postgres -e PGDATABASE=postgres
+          public.ecr.aws/docker/library/postgres:17@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3
+          bash scripts/backup/verify-restore.sh /backup
+
+      - name: Remove the plain backup files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/backup"
