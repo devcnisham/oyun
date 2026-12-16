@@ -58,7 +58,7 @@
 .headerActions :global(.btn) { min-height: 44px; border-radius: 12px; border: 1px solid var(--border); background: #fff; color: #625955; box-shadow: none; font-size: 12px; padding-inline: 16px; }
 .headerActions :global(.btn):hover { background: #fff1f2; color: #9e0a0a; border-color: #f3c8cc; }
 .headerSearch input { width: 200px; height: 44px; padding: 0 14px; font-size: 13px; background: #faf9f7; border: 1px solid var(--border); border-radius: 12px; }
-.headerSearch input:focus { outline: 3px solid #f3c8cc; border-color: #6e6e73; }
+.headerSearch input:focus { outline: 2px solid #6e6e73; border-color: #6e6e73; }
 .content { width: 100%; max-width: 1600px; margin: 0 auto; padding: 32px; flex: 1; animation: enter .35s ease both; }
 .content > * { min-width: 0; }
 .content :global(.btn) { min-height: 44px; }
@@ -67,7 +67,7 @@
 .hideMenu { margin-top: auto; width: 100%; padding: 10px 14px; gap: 10px; border-radius: 12px; background: rgb(255 255 255 / 7%); color: #f0dcdc; font-size: 12px; }
 .mobileHeader, .mobileMenuToggle, .mobileMenuOverlay, .closeBtn { display: none; }
 .slotBlockerForm { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 24px; align-items: flex-end; }
-.layout :is(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid #eaa6ad; outline-offset: 3px; }
+.layout :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid #6e6e73; outline-offset: 3px; }
 @keyframes enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 @media (min-width: 769px) {
   :global(html[data-sidebar='hidden']) .sidebar { width: 84px; }
@@ -180,6 +180,6 @@
 
 /* Search stays on every screen: a field in the bar, or its own full-width row on phones */
 .headerSearch input { border-radius: 999px; padding-inline: 18px; }
-.headerSearch input:focus { border-color: #4a0000; outline-color: #f1b8b0; }
+.headerSearch input:focus { border-color: #6e6e73; outline-color: #6e6e73; }
 @media (max-width: 1100px) { .headerSearch input { width: 180px; } }
 @media (max-width: 768px) { .header .headerActions { gap: 8px; } }

@@ -561,7 +561,7 @@
 :global([data-partner]) .btnDanger:hover { background: #fef3f2; }
 :global([data-partner]) .btnSm { padding-inline: 14px; }
 :global([data-partner]) :is(.input, .select, .textarea) { min-height: 50px; border-width: 1.5px; border-radius: 14px; background: #faf9f7; }
-:global([data-partner]) :is(.input, .select, .textarea):focus { outline: 3px solid #f1b8b0; border-color: #4a0000; background: #fff; }
+:global([data-partner]) :is(.input, .select, .textarea):focus { outline: 2px solid #6e6e73; border-color: #6e6e73; background: #fff; }
 :global([data-partner]) .label { font-size: 13px; }
 :global([data-partner]) .check input { width: 18px; height: 18px; accent-color: #4a0000; }
 :global([data-partner]) .table th { text-transform: none; letter-spacing: 0; font-size: 13px; background: #f4f1ed; color: #625955; }
@@ -610,7 +610,9 @@
 :global([data-partner]) .switch::after { content: ''; position: absolute; left: 3px; top: 50%; width: 20px; height: 20px; translate: 0 -50%; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: left .2s; }
 :global([data-partner]) .switch:has(input:checked)::before { background: #4a0000; }
 :global([data-partner]) .switch:has(input:checked)::after { left: 21px; }
-:global([data-partner]) .switch:has(input:focus-visible)::before { outline: 3px solid #eaa6ad; outline-offset: 2px; }
+:global([data-partner]) .switch:has(input:focus-visible)::before { outline: 2px solid #6e6e73; outline-offset: 2px; }
 .stickyActions { position: sticky; bottom: 12px; z-index: 5; justify-content: flex-end; margin-top: 8px; padding: 10px; border-radius: 999px; background: rgb(255 255 255 / .92); box-shadow: 0 8px 30px rgb(26 15 14 / .18); backdrop-filter: blur(8px); }
 @media (max-width: 768px) { .stickyActions { bottom: calc(88px + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) { :global([data-partner]) .switch::before, :global([data-partner]) .switch::after { transition: none; } }
+
+:global([data-partner]) :is(.btn, .tab):focus-visible { outline: 2px solid #6e6e73; }

@@ -1,6 +1,6 @@
 .trigger { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .trigger::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
-.trigger:focus-visible::after { outline: 3px solid #eaa6ad; outline-offset: 2px; }
+.trigger:focus-visible::after { outline: 2px solid #6e6e73; outline-offset: 2px; }
 
 /* A match ticket: when and who on the wine half, tear line, then the code to show at the gate */
 dialog.ticket { width: min(400px, calc(100vw - 24px)); background: #fff; }
