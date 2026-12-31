@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { OyunLoader } from '@/modules/shared/frontend/OyunMotion';
 import Link from 'next/link';
 import { submitApplication } from '@/modules/web/backend/booking-actions';
-import { STEP_FIELDS, validateApplication, type FieldErrors } from '@/modules/web/lib/validation/application';
+import { STEP_FIELDS, validateApplication, weekendEveningRate, type FieldErrors } from '@/modules/web/lib/validation/application';
 import PartnerBenefits from '@/modules/web/frontend/main/list-turf/PartnerBenefits';
 import ListingSubmitted from '@/modules/web/frontend/main/list-turf/ListingSubmitted';
 import { amenitiesOptions, EMPTY_FORM, mangaloreAreas, type ListingForm } from '@/modules/web/frontend/main/list-turf/listing-options';
@@ -25,6 +25,8 @@ export default function ListTurfPage() {
   const [website, setWebsite] = useState('');
   const [otherWhatsapp, setOtherWhatsapp] = useState(false);
   const [formData, setFormData] = useState<ListingForm>(EMPTY_FORM);
+  const [otherArea, setOtherArea] = useState('');
+  const heading = useRef<HTMLHeadingElement>(null);
 
   const venueOptions = venueOptionsFor(formData.sport);
 
@@ -38,21 +40,33 @@ export default function ListTurfPage() {
     if (errors[e.target.name as keyof FieldErrors]) setErrors({ ...errors, [e.target.name]: undefined });
   };
 
-  // Mark invalid inputs for screen readers and styling, then focus the first one
+  // What is checked and sent: an area typed under "Other" replaces the word "Other"
+  const answers = { ...formData, area: formData.area === 'Other' ? otherArea.trim() : formData.area };
+
+  // Each message sits under its field; the first field with a problem gets the focus
   const showErrors = (found: FieldErrors) => {
     setErrors(found);
-    const form = document.getElementById('list-form');
-    form?.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
-    const names = Object.keys(found);
-    names.forEach((n) => form?.querySelector(`[name="${n}"]`)?.setAttribute('aria-invalid', 'true'));
-    (form?.querySelector(`[name="${names[0]}"]`) as HTMLElement | null)?.focus();
+    const first = Object.keys(found)[0];
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`#list-form [data-field="${first}"]`)?.focus());
+  };
+  const field = (name: keyof FieldErrors) => ({ 'data-field': name, 'aria-invalid': errors[name] ? true : undefined, 'aria-describedby': errors[name] ? `${name}-error` : undefined });
+  const problem = (name: keyof FieldErrors) => errors[name] && <p id={`${name}-error`} className={styles.fieldError}>{errors[name]}</p>;
+
+  // A new step starts at its top, and its heading is read out
+  const goTo = (next: number) => {
+    setErrors({});
+    setSubmitError('');
+    setStep(next);
+    requestAnimationFrame(() => {
+      popup.current?.scrollTo({ top: 0 });
+      heading.current?.focus({ preventScroll: true });
+    });
   };
 
   const nextStep = () => {
-    const found = validateApplication({ ...formData }, [step]);
+    const found = validateApplication(answers, [step]);
     if (Object.keys(found).length) return showErrors(found);
-    setErrors({});
-    setStep(step + 1);
+    goTo(step + 1);
   };
 
   const toggleAmenity = (a: string) => {
@@ -63,17 +77,20 @@ export default function ListTurfPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Return on the keyboard moves on; only the last step sends the application
+    if (step < 4) return nextStep();
+    if (submitting) return;
     setSubmitError('');
-    const found = validateApplication({ ...formData });
+    const found = validateApplication(answers);
     if (Object.keys(found).length) {
       const firstStep = [1, 2, 3, 4].find((n) => STEP_FIELDS[n].some((f) => found[f])) ?? step;
-      setStep(firstStep);
-      queueMicrotask(() => showErrors(found));
+      goTo(firstStep);
+      requestAnimationFrame(() => showErrors(found));
       return;
     }
     setSubmitting(true);
     try {
-      const res = await submitApplication({ ...formData, amenities: selectedAmenities, website, startedAt });
+      const res = await submitApplication({ ...answers, amenities: selectedAmenities, website, elapsedMs: Date.now() - startedAt });
       if (res.fieldErrors) showErrors(res.fieldErrors);
       if (res.id) {
         setRefId(res.id);
@@ -88,7 +105,8 @@ export default function ListTurfPage() {
     }
   };
 
-  const steps = ['Your Info', 'Venue Details', 'Pricing', 'Finish'];
+  const steps = ['Your details', 'Your venue', 'Your rates', 'Finish'];
+  const saturdayNight = weekendEveningRate(formData);
 
   if (submitted) {
     return (
@@ -101,6 +119,7 @@ export default function ListTurfPage() {
           setFormData(EMPTY_FORM);
           setSelectedAmenities([]);
           setOtherWhatsapp(false);
+          setOtherArea('');
         }}
       />
     );
@@ -120,11 +139,14 @@ export default function ListTurfPage() {
 
       <dialog ref={popup} className={styles.popup} aria-label="Partner application">
       <div className={styles.body}>
-        <button type="button" className={styles.close} onClick={() => popup.current?.close()} aria-label="Close form">✕</button>
-        {/* Right: Form */}
         <div className={styles.formWrap}>
+          {/* Stays in reach while the longer steps scroll */}
+          <div className={styles.popupHead}>
+            <h2 ref={heading} tabIndex={-1}><span className={styles.spoken}>Step {step} of 4: </span>{steps[step - 1]}</h2>
+            <button type="button" className={styles.close} onClick={() => popup.current?.close()} aria-label="Close form">✕</button>
+          </div>
           {/* Step indicator */}
-          <div className={styles.stepper}>
+          <div className={styles.stepper} aria-hidden="true">
             {steps.map((s, i) => (
               <div key={s} className={`${styles.stepItem} ${i + 1 === step ? styles.stepActive : ''} ${i + 1 < step ? styles.stepDone : ''}`}>
                 <div className={styles.stepDot}>
@@ -143,7 +165,7 @@ export default function ListTurfPage() {
                 <div className={styles.fieldGroup}>
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="ownerName">Full Name *</label>
-                    <input
+                    <input {...field('ownerName')}
                       id="ownerName"
                       name="ownerName"
                       type="text"
@@ -153,10 +175,11 @@ export default function ListTurfPage() {
                       value={formData.ownerName}
                       onChange={handleChange}
                     />
+                  {problem('ownerName')}
                   </div>
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="ownerPhone">Mobile Number *</label>
-                    <input
+                    <input {...field('ownerPhone')}
                       id="ownerPhone"
                       name="ownerPhone"
                       type="tel"
@@ -168,12 +191,13 @@ export default function ListTurfPage() {
                       value={formData.ownerPhone}
                       onChange={handleChange}
                     />
+                  {problem('ownerPhone')}
                   </div>
                 </div>
 
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="ownerEmail">Email Address * <span className={styles.hint}>(your partner login)</span></label>
-                  <input
+                  <input {...field('ownerEmail')}
                     id="ownerEmail"
                     name="ownerEmail"
                     type="email"
@@ -184,6 +208,7 @@ export default function ListTurfPage() {
                     value={formData.ownerEmail}
                     onChange={handleChange}
                   />
+                  {problem('ownerEmail')}
                 </div>
 
                 <label className={styles.check}>
@@ -201,7 +226,7 @@ export default function ListTurfPage() {
                 {otherWhatsapp && (
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="whatsapp">WhatsApp Number</label>
-                    <input
+                    <input {...field('whatsapp')}
                       id="whatsapp"
                       name="whatsapp"
                       type="tel"
@@ -212,6 +237,7 @@ export default function ListTurfPage() {
                       value={formData.whatsapp}
                       onChange={handleChange}
                     />
+                  {problem('whatsapp')}
                   </div>
                 )}
               </div>
@@ -222,59 +248,72 @@ export default function ListTurfPage() {
               <div className={`${styles.stepContent} animate-fadeInUp`}>
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="turfName">Venue Name *</label>
-                  <input id="turfName" name="turfName" type="text" required placeholder="e.g. Arena Central" className={styles.input} value={formData.turfName} onChange={handleChange} />
+                  <input {...field('turfName')} id="turfName" name="turfName" type="text" required placeholder="e.g. Arena Central" className={styles.input} value={formData.turfName} onChange={handleChange} />
+                  {problem('turfName')}
                 </div>
 
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="sport">Sport *</label>
-                  <select id="sport" name="sport" required className={styles.select} value={formData.sport} onChange={handleSportChange}>
+                  <select {...field('sport')} id="sport" name="sport" required className={styles.select} value={formData.sport} onChange={handleSportChange}>
                     {SPORTS.map((sport) => <option key={sport.value} value={sport.value}>{sport.label}</option>)}
                   </select>
+                  <p className={styles.fieldHint}>More than one court or sport? Tell us on the last step.</p>
+                  {problem('sport')}
                 </div>
 
                 <div className={styles.fieldGroup}>
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="area">Area / Locality *</label>
-                    <select id="area" name="area" required className={styles.select} value={formData.area} onChange={handleChange}>
+                    <select {...(formData.area === 'Other' ? {} : field('area'))} id="area" name="area" required className={styles.select} value={formData.area} onChange={handleChange}>
                       <option value="">Select area</option>
                       {mangaloreAreas.map((a) => <option key={a} value={a}>{a}</option>)}
                     </select>
+                    {formData.area === 'Other' && (
+                      <input {...field('area')} type="text" required maxLength={60} aria-label="Which area?" placeholder="Which area?" className={`${styles.input} ${styles.otherArea}`} value={otherArea} onChange={(e) => { setOtherArea(e.target.value); setErrors({ ...errors, area: undefined }); }} />
+                    )}
+                  {problem('area')}
                   </div>
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="size">Venue Format *</label>
-                    <select id="size" name="size" required className={styles.select} value={formData.size} onChange={handleChange}>
+                    <select {...field('size')} id="size" name="size" required className={styles.select} value={formData.size} onChange={handleChange}>
                       <option value="">Select format</option>
                       {venueOptions?.formats.map((s) => <option key={s} value={s}>{s}</option>)}
                     </select>
+                  {problem('size')}
                   </div>
                 </div>
 
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="address">Full Address *</label>
-                  <input id="address" name="address" type="text" required placeholder="Street, landmark, area, city" className={styles.input} value={formData.address} onChange={handleChange} />
+                  <input {...field('address')} id="address" name="address" type="text" required placeholder="Street, landmark, area, city" className={styles.input} value={formData.address} onChange={handleChange} />
+                  {problem('address')}
                 </div>
 
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="surface">Surface Type *</label>
-                  <select id="surface" name="surface" required className={styles.select} value={formData.surface} onChange={handleChange}>
+                  <select {...field('surface')} id="surface" name="surface" required className={styles.select} value={formData.surface} onChange={handleChange}>
                     <option value="">Select surface</option>
                     {venueOptions?.surfaces.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
+                  {problem('surface')}
                 </div>
 
                 <div className={styles.fieldGroup}>
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="openTime">Opening Time *</label>
-                    <input id="openTime" name="openTime" type="time" required className={styles.input} value={formData.openTime} onChange={handleChange} />
+                    <input {...field('openTime')} id="openTime" name="openTime" type="time" required className={styles.input} value={formData.openTime} onChange={handleChange} />
+                  {problem('openTime')}
                   </div>
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="closeTime">Closing Time *</label>
-                    <input id="closeTime" name="closeTime" type="time" required className={styles.input} value={formData.closeTime} onChange={handleChange} />
+                    <input {...field('closeTime')} id="closeTime" name="closeTime" type="time" required className={styles.input} value={formData.closeTime} onChange={handleChange} />
+                  {problem('closeTime')}
                   </div>
+                <p className={`${styles.fieldHint} ${styles.hoursHint}`}>Whole hours only. If you close after midnight, choose 12:00 AM for now.</p>
                 </div>
 
-                <div className={styles.field}>
-                  <label className={styles.label}>Amenities</label>
+                <div className={styles.field} role="group" aria-labelledby="amenities-label">
+                  <p id="amenities-label" className={styles.label}>Amenities <span className={styles.hint}>(tap all you have)</span></p>
                   <div className={styles.amenitiesGrid}>
                     {amenitiesOptions.map((a) => (
                       <button
@@ -282,9 +321,10 @@ export default function ListTurfPage() {
                         type="button"
                         id={`amenity-${a.replace(/\s/g,'-').toLowerCase()}`}
                         className={`${styles.amenityToggle} ${selectedAmenities.includes(a) ? styles.amenityToggleActive : ''}`}
+                        aria-pressed={selectedAmenities.includes(a)}
                         onClick={() => toggleAmenity(a)}
                       >
-                        {selectedAmenities.includes(a) ? '✓ ' : ''}{a}
+                        {selectedAmenities.includes(a) && <span aria-hidden="true">✓ </span>}{a}
                       </button>
                     ))}
                   </div>
@@ -302,9 +342,10 @@ export default function ListTurfPage() {
                       <label className={styles.label} htmlFor="weekdayPrice">Weekday Rate (₹/hr) *</label>
                       <div className={styles.priceInputWrap}>
                         <span className={styles.pricePrefix}>₹</span>
-                        <input id="weekdayPrice" name="weekdayPrice" type="number" required min="100" placeholder="700" className={`${styles.input} ${styles.priceInput}`} value={formData.weekdayPrice} onChange={handleChange} />
+                        <input {...field('weekdayPrice')} id="weekdayPrice" name="weekdayPrice" type="number" inputMode="numeric" required min="100" placeholder="700" className={`${styles.input} ${styles.priceInput}`} value={formData.weekdayPrice} onChange={handleChange} />
                       </div>
-                      <p className={styles.fieldHint}>Monday – Friday, daytime</p>
+                  {problem('weekdayPrice')}
+                      <p className={styles.fieldHint}>Monday to Friday, before 5 PM. From ₹100 to ₹20,000.</p>
                     </div>
                   </div>
                   <div className={styles.pricingCard}>
@@ -313,9 +354,10 @@ export default function ListTurfPage() {
                       <label className={styles.label} htmlFor="eveningPrice">Evening Rate (₹/hr) *</label>
                       <div className={styles.priceInputWrap}>
                         <span className={styles.pricePrefix}>₹</span>
-                        <input id="eveningPrice" name="eveningPrice" type="number" required min="100" placeholder="1000" className={`${styles.input} ${styles.priceInput}`} value={formData.eveningPrice} onChange={handleChange} />
+                        <input {...field('eveningPrice')} id="eveningPrice" name="eveningPrice" type="number" inputMode="numeric" required min="100" placeholder="1000" className={`${styles.input} ${styles.priceInput}`} value={formData.eveningPrice} onChange={handleChange} />
                       </div>
-                      <p className={styles.fieldHint}>5 PM – closing (peak hours)</p>
+                  {problem('eveningPrice')}
+                      <p className={styles.fieldHint}>5 PM until you close</p>
                     </div>
                   </div>
                   <div className={styles.pricingCard}>
@@ -324,15 +366,17 @@ export default function ListTurfPage() {
                       <label className={styles.label} htmlFor="weekendPrice">Weekend Rate (₹/hr) *</label>
                       <div className={styles.priceInputWrap}>
                         <span className={styles.pricePrefix}>₹</span>
-                        <input id="weekendPrice" name="weekendPrice" type="number" required min="100" placeholder="1200" className={`${styles.input} ${styles.priceInput}`} value={formData.weekendPrice} onChange={handleChange} />
+                        <input {...field('weekendPrice')} id="weekendPrice" name="weekendPrice" type="number" inputMode="numeric" required min="100" placeholder="1200" className={`${styles.input} ${styles.priceInput}`} value={formData.weekendPrice} onChange={handleChange} />
                       </div>
-                      <p className={styles.fieldHint}>Saturday & Sunday</p>
+                  {problem('weekendPrice')}
+                      <p className={styles.fieldHint}>Saturday and Sunday, before 5 PM</p>
                     </div>
                   </div>
                 </div>
 
                 <div className={styles.pricingNote}>
-                  Set the rates players should see for each booking period.
+                  {saturdayNight ? <>On Saturday and Sunday evenings both increases apply, so players see <strong>₹{saturdayNight.toLocaleString('en-IN')}</strong>. </> : null}
+                  You can change every rate later in your dashboard.
                 </div>
               </div>
             )}
@@ -342,25 +386,27 @@ export default function ListTurfPage() {
               <div className={`${styles.stepContent} animate-fadeInUp`}>
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="description">Venue Description *</label>
-                  <textarea
+                  <textarea {...field('description')}
                     id="description"
                     name="description"
                     required
                     rows={5}
-                    placeholder="Describe your venue — the quality of the pitch, unique features, surroundings, facilities..."
+                    maxLength={1000}
+                    placeholder="What should players know? Lights, parking, how many courts, how to find the gate."
                     className={styles.textarea}
                     value={formData.description}
                     onChange={handleChange}
                   />
-                  <p className={styles.fieldHint}>{formData.description.length} / 300 characters</p>
+                  {problem('description')}
+                  <p className={styles.fieldHint}>{formData.description.trim().length < 20 ? 'At least 20 characters. One or two sentences is enough.' : `${formData.description.length} of 1,000 characters`}</p>
                 </div>
 
                 {/* Review summary */}
                 <div className={styles.reviewCard}>
-                  <h2 className={styles.reviewTitle}>Review Your Listing</h2>
+                  <h3 className={styles.reviewTitle}>Check your listing</h3>
                   <div className={styles.reviewGrid}>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Name</span><span className={styles.reviewValue}>{formData.turfName || '—'}</span></div>
-                    <div className={styles.reviewItem}><span className={styles.reviewLabel}>Area</span><span className={styles.reviewValue}>{formData.area || '—'}</span></div>
+                    <div className={styles.reviewItem}><span className={styles.reviewLabel}>Area</span><span className={styles.reviewValue}>{answers.area || '—'}</span></div>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Sport</span><span className={styles.reviewValue}>{formData.sport}</span></div>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Format</span><span className={styles.reviewValue}>{formData.size || '—'}</span></div>
                     <div className={styles.reviewItem}><span className={styles.reviewLabel}>Surface</span><span className={styles.reviewValue}>{formData.surface || '—'}</span></div>
@@ -375,17 +421,12 @@ export default function ListTurfPage() {
             )}
 
             {submitError && (
-              <p role="alert" style={{ color: 'var(--err)', background: 'var(--err-bg)', border: '1px solid var(--err-border)', padding: '10px 12px', borderRadius: 8, fontSize: 14 }}>
-                {submitError}
-              </p>
+              <p role="alert" className={styles.errorSummary}>{submitError}</p>
             )}
 
             {Object.values(errors).some(Boolean) && (
               <div className={styles.errorSummary} role="alert">
-                <strong>Please check these fields:</strong>
-                <ul>
-                  {Object.values(errors).filter(Boolean).map((m) => <li key={m}>{m}</li>)}
-                </ul>
+                <strong>Please check these fields:</strong> {Object.values(errors).filter(Boolean).join('. ')}.
               </div>
             )}
 
@@ -395,19 +436,24 @@ export default function ListTurfPage() {
               <input id="website" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
             </div>
 
+            {step === 4 && (
+              <p className={styles.privacy}>We use these details to review your listing and contact you. See our <Link href="/privacy" target="_blank">privacy policy</Link> and <Link href="/terms" target="_blank">terms</Link>.</p>
+            )}
+
             {/* Navigation */}
             <div className={styles.stepNav}>
               {step > 1 && (
-                <button type="button" className="btn btn--ghost" onClick={() => setStep(step - 1)} id="form-prev">
+                <button type="button" className="btn btn--ghost" onClick={() => goTo(step - 1)} id="form-prev">
                   Previous
                 </button>
               )}
               {step < 4 ? (
-                <button type="button" className={`btn btn--primary ${styles.nextBtn}`} onClick={nextStep} id="form-next">
+                // Keys keep these two buttons apart: as one element, a click on Continue also pressed Submit
+                <button key="next" type="submit" className={`btn btn--primary ${styles.nextBtn}`} id="form-next">
                   Continue
                 </button>
               ) : (
-                <button type="submit" className={`btn btn--primary ${styles.nextBtn}`} id="form-submit" disabled={submitting}>
+                <button key="submit" type="submit" className={`btn btn--primary ${styles.nextBtn}`} id="form-submit" disabled={submitting}>
                   {submitting ? <OyunLoader compact label="Submitting…" /> : 'Submit listing'}
                 </button>
               )}

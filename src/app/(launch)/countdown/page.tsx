@@ -47,8 +47,7 @@ export default async function CountdownPage() {
         <Countdown />
       </section>
       <div className={styles.photo} aria-hidden="true" />
-      {/* Not links: venue pages redirect back here until launch */}
-      {turfs.length > 0 && <div className={styles.venueNames}><HeroNames venues={heroVenues(turfs)} linked={false} /></div>}
+      {turfs.length > 0 && <div className={styles.venueNames}><HeroNames venues={heroVenues(turfs)} /></div>}
     </main>
     {/* Below the first screen: logo, guide and support links, copyright line and the big wordmark */}
     <footer className={styles.footer}>

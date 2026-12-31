@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import styles from './venue-names.module.css';
 
 type Venue = { id: string; label: string; className?: string };
@@ -13,8 +12,8 @@ const HOLD_MS = 3000;
 const STAGGER_MS = 140;
 const EXIT_MS = 300; // the next name waits for the old one to leave, so the two never overlap
 
-/** Venue names in four columns (two on phones). Each column slides up to its next venue, one after another. */
-export default function HeroNames({ venues, linked = true }: { venues: Venue[]; linked?: boolean }) {
+/** Venue names in four columns (two on phones). Each column slides up to its next venue, one after another. Names only: tapping one opens nothing. */
+export default function HeroNames({ venues }: { venues: Venue[] }) {
   const [step, setStep] = useState(0);
   const [paused, setPaused] = useState(false);
   const [count, setCount] = useState(COLUMNS);
@@ -34,24 +33,19 @@ export default function HeroNames({ venues, linked = true }: { venues: Venue[]; 
     return () => clearInterval(timer);
   }, [paused, venues.length, count]);
 
-  const Row = linked ? 'nav' : 'div';
-
-  return <Row className={styles.heroNames} aria-label="Turfs and courts" role={linked ? undefined : 'group'}
-    onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-    onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+  return <div className={styles.heroNames} aria-label="Turfs and courts" role="group"
+    onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
     {columns.map((items, column) => <div key={column} className={styles.nameSlot}>
       {items.map((venue, i) => {
         const current = i === step % items.length;
         const leaving = !current && step > 0 && i === (step - 1) % items.length;
         const moving = step > 0 && items.length > 1;
         const state = current ? (moving ? styles.nameIn : '') : leaving ? styles.nameOut : styles.nameWaiting;
-        // Every venue stays in the markup so search engines can follow all the links.
+        // Every venue stays in the markup, matching the venue list in the page's structured data
         return <span key={venue.id} className={`${styles.nameItem} ${state}`} style={{ animationDelay: `${column * STAGGER_MS + (current ? EXIT_MS : 0)}ms` }}>
-          {linked
-            ? <Link prefetch={false} href={`/arenas/${venue.id}`} className={venue.className}>{venue.label}</Link>
-            : <span className={`${styles.nameText} ${venue.className ?? ''}`}>{venue.label}</span>}
+          <span className={`${styles.nameText} ${venue.className ?? ''}`}>{venue.label}</span>
         </span>;
       })}
     </div>)}
-  </Row>;
+  </div>;
 }

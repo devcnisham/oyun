@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { dash } from '@/modules/shared/frontend/dash/ui';
 import { approveApplication, rejectApplication } from '@/modules/admin/backend/admin-actions';
+import { formatDateTime } from '@/modules/shared/lib/time';
 import type { ActionResult, Application } from '@/modules/shared/database/types';
 
 // Approved/rejected items leave this list, so the results (incl. each new partner's
@@ -39,8 +40,11 @@ export default function PendingApplications({ applications }: { applications: Ap
               <div style={{ flex: '1 1 320px' }}>
                 <div className={dash.strong}>{a.turfName} <span className={dash.muted}>· {a.area}</span></div>
                 <div className={dash.muted}>{a.address}</div>
-                <div className={dash.muted}>{a.size} · {a.surface} · {a.openTime}–{a.closeTime} · ₹{a.weekdayPrice}/hr</div>
-                <div className={dash.muted}>Owner: {a.ownerName} · {a.ownerPhone} · {a.ownerEmail}</div>
+                <div className={dash.muted}>{a.sport} · {a.size} · {a.surface} · {a.openTime}–{a.closeTime}</div>
+                <div className={dash.muted}>Weekday ₹{a.weekdayPrice} · Evening ₹{a.eveningPrice ?? '-'} · Weekend ₹{a.weekendPrice ?? '-'} an hour</div>
+                <div className={dash.muted}>Owner: {a.ownerName} · {a.ownerPhone} · {a.ownerEmail}{a.whatsapp ? ` · WhatsApp ${a.whatsapp}` : ''}</div>
+                <div className={dash.muted}>{a.amenities.join(', ') || 'No amenities listed'}</div>
+                <div className={dash.muted}>Ref PA-{a.id.slice(4, 12).toUpperCase()} · received {formatDateTime(a.createdAt)}</div>
                 {a.description && <p className={dash.muted} style={{ marginTop: 6 }}>{a.description}</p>}
               </div>
               <div className={dash.form} style={{ flex: '1 1 260px' }}>

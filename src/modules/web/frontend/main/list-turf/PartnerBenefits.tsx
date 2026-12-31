@@ -7,16 +7,16 @@ import Link from 'next/link';
 import { SPORTS } from '@/modules/web/lib/sports';
 import styles from './PartnerBenefits.module.css';
 
-// Screenshots of the partner dashboard itself, and only things it does today. Retake them when those screens change.
+// Screenshots of the partner dashboard itself, and only things it does today. Retake them when those screens change, into a new folder: images are cached by address.
 const SCREENS = [
-  { tab: 'Today', title: 'See your whole day', text: 'What is booked, what is free and what has come in. A walk-in at the counter goes in with one tap, and that hour closes online.', src: '/partner-screens/today.jpg', alt: 'Partner dashboard home screen with buttons for walk-in booking, check-in and blocking a slot' },
-  { tab: 'Slots', title: 'Shut any hour', text: 'Rain, repairs, or a regular who phoned ahead. Block the slot and it disappears from your booking page.', src: '/partner-screens/slots.jpg', alt: 'Manage slots screen with day, week and month views and a date strip' },
-  { tab: 'Pricing', title: 'Set your own rates', text: 'Charge more on busy nights. When afternoons sit empty, put up a cheaper deal.', src: '/partner-screens/pricing.jpg', alt: 'Pricing screen with a base price per hour and peak hours from 5 PM to 10 PM' },
-  { tab: 'Check-in', title: 'Scan them in', text: 'Every booking has a QR code. Your front desk scans it, or types the booking code.', src: '/partner-screens/check-in.jpg', alt: 'Check-in desk screen with a booking code field and a Scan QR button' },
+  { tab: 'Today', title: 'See your whole day', text: 'What is booked, what is free and what has come in. Add a walk-in with a name and number, and that hour closes online.', src: '/partner-screens/2026-12/today.jpg', alt: 'Partner dashboard home screen: 10 bookings today, each hour with its courts, and the next player to arrive' },
+  { tab: 'Slots', title: 'Shut any hour', text: 'Repairs, a private event, or a regular who phoned ahead. Block one court or the whole venue, and nobody can book it online.', src: '/partner-screens/2026-12/slots.jpg', alt: 'Manage slots screen with day, week and month views and a button for each court' },
+  { tab: 'Pricing', title: 'Set your own rates', text: 'Charge more on busy nights. When afternoons sit empty, put up a cheaper deal.', src: '/partner-screens/2026-12/pricing.jpg', alt: 'Pricing screen with a base price per hour and peak hours from 5 PM to 10 PM' },
+  { tab: 'Check-in', title: 'Scan them in', text: 'Every booking has a QR code. Your front desk scans it, or types the code, and sees what is left to pay.', src: '/partner-screens/2026-12/check-in.jpg', alt: 'Check-in desk screen with a booking code field and a Scan QR button' },
 ];
 
 const DAY = [
-  ['7 AM', 'The early game books itself', 'A player picks the slot last night. It is already on your calendar.'],
+  ['7 AM', 'The early game books itself', 'A player picked the slot last night. It is already on your calendar.'],
   ['1 PM', 'Fill the quiet hours', 'Afternoons empty? Put up a daytime deal that players see on OYUN.'],
   ['6 PM', 'Someone walks in', 'Add the walk-in at the counter. Nobody online can take the same hour.'],
   ['11 PM', 'Close up and check', 'What came in today and what is booked tomorrow, before you lock the gate.'],
@@ -24,14 +24,19 @@ const DAY = [
 
 const STEPS = [
   ['Apply', 'Your details, your venue, your rates. A few minutes.'],
-  ['We check it', 'Our team replies within 24 to 48 hours.'],
-  ['Take bookings', 'Log in to your dashboard. Players can find you.'],
+  ['We check it', 'Our team contacts you within 24 to 48 hours. Once approved, we give you your login.'],
+  ['Take bookings', 'Set your password, check your prices and add photos. Players can book once we open your venue.'],
 ];
 
 const QUESTIONS = [
-  ['What does it cost to join?', 'Nothing. Joining OYUN is free.'],
-  ['How do players pay?', 'They pay you at the venue, by cash or UPI.'],
+  ['What does it cost?', 'Joining is free, and players pay you at the venue. If a commission applies, it is agreed with you separately and shown in your dashboard.'],
+  ['How do players pay?', 'They pay you at the venue, by cash or UPI. Nothing is charged online.'],
   ['What kind of venue can apply?', 'Football turfs, box cricket, badminton, pickleball and padel courts in Mangalore.'],
+  ['I have more than one court. Does that work?', 'Yes. At your desk you can price, book and block each court on its own. Online, players still book the whole venue for the hour.'],
+  ['How will I know about a new booking?', 'It appears in your dashboard. Keep it open at the desk and a new booking pops up within about 30 seconds, with a sound if you turn it on. We do not send SMS or WhatsApp alerts yet.'],
+  ['What if a player cancels or does not turn up?', 'Players can cancel up to 2 hours before the slot, and the hour opens again. If someone does not turn up, your desk marks a no-show. Players pay at the venue, so there is no advance to keep.'],
+  ['What about rain?', 'If your venue is outdoors, mark the day as rained out. Players with a booking that day can then cancel until the slot starts.'],
+  ['We close after midnight. Can we join?', 'Yes. For now, slots run until midnight. Later hours are not supported yet.'],
   ['Can my staff use it?', 'Yes. Your manager and front desk get their own logins and see only what their job needs.'],
   ['Do I need a computer?', 'No. The dashboard works in your phone browser, and on a computer too.'],
 ];
@@ -133,13 +138,18 @@ export default function PartnerBenefits({ onApply }: { onApply: () => void }) {
         <ul className={styles.bento}>
           <li className={`${styles.card} ${styles.wide} ${styles.wine}`}>
             <h3>QR check-in</h3>
-            <p>Each booking gets its own code. Scan it at the gate and the player is marked in.</p>
+            <p>Scan the code at the gate, see what is due, take the money and check them in.</p>
             <div className={styles.qr} aria-hidden="true">{Array.from({ length: 49 }, (_, i) => <i key={i} data-on={[0,1,2,4,5,6,7,9,11,13,14,15,16,18,20,23,24,26,28,30,32,34,35,36,37,40,42,43,44,46,48].includes(i)} />)}</div>
           </li>
           <li className={`${styles.card} ${styles.light}`}>
             <h3>Offers</h3>
             <p>Run a deal on the hours you struggle to sell.</p>
-            <div className={styles.ticket} aria-hidden="true"><span>Daytime deal</span><b>Weekdays, before 4 PM</b></div>
+            <div className={styles.ticket} aria-hidden="true"><span>Daytime deal</span><b>Every day, 1 PM to 4 PM</b></div>
+          </li>
+          <li className={styles.card}>
+            <h3>Court by court</h3>
+            <p>Give each court its own name and price. Your desk books and blocks them one by one.</p>
+            <div className={styles.pills} aria-hidden="true"><span>Main turf</span><span>Court 1</span><span>Court 2</span></div>
           </li>
           <li className={styles.card}>
             <h3>Staff logins</h3>
@@ -156,10 +166,10 @@ export default function PartnerBenefits({ onApply }: { onApply: () => void }) {
             <p>See what players say after they have played.</p>
             <div className={styles.stars} aria-hidden="true">☆☆☆☆☆</div>
           </li>
-          <li className={`${styles.card} ${styles.full}`}>
-            <h3>Payouts and GST</h3>
-            <p>One record of what you are owed and what was taxed, ready when your accountant asks.</p>
-            <div className={styles.receipt} aria-hidden="true"><span>Booking<i /></span><span>GST<i /></span><span>Your payout<i /></span></div>
+          <li className={`${styles.card} ${styles.wide}`}>
+            <h3>Invoices and GST</h3>
+            <p>Players pay you directly. Every paid booking gets a receipt, or a GST invoice once you add your GSTIN. Download the last 90 days for your accountant.</p>
+            <div className={styles.receipt} aria-hidden="true"><span>Booking <b>Receipt</b></span><span>With your GSTIN <b>GST invoice</b></span><span>For your accountant <b>CSV download</b></span></div>
           </li>
         </ul>
       </section>
@@ -205,7 +215,7 @@ export default function PartnerBenefits({ onApply }: { onApply: () => void }) {
       <section ref={closing} className={styles.cta} aria-labelledby="cta-title">
         <h2 id="cta-title">Your empty slots<br />are waiting.</h2>
         <button type="button" onClick={onApply} aria-haspopup="dialog">Apply now</button>
-        <p>Something else on your mind? <Link href="/faq">Read the FAQ</Link></p>
+        <p>Something else on your mind? <Link href="/help">Contact us</Link></p>
       </section>
     </div>
   );

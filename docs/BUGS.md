@@ -34,6 +34,10 @@ Partner portal audit. Tests: `courts.test.ts`, `day-plan.test.ts`, `courts-actio
 - **Links from Slots opened an empty list** when the booking was not today; "+ Add booking" there went nowhere useful.
 - **QR check-in did not work on iPhones.** They now load a small reader (`jsqr`) when the camera opens.
 - **Switching venue announced every booking of the new venue as new**, and the browser tab kept the title of the first page opened.
+- **"Continue" on the Pricing step sent the venue application by itself.** Both buttons were one element to React, so the click carried over to Submit. Test: `e2e/partner-apply.spec.ts`.
+- **A phone with a fast clock got a fake success** and its application was thrown away. Time on the page is now measured by the phone alone, and too fast is an error, not a pretend success.
+- **Approved venues got a 25% last-minute discount the owner never agreed to**, and the evening rate stopped at 10 PM. Approval now keeps the quoted rates until closing, and the form shows what a weekend evening will cost.
+- **The Partner page promised things that are not so:** payouts from OYUN, weekday-only deals, one-tap walk-ins. Corrected, with answers on commission, courts, alerts, cancellations and rain.
 - **Layout:** on laptops the Home numbers covered the Walk-in and Block buttons, and the calendar's times printed over names; on phones Add-ons and Analytics were wider than the screen.
 
 ## 2026-12-11 and 2026-12-12

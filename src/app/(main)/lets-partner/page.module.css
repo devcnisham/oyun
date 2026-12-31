@@ -236,3 +236,51 @@
 
 /* "See what you get" rests at the bottom of the photo, no underline */
 .intro .more { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 24px); width: fit-content; margin: 0 auto; text-decoration: none; }
+
+/* ---- 31 December 2026 review ---- */
+
+/* The logo red measured 1.2:1 on this photo, so the name could not be read. White, like the rest of the line. */
+.lead span { color: #fff; }
+
+/* Phones: a site-wide rule shrinks every heading, so these are set from the page itself */
+@media (max-width: 768px) {
+  .page .intro h1 { font-size: clamp(64px, 21vw, 120px); line-height: .95; }
+  .page .intro .lead { font-size: clamp(20px, 6.4vw, 32px); }
+}
+.openForm { border: 1px solid #ffffff73; }
+
+/* Step title and close button stay at the top while a long step scrolls under them */
+.formWrap { overflow: clip; }
+.popupHead { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 14px 12px 36px; background: #1c1c1c; }
+.popupHead h2 { margin: 0; color: #fff; font-size: 22px; font-weight: 850; letter-spacing: -.035em; }
+.popupHead h2:focus { outline: none; }
+.popupHead .close { position: static; flex: none; }
+.popup .stepper { padding-top: 10px; }
+.stepActive::before { background: #f1b8b0; }
+.spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Messages sit under the field they are about */
+.fieldError { margin: 8px 0 0; color: #ffc9c9; font-size: 13px; font-weight: 600; line-height: 1.45; }
+.otherArea { margin-top: 10px; }
+.hoursHint { margin: -6px 0 18px; }
+.pricingNote { background: #ffffff14; color: #ffffffd9; font-size: 14px; line-height: 1.55; }
+.pricingCard { padding-bottom: 6px; }
+.reviewTitle { color: #fff; }
+.privacy { margin: 0 0 14px; color: #ffffffb3; font-size: 13px; line-height: 1.55; }
+.privacy a, .successNote a { color: #fff; font-weight: 700; }
+/* The clock and list arrows follow the dark fields */
+.formWrap :is(.input, .select, .textarea) { color-scheme: dark; }
+
+.successTitle:focus { outline: none; }
+.successRef { font-size: 18px; font-weight: 700; }
+.successNote { margin: -10px 0 26px; color: #ffffffb3; font-size: 14px; line-height: 1.6; }
+
+@media (max-width: 600px) { .popupHead { padding-left: 18px; } .popupHead h2 { font-size: 20px; } }
+
+/* Small laptops and tablets: one row in the header instead of two */
+@media (min-width: 769px) and (max-width: 1050px) {
+  :global(body:has([data-partner-page]) [data-main-navigation]) { height: 76px; }
+  :global(body:has([data-partner-page]) [data-main-navigation] > div) { flex-wrap: nowrap; justify-content: flex-start; }
+  :global(body:has([data-partner-page]) [data-main-navigation] > div > div:nth-child(2)) { order: 0; flex: 0 1 auto; }
+  .signIn span { display: none; }
+}

@@ -1,10 +1,14 @@
 // Static choices and starting values for the turf listing form.
 
 export const amenitiesOptions = [
-  'Changing Rooms', 'Parking', 'Floodlights', 'Drinking Water',
+  // 'Indoor / covered' also decides whether rain days apply (see isOutdoorTurf)
+  'Indoor / covered', 'Changing Rooms', 'Parking', 'Floodlights', 'Drinking Water',
   'Restrooms', 'Café', 'AC Lobby', 'First Aid', 'WiFi',
 ];
-export const mangaloreAreas = ['Kodialbail', 'Kankanady', 'Bejai', 'Hampankatta', 'Kadri', 'Falnir', 'Mangaladevi', 'Attavar', 'Bunder', 'Urwa', 'Other'];
+export const mangaloreAreas = [
+  'Attavar', 'Balmatta', 'Bejai', 'Bikarnakatte', 'Bunder', 'Deralakatte', 'Derebail', 'Falnir', 'Hampankatta', 'Jeppu', 'Kadri', 'Kankanady', 'Kavoor', 'Kodialbail',
+  'Kottara', 'Kulshekar', 'Lalbagh', 'Mangaladevi', 'Padil', 'Panambur', 'Pumpwell', 'Surathkal', 'Thokkottu', 'Ullal', 'Urwa', 'Yeyyadi', 'Other',
+];
 
 export const EMPTY_FORM = {
   // Step 1 - Owner
