@@ -4,8 +4,10 @@ import { Badge, inr } from '@/modules/shared/frontend/dash/ui';
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
 import { balanceDue, bookingRevenue, dayTally } from '@/modules/shared/lib/reports';
 import { getDb } from '@/modules/shared/database/store';
-import { addDays, formatHour, formatSlotRange, istNow } from '@/modules/shared/lib/time';
-import { halfNote, turfHours } from '@/modules/shared/lib/pricing';
+import { addDays, formatHour, formatSlotRange, isSlotInPast, istNow, parseHour } from '@/modules/shared/lib/time';
+import { turfHours } from '@/modules/shared/lib/pricing';
+import { courtsOf, hoursOf, playingDay } from '@/modules/shared/lib/courts';
+import { dayPlan, hoursLeft, todaysBookings, walkInSetup, whereText } from '@/modules/partner/database/day-plan';
 import BannerOverview from '@/modules/shared/frontend/dash/BannerOverview';
 import RollingNumber from '@/modules/shared/frontend/dash/RollingNumber';
 import PayStatus from '@/modules/partner/frontend/PayStatus';
@@ -22,51 +24,43 @@ export default async function PartnerDashboard() {
   const bookings = db.bookings.filter((b) => b.turfId === ctx.turf.id);
 
   const operatingHours = turfHours(ctx.turf);
-  const isFacilityOpen = operatingHours.includes(now.hour);
+  const day = playingDay(ctx.turf, now);
 
   const thisMonth = bookings.filter((b) => b.date.startsWith(monthPrefix));
   const revenue = thisMonth.reduce((s, b) => s + bookingRevenue(b), 0);
-  const today = bookings
-    .filter((b) => b.date === now.date && b.status !== 'cancelled' && b.status !== 'refunded')
-    .sort((a, b) => a.hour - b.hour);
-  const upcoming = bookings.filter((b) => b.status === 'confirmed' && b.date > now.date && b.date <= addDays(now.date, 7));
-  const upcomingRevenue = upcoming.reduce((s, b) => s + bookingRevenue(b), 0);
-  
-  const activeBlocks = db.blocks.filter((b) => b.turfId === ctx.turf.id && b.date >= now.date);
+  const today = todaysBookings(db, ctx.turf, now);
+  const upcoming = bookings.filter((b) => b.status === 'confirmed' && b.date > day && b.date <= addDays(day, 7));
+  const upcomingValue = upcoming.reduce((s, b) => s + b.pricing.total, 0);
 
-  // Next-Up Booking Spotlight: Next booking happening today at or after current hour
-  const nextBooking = today.find((b) => b.hour >= now.hour && b.status === 'confirmed');
+  // The next player the desk should expect: still to arrive, and not over yet
+  const openHour = parseHour(ctx.turf.openTime);
+  const nextBooking = today.find((b) => b.status === 'confirmed' && !isSlotInPast(b.date, hoursOf(b).at(-1)!, now, openHour, true));
 
-  // One tile per opening hour: who has it, or whether it is blocked, gone or still free to sell
-  const blockedHours = new Set(activeBlocks.filter((b) => b.date === now.date).map((b) => b.hour));
-  const dayPlan = operatingHours.map((hour) => {
-    const booking = today.find((b) => b.hour === hour);
-    const state = booking ? 'booked' : blockedHours.has(hour) ? 'blocked' : hour < now.hour ? 'past' : 'free';
-    const due = booking ? balanceDue(booking) : undefined;
-    return { hour, state, due, online: booking?.source === 'online', label: booking ? booking.customerName.split(' ')[0] : state === 'blocked' ? 'Blocked' : state === 'past' ? 'Passed' : 'Free' };
-  });
-  const freeHours = dayPlan.filter((h) => h.state === 'free').length;
-  // Hours that went by empty would only push the sellable ones off screen
-  const stripHours = dayPlan.filter((h) => h.state !== 'past');
+  // One tile per opening hour. Hours that went by empty would only push the sellable ones off screen.
+  const plan = dayPlan(db, ctx.turf, now, inr);
+  const freeHours = hoursLeft(plan);
+  const stripHours = plan.filter((h) => h.state !== 'past');
 
   // What the ticket popup shows for a booking
   const preview = (b: (typeof today)[number]) => {
-    const paid = b.pricing.total - balanceDue(b);
+    // A no-show has paid only what was taken; nothing more is coming
+    const due = balanceDue(b);
+    const paid = b.status === 'no_show' ? bookingRevenue(b) : b.pricing.total - due;
     return {
       name: b.customerName,
       start: formatHour(b.hour),
-      range: formatSlotRange(b.hour),
+      range: `${b.timeLabel || formatSlotRange(b.hour)}${whereText(ctx.turf, b)}`,
       code: b.code,
       phone: b.customerPhone,
       status: b.status.replace(/_/g, ' '),
-      money: ctx.can('bookings') ? { total: inr(b.pricing.total), paid: inr(paid), due: b.pricing.total > paid ? inr(b.pricing.total - paid) : null } : undefined,
+      money: ctx.can('bookings') ? { total: inr(b.pricing.total), paid: inr(paid), due: due > 0 ? inr(due) : null } : undefined,
       checkInHref: b.status === 'confirmed' && ctx.can('checkin') ? `/partner/check-in?code=${b.code}` : undefined,
       invoiceHref: ctx.can('bookings') ? `/partner/invoices/${b.id}` : undefined,
     };
   };
 
   const tally = dayTally(today);
-  const walkIn = { turfId: ctx.turf.id, today: now.date, maxDate: addDays(now.date, 14), addOns: db.addOns.filter((a) => a.turfId === ctx.turf.id && a.active) };
+  const walkIn = walkInSetup(db, ctx.turf, now);
 
   return (
     <div className={styles.dashboard}>
@@ -74,16 +68,8 @@ export default async function PartnerDashboard() {
       <section className={styles.commandHero}>
         <div className={styles.heroLeft}>
           <div className={styles.greetingRow}>
-            {/* The greeting shows in the top bar */}
             <h1 className={styles.hiddenTitle}>{ctx.turf.name} dashboard</h1>
-            {/* Now shown in the top bar; kept here, unseen, so the card stays the same height */}
-            <div aria-hidden="true" style={{ visibility: 'hidden' }} className={`${styles.facilityStatusPill} ${isFacilityOpen ? styles.facilityOpen : styles.facilityClosed}`}>
-              {isFacilityOpen && <span className={styles.pulseDot} aria-hidden="true" />}
-              <span>{isFacilityOpen ? 'Facility Open · Taking Bookings' : 'Facility Closed for the day'}</span>
-            </div>
           </div>
-          {/* The venue's name moved to the top bar; this keeps the card the same height */}
-          <p className={styles.heroSubtitle} aria-hidden="true">&nbsp;</p>
         </div>
 
         <div className={styles.heroActions}>
@@ -95,7 +81,8 @@ export default async function PartnerDashboard() {
           {ctx.can('slots') && (
             <BlockSlotPopup
               className={`${styles.actionBtnSecondary} ${styles.btnAmber}`}
-              today={now.date}
+              today={day}
+              courts={courtsOf(ctx.turf)}
               slots={operatingHours.map(hour => ({ hour, label: formatSlotRange(hour) }))}
             />
           )}
@@ -111,10 +98,10 @@ export default async function PartnerDashboard() {
         </div>
         <ul className={styles.dayHours}>
           {stripHours.map((h) => {
-            const inner = <><strong>{formatHour(h.hour)}</strong><span>{h.label}</span>{h.due !== undefined && <em data-paid={h.due === 0}>{h.due === 0 ? 'Paid' : `${inr(h.due)} due`}</em>}{h.online && <small>Online</small>}</>;
+            const inner = <><strong>{formatHour(h.hour)}</strong><span>{h.label}</span>{h.tag && <em data-tone={h.tag.tone}>{h.tag.text}</em>}{h.online && <small>Online</small>}</>;
             return (
-              <li key={h.hour} data-state={h.state} data-now={h.hour === now.hour || undefined}>
-                {h.state === 'free' && ctx.can('bookings') ? <WalkInPopup {...walkIn} hour={h.hour} label={`${formatHour(h.hour)} is free, add a walk-in booking`}>{inner}</WalkInPopup> : <div>{inner}</div>}
+              <li key={h.hour} data-state={h.state} data-now={h.isNow || undefined}>
+                {(h.state === 'free' || h.state === 'part') && ctx.can('bookings') ? <WalkInPopup {...walkIn} hour={h.hour} label={`${formatHour(h.hour)}, ${h.label}. Add a walk-in booking`}>{inner}</WalkInPopup> : <div>{inner}</div>}
               </li>
             );
           })}
@@ -135,7 +122,7 @@ export default async function PartnerDashboard() {
                 <span className={styles.nextUpCode}>{nextBooking.code}</span>
               </div>
               <div className={styles.nextUpSub}>
-                {nextBooking.timeLabel}{halfNote(nextBooking.pitch, ctx.turf.halfNames)} • {nextBooking.customerPhone} • {nextBooking.source === 'walk_in' ? 'Walk-in' : 'Online Booking'}
+                {nextBooking.timeLabel}{whereText(ctx.turf, nextBooking)} • {nextBooking.customerPhone} • {nextBooking.source === 'walk_in' ? 'Walk-in' : 'Online Booking'}
               </div>
             </div>
           </BookingPreview>
@@ -162,7 +149,7 @@ export default async function PartnerDashboard() {
         <div className={styles.kpiCard}>
           <span className={styles.kpiLabel}>Next 7 days</span>
           <div className={styles.kpiValue}><RollingNumber value={String(upcoming.length)} /></div>
-          <div className={styles.kpiFooter}><span>{upcoming.length === 1 ? 'booking' : 'bookings'}{ctx.can('payouts') ? ` worth ${inr(upcomingRevenue)}` : ''}</span></div>
+          <div className={styles.kpiFooter}><span>{upcoming.length === 1 ? 'booking' : 'bookings'}{ctx.can('payouts') ? ` worth ${inr(upcomingValue)}` : ''}</span></div>
         </div>
       </section>
 
@@ -192,7 +179,7 @@ export default async function PartnerDashboard() {
           ) : (
             <div className={styles.scheduleList}>
               {today.map((b) => {
-                const isNow = b.hour === now.hour;
+                const isNow = hoursOf(b).includes(now.hour);
                 return (
                   <div
                     key={b.id}
@@ -202,7 +189,7 @@ export default async function PartnerDashboard() {
                     <BookingPreview className={styles.scheduleLeft} booking={preview(b)}>
                       <span className={styles.slotTimePill}>
                         <strong>{formatHour(b.hour)}</strong>
-                        <span>to {formatHour((b.hour + 1) % 24)}</span>
+                        <span>to {formatHour((hoursOf(b).at(-1)! + 1) % 24)}</span>
                       </span>
                       <div className={styles.scheduleInfo}>
                         <div className={styles.schedulePlayerName}>
@@ -210,7 +197,7 @@ export default async function PartnerDashboard() {
                           {isNow && <span className={styles.slotNowTag}>LIVE NOW</span>}
                         </div>
                         <div className={styles.scheduleMeta}>
-                          <b className={styles.channel} data-online={b.source === 'online'}>{b.source === 'walk_in' ? 'Walk-in' : 'Online'}</b> {b.code} • {b.customerPhone}
+                          <b className={styles.channel} data-online={b.source === 'online'}>{b.source === 'walk_in' ? 'Walk-in' : 'Online'}</b> {b.code} • {b.customerPhone}{whereText(ctx.turf, b)}
                         </div>
                       </div>
                     </BookingPreview>

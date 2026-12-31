@@ -20,11 +20,7 @@ export default function BookingAlerts({ bookings }: { bookings: RecentBooking[] 
   const [fresh, setFresh] = useState<RecentBooking[]>([]);
   // Nothing is drawn until a booking arrives, so reading the saved choice here cannot disagree with the server's page
   const [sound, setSound] = useState(() => typeof window !== 'undefined' && localStorage.getItem(SOUND_KEY) === 'on');
-  const title = useRef('');
 
-  useEffect(() => {
-    title.current = document.title;
-  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -42,8 +38,9 @@ export default function BookingAlerts({ bookings }: { bookings: RecentBooking[] 
   }, [bookings]);
 
   useEffect(() => {
-    if (!title.current) return;
-    document.title = fresh.length ? `(${fresh.length}) New booking · ${title.current}` : title.current;
+    // Only the prefix is ours; the rest is the title of whichever page is open now
+    const plain = document.title.replace(/^\(\d+\) New booking · /, '');
+    document.title = fresh.length ? `(${fresh.length}) New booking · ${plain}` : plain;
   }, [fresh.length]);
 
   if (!fresh.length) return null;

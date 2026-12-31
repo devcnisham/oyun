@@ -1,0 +1,14 @@
+.courts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; align-items: start; }
+.court { display: grid; gap: 14px; min-width: 0; padding: 22px; border-radius: 24px; background: #fff; box-shadow: 0 1px 0 #e9e3de, 0 8px 24px rgb(74 0 0 / 4%); }
+.court h2 { margin: 0; color: #1a0f0e; font-size: 20px; font-weight: 850; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.court p { margin: 0; color: #625955; font-size: 14px; }
+.court p strong { color: #1a0f0e; font-size: 20px; font-weight: 850; }
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.load { display: grid; gap: 6px; }
+.load > div { height: 8px; overflow: hidden; border-radius: 999px; background: #f1ebe6; }
+.load i { display: block; height: 100%; border-radius: inherit; background: #4a0000; }
+.load span { color: #625955; font-size: 13px; font-weight: 650; }
+.edit { border-top: 1.5px dashed #e4dad4; padding-top: 6px; }
+.edit summary { display: flex; align-items: center; min-height: 44px; color: #4a0000; font-size: 14px; font-weight: 750; cursor: pointer; }
+.edit summary:focus-visible { outline: 2px solid #6e6e73; outline-offset: 2px; border-radius: 8px; }
+.edit form { padding-top: 6px; }

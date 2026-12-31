@@ -839,3 +839,13 @@ a.slotNote:hover {
   .toolbar .dateInput { width: 100%; min-width: 0; }
   .toolbar .todayBtn { grid-column: 1 / -1; justify-content: center; text-align: center; }
 }
+
+/* Which court the day, week or month shows */
+.courts { display: flex; gap: 8px; margin: 0 -4px; padding: 4px; overflow-x: auto; scrollbar-width: thin; }
+.courts a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1.5px solid #ded6d0; border-radius: 999px; background: #fff; color: #241d1b; font-size: 14px; font-weight: 750; text-decoration: none; }
+.courts a:hover { border-color: #4a0000; }
+.courts a[aria-current] { border-color: #4a0000; background: #4a0000; color: #fff; }
+.courts a:focus-visible { outline: 2px solid #6e6e73; outline-offset: 2px; }
+.slotTime { white-space: nowrap; }
+.slotTime small { display: block; color: #6f5f5a; font-size: 12px; font-weight: 650; }
+.blockRow { display: grid; gap: 6px; justify-items: start; }

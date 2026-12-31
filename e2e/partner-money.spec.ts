@@ -13,7 +13,7 @@ test('an unpaid walk-in shows what is due, can be found by search, and is marked
   await expect(popup).toBeVisible();
   // A late-night run may have no free hour left today
   const firstHour = popup.locator('label', { hasText: '₹' }).first();
-  test.skip(!(await firstHour.isVisible({ timeout: 10_000 }).catch(() => false)), 'No free hour left today');
+  test.skip(!(await firstHour.waitFor({ timeout: 10_000 }).then(() => true, () => false)), 'No free hour left today');
 
   await popup.getByLabel('Customer name').fill(name);
   await popup.getByLabel('Mobile number').fill('9876500010');
@@ -30,7 +30,7 @@ test('an unpaid walk-in shows what is due, can be found by search, and is marked
 
   // The top bar search finds it by name
   if (!isMobile) {
-    await page.getByLabel('Search bookings by name, phone or code').fill(name);
+    await page.locator('header').getByRole('searchbox', { name: 'Search bookings by name, phone or code' }).fill(name);
     await expect(page.getByRole('link', { name: new RegExp(name) })).toBeVisible();
   }
 

@@ -6,36 +6,49 @@ import DateJump from '@/modules/partner/frontend/slots/DateJump';
 import styles from './slots.module.css';
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
 import { blockRange, blockSlot, unblockSlot } from '@/modules/partner/backend/partner-actions';
-import { getSlots, turfHours } from '@/modules/shared/lib/pricing';
+import { slotsBySpace, walkInSetup, whereText } from '@/modules/partner/database/day-plan';
+import WalkInPopup from '@/modules/partner/frontend/WalkInPopup';
+import { courtsOf, hoursOf, playingDay, sameCourt } from '@/modules/shared/lib/courts';
+import { turfHours } from '@/modules/shared/lib/pricing';
+import type { Booking, SlotBlock } from '@/modules/shared/database/types';
 import { getDb } from '@/modules/shared/database/store';
-import { addDays, dayOfWeek, formatDate, formatHour, formatSlotRange, isValidDate, istNow } from '@/modules/shared/lib/time';
+import { addDays, dayOfWeek, formatDate, formatHour, isValidDate, istNow } from '@/modules/shared/lib/time';
 
-export default async function SlotsPage({ searchParams }: { searchParams: Promise<{ date?: string; view?: string }> }) {
+export default async function SlotsPage({ searchParams }: { searchParams: Promise<{ date?: string; view?: string; court?: string }> }) {
   const ctx = await requirePartner('slots');
-  const { date: rawDate, view: rawView } = await searchParams;
+  const { date: rawDate, view: rawView, court: rawCourt } = await searchParams;
   const view: 'day' | 'week' | 'month' = rawView === 'week' || rawView === 'month' ? rawView : 'day';
   const db = await getDb();
   const now = istNow();
-  const date = rawDate && isValidDate(rawDate) ? rawDate : now.date;
+  const today = playingDay(ctx.turf, now);
+  const date = rawDate && isValidDate(rawDate) ? rawDate : today;
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
 
-  const slots = getSlots(db, ctx.turf, date, now);
-  const bookings = db.bookings.filter((b) => b.turfId === ctx.turf.id && b.date === date && ['confirmed', 'checked_in', 'no_show'].includes(b.status));
-  const blocks = db.blocks.filter((b) => b.turfId === ctx.turf.id && b.date === date);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(now.date, i));
+  // All courts together, or one of them. Halves of a split pitch are counted but not picked here.
+  const courts = courtsOf(ctx.turf);
+  const court = courts.find((c) => c.id === rawCourt);
 
-  // Range views: one status per slot per day
-  type Cell = { hour: number; label: string; status: 'free' | 'booked' | 'blocked' | 'past' };
-  const statusFor = (d: string): Cell[] => {
-    const daySlots = getSlots(db, ctx.turf, d, now);
-    const dayBookings = db.bookings.filter((b) => b.turfId === ctx.turf.id && b.date === d && ['confirmed', 'checked_in', 'no_show'].includes(b.status));
-    const dayBlocks = db.blocks.filter((b) => b.turfId === ctx.turf.id && b.date === d);
-    return daySlots.map((s) => {
-      const booked = dayBookings.some((b) => (b.hours && b.hours.length > 0 ? b.hours.includes(s.hour) : b.hour === s.hour));
-      const blocked = dayBlocks.some((b) => b.hour === s.hour);
-      const status: Cell['status'] = s.reason === 'past' ? 'past' : booked ? 'booked' : blocked ? 'blocked' : 'free';
-      return { hour: s.hour, label: s.label || formatSlotRange(s.hour, s.durationMinutes, s.minute), status };
+  interface Cell { hour: number; label: string; status: 'free' | 'booked' | 'blocked' | 'held' | 'past'; free: number; spaces: number; price: number; samePrice: boolean; tags: string[]; bookings: Booking[]; blocks: SlotBlock[] }
+  const cellsFor = (d: string): Cell[] => {
+    const spaces = slotsBySpace(db, ctx.turf, d, now).filter((s) => (court ? s.value === court.id : !ctx.turf.halfPitch || s.value !== ''));
+    // A split pitch is priced here as the full pitch
+    const priced = ctx.turf.halfPitch ? slotsBySpace(db, ctx.turf, d, now)[0] : spaces[0];
+    const dayBookings = db.bookings.filter((b) => b.turfId === ctx.turf.id && b.date === d && ['confirmed', 'checked_in', 'no_show'].includes(b.status) && sameCourt(b.courtId, court?.id));
+    const dayBlocks = db.blocks.filter((b) => b.turfId === ctx.turf.id && b.date === d && sameCourt(b.courtId, court?.id));
+    return priced.slots.map((slot, i) => {
+      const here = spaces.map((s) => s.slots[i]);
+      const free = here.filter((s) => s.available).length;
+      const bookings = dayBookings.filter((b) => hoursOf(b).includes(slot.hour));
+      const blocks = dayBlocks.filter((b) => b.hour === slot.hour);
+      const lowest = Math.min(...here.map((s) => s.price));
+      const status: Cell['status'] = free > 0 ? 'free' : slot.reason === 'past' ? 'past' : bookings.length > 0 ? 'booked' : blocks.length > 0 ? 'blocked' : 'held';
+      return { hour: slot.hour, label: slot.label, status, free, spaces: spaces.length, price: ctx.turf.halfPitch ? slot.price : lowest, samePrice: ctx.turf.halfPitch || here.every((s) => s.price === lowest), tags: slot.tags, bookings, blocks };
     });
   };
+  const cells = cellsFor(date);
+  const walkIn = walkInSetup(db, ctx.turf, now);
+  const statusText = (c: Cell) => (c.status === 'free' && c.free < c.spaces ? `${c.free} of ${c.spaces} free` : { free: 'Open', booked: 'Booked', blocked: 'Blocked', held: 'Being booked', past: 'Over' }[c.status]);
+  const where = (item: Booking | SlotBlock) => (court ? '' : whereText(ctx.turf, item as Booking));
   const monday = (d: string) => addDays(d, -((dayOfWeek(d) + 6) % 7));
   const shiftMonth = (d: string, delta: number) => {
     const [y, m] = d.split('-').map(Number);
@@ -43,11 +56,11 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
     return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-01`;
   };
   const step = (dir: 1 | -1) => (view === 'month' ? shiftMonth(date, dir) : addDays(date, dir * (view === 'week' ? 7 : 1)));
-  const href = (d: string, v: string = view) => `/partner/slots?view=${v}&date=${d}`;
+  const href = (d: string, v: string = view, c = court?.id ?? '') => `/partner/slots?view=${v}&date=${d}${c ? `&court=${encodeURIComponent(c)}` : ''}`;
 
   const weekDays = view === 'week' ? Array.from({ length: 7 }, (_, i) => addDays(monday(date), i)) : [];
-  const weekData = weekDays.map((d) => statusFor(d));
-  const weekHours = Array.from(new Map(weekData.flat().map((c) => [c.hour, c.label])).entries()).sort((a, b) => a[0] - b[0]);
+  const weekData = weekDays.map((d) => cellsFor(d));
+  const weekHours = Array.from(new Map(weekData.flat().map((c) => [c.hour, c.label])).entries());
 
   const monthStart = `${date.slice(0, 8)}01`;
   const monthEnd = shiftMonth(date, 1);
@@ -61,7 +74,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className={dash.page}>
-      <PageHeader title="Manage slots" desc="Block slots for maintenance or phone bookings. Blocked slots disappear from the public booking page." />
+      <PageHeader title="Manage slots" desc="Add a booking or block an hour. Blocked hours cannot be booked online." />
 
       <div className={dash.card}>
         <div className={styles.datePanel}>
@@ -77,7 +90,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
               <Link href={href(step(-1))} className={styles.stepBtn} aria-label={`Previous ${view}`}>‹</Link>
               <DateJump date={date} view={view} className={styles.dateInput} />
               <Link href={href(step(1))} className={styles.stepBtn} aria-label={`Next ${view}`}>›</Link>
-              <Link href={href(now.date)} className={styles.todayBtn}>Today</Link>
+              <Link href={href(today)} className={styles.todayBtn}>Today</Link>
             </div>
           </div>
           {view === 'day' && (
@@ -90,6 +103,12 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
                 </Link>
               ))}
             </div>
+          )}
+          {courts.length > 0 && (
+            <nav className={styles.courts} aria-label="Court">
+              <Link href={`/partner/slots?view=${view}&date=${date}`} scroll={false} aria-current={!court ? 'page' : undefined}>All courts</Link>
+              {courts.map((c) => <Link key={c.id} href={`/partner/slots?view=${view}&date=${date}&court=${encodeURIComponent(c.id)}`} scroll={false} aria-current={court?.id === c.id ? 'page' : undefined}>{c.name}</Link>)}
+            </nav>
           )}
         </div>
       </div>
@@ -106,11 +125,11 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
           <div className={styles.bulkGrid}>
             <label>
               <span>From date</span>
-              <input type="date" name="from" required defaultValue={date} className={dash.input} />
+              <input type="date" name="from" required min={today} defaultValue={date} className={dash.input} />
             </label>
             <label>
               <span>To date</span>
-              <input type="date" name="to" required defaultValue={date} className={dash.input} />
+              <input type="date" name="to" required min={today} defaultValue={date} className={dash.input} />
             </label>
             <label>
               <span>From time</span>
@@ -124,6 +143,15 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
                 {turfHours(ctx.turf).map((h) => <option key={h} value={h + 1}>{formatHour(h + 1)}</option>)}
               </select>
             </label>
+            {courts.length > 0 && (
+              <label>
+                <span>Where</span>
+                <select name="courtId" key={court?.id ?? 'all'} defaultValue={court?.id ?? ''} className={dash.input}>
+                  <option value="">Whole venue</option>
+                  {courts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+            )}
           </div>
           <fieldset className={styles.weekdays}>
             <legend>Only on these days (leave empty for every day)</legend>
@@ -155,7 +183,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
           <h2 className={styles.dayTitle}>{heading}</h2>
           {view === 'day' && (
             <span className={styles.summary}>
-              {slots.filter((x) => x.reason !== 'past' && !bookings.some((b) => (b.hours && b.hours.length > 0 ? b.hours.includes(x.hour) : b.hour === x.hour)) && !blocks.some((b) => b.hour === x.hour)).length} open · {bookings.length} booked · {blocks.length} blocked
+              {cells.filter((c) => c.status === 'free').length} open · {new Set(cells.flatMap((c) => c.bookings.map((b) => b.id))).size} booked · {new Set(cells.flatMap((c) => c.blocks.map((b) => b.id))).size} blocked
             </span>
           )}
         </div>
@@ -175,7 +203,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
                 <tr>
                   <th />
                   {weekDays.map((d) => (
-                    <th key={d} className={d === now.date ? styles.todayCol : ''}>
+                    <th key={d} className={d === today ? styles.todayCol : ''}>
                       <Link href={href(d, 'day')}>{formatDate(d, { weekday: 'short', day: 'numeric' })}</Link>
                     </th>
                   ))}
@@ -190,8 +218,8 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
                       return (
                         <td key={weekDays[i]}>
                           {c ? (
-                            <Link href={href(weekDays[i], 'day')} className={`${styles.cell} ${styles[c.status]}`} title={`${formatDate(weekDays[i])}, ${label}: ${c.status}`} aria-label={`${formatDate(weekDays[i])} ${label}: ${c.status}`}>
-                              {c.status === 'free' ? '' : c.status === 'booked' ? 'Booked' : c.status === 'blocked' ? 'Blocked' : '–'}
+                            <Link href={href(weekDays[i], 'day')} className={`${styles.cell} ${styles[c.status]}`} title={`${formatDate(weekDays[i])}, ${label}: ${statusText(c)}`} aria-label={`${formatDate(weekDays[i])} ${label}: ${statusText(c)}`}>
+                              {c.status === 'past' ? '–' : c.status === 'free' && c.free === c.spaces ? '' : c.status === 'free' ? `${c.free}/${c.spaces} free` : statusText(c)}
                             </Link>
                           ) : null}
                         </td>
@@ -211,19 +239,23 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
             ))}
             {Array.from({ length: monthLead }, (_, i) => <div key={`lead-${i}`} />)}
             {monthDays.map((d) => {
-              const cells = statusFor(d);
-              const count = (st: Cell['status']) => cells.filter((c) => c.status === st).length;
-              const allPast = cells.length > 0 && cells.every((c) => c.status === 'past');
-              const playable = cells.filter((c) => c.status !== 'past' && c.status !== 'blocked').length;
-              const occupancy = playable > 0 ? Math.round((count('booked') / playable) * 100) : 0;
+              const month = cellsFor(d);
+              const count = (st: Cell['status']) => month.filter((c) => c.status === st).length;
+              const allPast = month.length > 0 && month.every((c) => c.status === 'past');
+              const booked = new Set(month.flatMap((c) => c.bookings.map((b) => b.id))).size;
+              // Share of the hours that could still be sold which are taken, court by court
+              const playable = month.filter((c) => c.status !== 'past' && c.status !== 'blocked');
+              const taken = playable.reduce((n, c) => n + Math.min(c.spaces - c.free, c.spaces), 0);
+              const total = playable.reduce((n, c) => n + c.spaces, 0);
+              const occupancy = total > 0 ? Math.round((taken / total) * 100) : 0;
               return (
-                <Link key={d} href={href(d, 'day')} className={`${styles.day} ${d === now.date ? styles.dayToday : ''} ${allPast ? styles.dayPast : ''}`}>
+                <Link key={d} href={href(d, 'day')} className={`${styles.day} ${d === today ? styles.dayToday : ''} ${allPast ? styles.dayPast : ''}`}>
                   <span className={styles.dayNum}>
                     {Number(d.slice(8))}
-                    {!allPast && playable > 0 && <span className={styles.occ}>{occupancy}%</span>}
+                    {!allPast && total > 0 && <span className={styles.occ}>{occupancy}%</span>}
                   </span>
                   <span className={styles.dayStats}>
-                    {count('booked') > 0 && <span className={`${styles.pill} ${styles.booked}`}>{count('booked')} booked</span>}
+                    {booked > 0 && <span className={`${styles.pill} ${styles.booked}`}>{booked} booked</span>}
                     {count('blocked') > 0 && <span className={`${styles.pill} ${styles.blocked}`}>{count('blocked')} blocked</span>}
                     {!allPast && <span className={`${styles.pill} ${styles.free}`}>{count('free')} free</span>}
                   </span>
@@ -235,56 +267,56 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
 
         {view === 'day' && (
         <div className={styles.grid}>
-          {slots.map((s) => {
-            // A pitch that splits can have two bookings in one hour (half A and half B)
-            const hourBookings = bookings.filter((b) => (b.hours && b.hours.length > 0 ? b.hours.includes(s.hour) : b.hour === s.hour));
-            const booking = hourBookings[0];
-            const block = blocks.find((b) => b.hour === s.hour);
-            const status = s.reason === 'past' ? 'past' : booking ? 'booked' : block ? 'blocked' : 'free';
-            const badge = { past: 'Over', booked: 'Booked', blocked: 'Blocked', free: 'Open' }[status];
-            return (
-              <div key={s.hour} className={`${styles.slotTile} ${styles[`slot_${status}`]}`}>
-                <div className={styles.slotTop}>
-                  <span className={styles.slotTime}>{s.label || formatSlotRange(s.hour, s.durationMinutes, s.minute)}</span>
-                  <span className={`${styles.badge} ${styles[status]}`}>{badge}</span>
-                </div>
-                <div className={styles.slotPrice}>
-                  ₹{s.price}
-                  {s.tags.length > 0 && <span className={styles.slotTag}>{s.tags.join(', ')}</span>}
-                </div>
-                {booking ? (
-                  hourBookings.map((b) => (
-                    <Link key={b.id} href={`/partner/bookings?q=${encodeURIComponent(b.code)}`} className={styles.slotNote} title="Open this booking">
-                      {b.customerName}{b.source === 'walk_in' ? ' (walk-in)' : ''}{b.pitch && b.pitch !== 'full' ? ` · half ${b.pitch}` : ''} <NavIcon name="external" size={12} />
-                    </Link>
-                  ))
-                ) : block ? (
-                  <>
-                    <span className={styles.slotNote}>{block.reason}</span>
-                    {s.reason !== 'past' && (
-                      <ActionForm action={unblockSlot} inline>
-                        <input type="hidden" name="blockId" value={block.id} />
-                        <button className={`${dash.btn} ${dash.btnSecondary}`}>Reopen slot</button>
-                      </ActionForm>
-                    )}
-                  </>
-                ) : s.reason === 'past' ? null : (
-                  <div className={styles.tileActions}>
-                  <Link href="/partner/bookings#walk-in" className={styles.addLink}>+ Add booking</Link>
-                  <details className={styles.blockBox}>
-                    <summary>Block this slot</summary>
-                    <ActionForm action={blockSlot}>
-                      <input type="hidden" name="date" value={date} />
-                      <input type="hidden" name="hour" value={s.hour} />
-                      <input name="reason" aria-label="Reason for blocking" required placeholder="Reason (e.g. maintenance)" list="block-reasons" className={dash.input} />
-                      <button className={`${dash.btn} ${dash.btnSecondary}`}>Confirm block</button>
-                    </ActionForm>
-                  </details>
-                  </div>
-                )}
+          {cells.map((c) => (
+            <div key={c.hour} className={`${styles.slotTile} ${styles[`slot_${c.status === 'held' ? 'booked' : c.status}`]}`}>
+              <div className={styles.slotTop}>
+                <span className={styles.slotTime}>{formatHour(c.hour)} <small>to {formatHour(c.hour + 1)}</small></span>
+                <span className={`${styles.badge} ${styles[c.status === 'held' ? 'booked' : c.status]}`}>{statusText(c)}</span>
               </div>
-            );
-          })}
+              <div className={styles.slotPrice}>
+                {c.samePrice ? '' : 'from '}₹{c.price}
+                {c.tags.length > 0 && <span className={styles.slotTag}>{c.tags.join(', ')}</span>}
+              </div>
+              {c.bookings.map((b) => (
+                <Link key={b.id} href={`/partner/bookings?q=${encodeURIComponent(b.code)}`} className={styles.slotNote} title="Open this booking">
+                  {b.customerName}{b.source === 'walk_in' ? ' (walk-in)' : ''}{where(b)} <NavIcon name="external" size={12} />
+                </Link>
+              ))}
+              {c.blocks.map((block) => (
+                <div key={block.id} className={styles.blockRow}>
+                  <span className={styles.slotNote}>Blocked: {block.reason}{where(block)}</span>
+                  {c.status !== 'past' && (
+                    <ActionForm action={unblockSlot} inline>
+                      <input type="hidden" name="blockId" value={block.id} />
+                      <button className={`${dash.btn} ${dash.btnSecondary} ${dash.btnSm}`}>Reopen</button>
+                    </ActionForm>
+                  )}
+                </div>
+              ))}
+              {c.status === 'free' && (
+                <div className={styles.tileActions}>
+                  {ctx.can('bookings') && date <= walkIn.maxDate && <WalkInPopup {...walkIn} day={date} hour={c.hour} className={styles.addLink} label={`Add a booking at ${formatHour(c.hour)}`}>+ Add booking</WalkInPopup>}
+                  {(c.bookings.length === 0 || courts.length > 0) && (
+                    <details className={styles.blockBox}>
+                      <summary>Block this slot</summary>
+                      <ActionForm action={blockSlot}>
+                        <input type="hidden" name="date" value={date} />
+                        <input type="hidden" name="hour" value={c.hour} />
+                        {court ? <input type="hidden" name="courtId" value={court.id} /> : courts.length > 0 && (
+                          <select name="courtId" aria-label="Where" defaultValue={c.bookings.length + c.blocks.length > 0 ? courts.find((x) => ![...c.bookings, ...c.blocks].some((b) => sameCourt(b.courtId, x.id)))?.id : ''} className={dash.input}>
+                            {c.bookings.length + c.blocks.length === 0 && <option value="">Whole venue</option>}
+                            {courts.filter((x) => ![...c.bookings, ...c.blocks].some((b) => sameCourt(b.courtId, x.id))).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                          </select>
+                        )}
+                        <input name="reason" aria-label="Reason for blocking" required maxLength={120} placeholder="Reason (e.g. maintenance)" list="block-reasons" className={dash.input} />
+                        <button className={`${dash.btn} ${dash.btnSecondary}`}>Confirm block</button>
+                      </ActionForm>
+                    </details>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
         </div>
         )}
       </div>

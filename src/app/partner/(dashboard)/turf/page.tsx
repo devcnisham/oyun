@@ -4,6 +4,7 @@ import TurfProfileFields from '@/modules/shared/frontend/dash/TurfProfileFields'
 import { Badge, PageHeader, dash } from '@/modules/shared/frontend/dash/ui';
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
 import { setRainOut, updateTurfProfile } from '@/modules/partner/backend/partner-actions';
+import { formatDate, istNow } from '@/modules/shared/lib/time';
 import { isOutdoorTurf } from '@/modules/shared/lib/weather';
 
 export default async function MyTurfPage() {
@@ -30,7 +31,7 @@ export default async function MyTurfPage() {
             <input type="hidden" name="mode" value="set" />
             <label className={dash.field}>
               <span className={dash.label}>Date</span>
-              <input name="date" type="date" required className={dash.input} />
+              <input name="date" type="date" required min={istNow().date} defaultValue={istNow().date} className={dash.input} />
             </label>
             <div className={dash.actions}><button className={dash.btn}>Mark as rained out</button></div>
           </ActionForm>
@@ -41,7 +42,7 @@ export default async function MyTurfPage() {
                   <ActionForm action={setRainOut} inline>
                     <input type="hidden" name="mode" value="clear" />
                     <input type="hidden" name="date" value={d} />
-                    <span className={dash.strong}>{d}</span>{' '}
+                    <span className={dash.strong}>{formatDate(d)}</span>{' '}
                     <button className={`${dash.btn} ${dash.btnSecondary} ${dash.btnSm}`}>Clear</button>
                   </ActionForm>
                 </li>

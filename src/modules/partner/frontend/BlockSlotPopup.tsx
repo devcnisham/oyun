@@ -9,10 +9,11 @@ import styles from './SettingsPopup.module.css';
 
 const slotsPath = '/partner/slots';
 
-export default function BlockSlotPopup({ className, today, slots }: {
+export default function BlockSlotPopup({ className, today, slots, courts }: {
   className: string;
   today: string;
   slots: { hour: number; label: string }[];
+  courts: { id: string; name: string }[];
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -42,6 +43,12 @@ export default function BlockSlotPopup({ className, today, slots }: {
               <option value="" disabled>Select a time</option>
               {slots.map(slot => <option value={slot.hour} key={slot.hour}>{slot.label}</option>)}
             </select></label>
+            {courts.length > 0 && (
+              <label>Where <select className={dash.input} name="courtId" defaultValue="">
+                <option value="">Whole venue</option>
+                {courts.map(court => <option value={court.id} key={court.id}>{court.name}</option>)}
+              </select></label>
+            )}
             <label>Reason <input className={dash.input} name="reason" maxLength={120} required /></label>
             <button type="submit" className={dash.btn}>Confirm block</button>
           </ActionForm>
