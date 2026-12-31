@@ -12,8 +12,8 @@ import { SPORTS, sportSlug } from '@/modules/web/lib/sports';
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Before launch: the countdown and the pages its footer links to
-  if (showCountdownInSitemap()) return ['/countdown', '/blog', '/news', '/about', '/guides', '/faq', '/privacy', '/terms'].map((path) => ({ url: absoluteUrl(path) }));
+  // Before launch: the countdown and the pages it links to
+  if (showCountdownInSitemap()) return ['/countdown', '/lets-partner', '/blog', '/news', '/about', '/guides', '/faq', '/privacy', '/terms'].map((path) => ({ url: absoluteUrl(path) }));
 
   const turfs = (await listPublicTurfs()).filter(isIndexableTurf);
   // Newest content change, not "now": a date that moves on every request tells crawlers nothing

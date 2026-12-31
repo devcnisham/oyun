@@ -5,7 +5,7 @@ import { useDialogFocus } from '@/modules/web/frontend/hooks/use-dialog-focus';
 import gate from '@/modules/web/frontend/SignInGate.module.css';
 import styles from '@/modules/web/frontend/EntryLoginPrompt.module.css';
 
-// Shown when a player taps Book or Checkout at a venue that is not officially listed yet
+// Shown when a player taps Book or Checkout at a venue whose online booking is not open yet
 export default function ComingSoonDialog({ venue, onClose }: { venue: string; onClose: () => void }) {
   const ref = useDialogFocus<HTMLDivElement>(onClose);
   return createPortal(
@@ -14,8 +14,8 @@ export default function ComingSoonDialog({ venue, onClose }: { venue: string; on
         <button type="button" className={gate.close} onClick={onClose} aria-label="Close">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
-        <h2 id="coming-soon-title">Not yet listed</h2>
-        <p className={gate.sub}>{venue} is not officially listed on OYUN yet, so online booking is coming soon. You can keep browsing other venues.</p>
+        <h2 id="coming-soon-title">Coming soon</h2>
+        <p className={gate.sub}>Online booking at {venue} is not open yet. Look around for now, and check back here soon to book your slot.</p>
         <div className={styles.actions}>
           <button type="button" className={styles.primary} onClick={onClose}>Got it</button>
         </div>

@@ -35,7 +35,10 @@ export default async function CountdownPage() {
   return (
     <>
     <main className={styles.page}>
-      <div className={styles.brand}><BrandMark size={48} shadow={false} /> OYUN</div>
+      <div className={styles.top}>
+        <div className={styles.brand}><BrandMark size={48} shadow={false} /> OYUN</div>
+        <Link href="/lets-partner" prefetch={false} className={styles.partner}>Partner with us</Link>
+      </div>
       <section className={styles.intro} aria-labelledby="launch-title">
         <h1 id="launch-title" className={styles.title}>
           <span>Coming</span>{' '}<span>soon.</span>

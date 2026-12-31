@@ -8,9 +8,10 @@
 export const ROOT_DOMAIN = 'oyun.co.in';
 export type HostRole = 'landing' | 'app' | 'book' | 'help' | 'partner' | 'admin' | 'preview';
 
-export const LAUNCH_ISO = '2027-01-01T00:00:00+05:30';
+// The public site opened on this day. Booking is separate: each venue opens through LISTED_TURF_IDS (see listing.ts).
+export const LAUNCH_ISO = '2026-12-31T00:00:00+05:30';
 export const LAUNCH_AT = new Date(LAUNCH_ISO).getTime();
-export const LAUNCH_DATE_LABEL = '1 January 2027';
+export const LAUNCH_DATE_LABEL = '31 December 2026';
 export const isLaunched = (
   now = Date.now(),
   open = process.env.VERCEL_ENV === 'production' ? undefined : process.env.LAUNCH_OPEN,
@@ -61,7 +62,8 @@ export interface Access {
 
 const to = (role: HostRole, path: string, permanent = false): HostRoute => ({ kind: 'redirect', host: hostFor(role), path, ...(permanent ? { permanent } : {}) });
 
-const OPEN_BEFORE_LAUNCH = ['/blog', '/news', '/about', '/guides', '/faq', '/privacy', '/terms'];
+// /lets-partner: venue owners can read about joining, and apply, before players can book
+const OPEN_BEFORE_LAUNCH = ['/lets-partner', '/blog', '/news', '/about', '/guides', '/faq', '/privacy', '/terms'];
 
 export function routeForHost(role: HostRole | null, pathname: string, access: Access = { launched: false, preview: false }): HostRoute {
   if (!role || SHARED.test(pathname)) return { kind: 'next' };
@@ -77,7 +79,7 @@ export function routeForHost(role: HostRole | null, pathname: string, access: Ac
       if (dashboardRoute) return dashboardRoute;
       if (pathname === '/welcome') return access.launched ? to('landing', '/', true) : countdown();
       if (pathname === '/countdown') return access.launched ? to('landing', '/', true) : { kind: 'next' };
-      // The pages linked from the countdown footer are readable before launch
+      // The pages linked from the countdown page are open before launch
       if (!playerSiteOpen) return OPEN_BEFORE_LAUNCH.some((area) => inArea(pathname, area)) ? { kind: 'next' } : countdown();
       if (pathname === '/') return { kind: 'rewrite', path: '/landing' };
       return { kind: 'next' };
