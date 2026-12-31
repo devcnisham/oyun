@@ -50,8 +50,8 @@ describe('landing host (www)', () => {
     expect(routeForHost('landing', '/partner/calendar')).toEqual(go('partner', '/partner/calendar'));
     expect(routeForHost('landing', '/admin')).toEqual(go('admin', '/admin'));
   });
-  test('keeps the pages linked from the countdown footer open before launch', () => {
-    for (const p of ['/blog', '/news', '/about', '/guides', '/guides/padel', '/faq', '/privacy', '/terms']) expect(routeForHost('landing', p)).toEqual(next);
+  test('keeps the pages linked from the countdown page open before launch', () => {
+    for (const p of ['/lets-partner', '/blog', '/news', '/about', '/guides', '/guides/padel', '/faq', '/privacy', '/terms']) expect(routeForHost('landing', p)).toEqual(next);
   });
   test('a team member with the preview cookie sees the player site on www; the landing page still shows at /', () => {
     expect(routeForHost('landing', '/', TEAM)).toEqual({ kind: 'rewrite', path: '/landing' });
