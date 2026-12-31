@@ -626,3 +626,6 @@
   :global([data-partner]) .stack td { min-width: 0; flex-wrap: wrap; }
   :global([data-partner]) .stack td form, :global([data-partner]) .stack td .inline { max-width: 100%; }
 }
+
+/* Links inside notes use the brand colour, not the browser's blue */
+:global([data-partner]) .muted a { color: #4a0000; font-weight: 700; }
