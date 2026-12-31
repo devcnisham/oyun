@@ -70,4 +70,4 @@ Known gap: on `/arenas` the first card image is not in the initial HTML (the lis
 
 ### Landing and booking entry flow
 
-Before 1 January 2027 at midnight IST, public hosts temporarily redirect to `https://www.oyun.co.in/countdown`, the sole sitemap entry. After launch, the www homepage shows the landing page and its booking links lead to `/arenas` on www. The app, book and help subdomains permanently redirect to www after launch. Public canonicals use www, and the `/landing` alias uses the root canonical.
+The site opened on 31 December 2026 and `/countdown` redirects to the home page. The www homepage shows the landing page and its booking links lead to `/arenas` on www. The app, book and help subdomains permanently redirect to www. Public canonicals use www, and the `/landing` alias uses the root canonical.

@@ -3,7 +3,7 @@ import { LAUNCH_AT } from './hosts';
 
 // Venue partners are not officially listed yet, so on the live site nobody can book until a venue is named here.
 // Laptops and preview deployments are never affected, so development and tests keep working.
-export const COMING_SOON_MESSAGE = 'This venue is not yet listed on OYUN. Online booking is coming soon.';
+export const COMING_SOON_MESSAGE = 'Online booking at this venue is not open yet. Coming soon.';
 
 type Env = Record<string, string | undefined>;
 
