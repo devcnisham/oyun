@@ -1,6 +1,6 @@
 # Venues not officially listed yet
 
-Venue partners are not officially listed, so on the live site Book and Checkout show a "Not yet listed" popup and nobody can hold slots or book.
+Venue partners are not officially listed, so on the live site Book and Checkout show a "Coming soon" popup and nobody can hold slots or book.
 
 ## How it works
 

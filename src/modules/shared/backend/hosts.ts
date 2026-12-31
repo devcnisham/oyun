@@ -8,9 +8,10 @@
 export const ROOT_DOMAIN = 'oyun.co.in';
 export type HostRole = 'landing' | 'app' | 'book' | 'help' | 'partner' | 'admin' | 'preview';
 
-export const LAUNCH_ISO = '2027-01-01T00:00:00+05:30';
+// The public site opened on this day. Booking is separate: each venue opens through LISTED_TURF_IDS (see listing.ts).
+export const LAUNCH_ISO = '2026-12-31T00:00:00+05:30';
 export const LAUNCH_AT = new Date(LAUNCH_ISO).getTime();
-export const LAUNCH_DATE_LABEL = '1 January 2027';
+export const LAUNCH_DATE_LABEL = '31 December 2026';
 export const isLaunched = (
   now = Date.now(),
   open = process.env.VERCEL_ENV === 'production' ? undefined : process.env.LAUNCH_OPEN,

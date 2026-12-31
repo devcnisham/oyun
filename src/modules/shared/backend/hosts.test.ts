@@ -129,12 +129,12 @@ describe('launch gate', () => {
   test('after launch the vercel.app address is just the site', () => {
     expect(routeForHost('preview', '/', LIVE)).toEqual(next);
   });
-  test('isLaunched opens at 1 Jan 2027 00:00 IST or with a non-production override', () => {
+  test('isLaunched opens at 31 Dec 2026 00:00 IST or with a non-production override', () => {
     expect(isLaunched(LAUNCH_AT - 1, undefined)).toBe(false);
     expect(isLaunched(LAUNCH_AT, undefined)).toBe(true);
     expect(isLaunched(LAUNCH_AT - 86_400_000, 'true')).toBe(true);
     expect(isLaunched(LAUNCH_AT - 86_400_000, 'false')).toBe(false);
-    expect(new Date(LAUNCH_AT).toISOString()).toBe('2026-12-31T18:30:00.000Z');
+    expect(new Date(LAUNCH_AT).toISOString()).toBe('2026-12-30T18:30:00.000Z');
   });
   test('previewAllowed needs a key of 16+ characters and an exact cookie match', () => {
     const key = 'a-long-preview-key-123';
