@@ -1,6 +1,6 @@
 # Domains and subdomains
 
-OYUN opens to players on **1 January 2027 at midnight IST**. Before then, public page requests on `oyun.co.in`, `www`, `app`, `book`, and `help` temporarily redirect to `https://www.oyun.co.in/countdown`. The exceptions on `www` are `/blog`, `/news`, `/about`, `/guides`, `/faq`, `/privacy` and `/terms`, which the countdown page links to. Those and the countdown are the only pages in the production sitemap during this period.
+The public site opened on **31 December 2026**. `/countdown` now redirects to the home page. Online booking is separate: every venue shows a "Coming soon" popup until it is switched on (see `COMING-SOON-BOOKING.md`).
 
 | Host | After launch |
 |---|---|

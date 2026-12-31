@@ -4,11 +4,12 @@ import { Badge, Empty, PageHeader, Tabs, dash, inr } from '@/modules/shared/fron
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
 import { cancelBooking } from '@/modules/partner/backend/partner-actions';
 import { getDb } from '@/modules/shared/database/store';
-import { addDays, formatDate, istNow } from '@/modules/shared/lib/time';
+import { formatDate, istNow } from '@/modules/shared/lib/time';
+import { byPlayTime, playingDay } from '@/modules/shared/lib/courts';
+import { walkInSetup, whereText } from '@/modules/partner/database/day-plan';
 import WalkInPopup from '@/modules/partner/frontend/WalkInPopup';
 import { balanceDue } from '@/modules/shared/lib/reports';
 import PayStatus from '@/modules/partner/frontend/PayStatus';
-import { halfNote } from '@/modules/shared/lib/pricing';
 import { paginate } from '@/modules/shared/lib/paginate';
 import Pager from '@/modules/shared/frontend/dash/Pager';
 import styles from '../PartnerDashboard.module.css';
@@ -24,25 +25,28 @@ const VIEWS = [
 export default async function PartnerBookings({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; page?: string }> }) {
   const ctx = await requirePartner('bookings');
   const { view: rawView, q = '', page: pageParam } = await searchParams;
-  const view = VIEWS.some((v) => v.key === rawView) ? rawView! : 'today';
+  const search = q.trim().toLowerCase();
+  // A search looks through every booking; the tabs narrow it only when one is picked
+  const view = VIEWS.some((v) => v.key === rawView) ? rawView! : search ? 'all' : 'today';
   const db = await getDb();
   const now = istNow();
-  const search = q.trim().toLowerCase();
+  const today = playingDay(ctx.turf, now);
 
   let list = db.bookings.filter((b) => b.turfId === ctx.turf.id);
-  if (view === 'today') list = list.filter((b) => b.date === now.date && !['cancelled', 'refunded'].includes(b.status));
-  if (view === 'upcoming') list = list.filter((b) => b.date > now.date && b.status === 'confirmed');
-  if (view === 'past') list = list.filter((b) => b.date < now.date && !['cancelled', 'refunded'].includes(b.status));
+  if (view === 'today') list = list.filter((b) => b.date === today && !['cancelled', 'refunded'].includes(b.status));
+  if (view === 'upcoming') list = list.filter((b) => b.date > today && b.status === 'confirmed');
+  if (view === 'past') list = list.filter((b) => b.date < today && !['cancelled', 'refunded'].includes(b.status));
   if (view === 'cancelled') list = list.filter((b) => ['cancelled', 'refunded'].includes(b.status));
   if (search) list = list.filter((b) => b.customerName.toLowerCase().includes(search) || b.customerPhone.includes(search) || b.code.toLowerCase().includes(search));
-  list.sort((a, b) => (view === 'past' || view === 'cancelled' ? b.date.localeCompare(a.date) || b.hour - a.hour : a.date.localeCompare(b.date) || a.hour - b.hour));
+  const inOrder = byPlayTime(ctx.turf);
+  list.sort((a, b) => (view === 'today' || view === 'upcoming' ? inOrder(a, b) : inOrder(b, a)));
   const paged = paginate(list, pageParam, 50);
   const shown = paged.items;
 
   return (
     <div className={dash.page}>
       <PageHeader title="Bookings">
-        <WalkInPopup turfId={ctx.turf.id} today={now.date} maxDate={addDays(now.date, 14)} addOns={db.addOns.filter((a) => a.turfId === ctx.turf.id && a.active)} className={dash.btn}>+ New walk-in</WalkInPopup>
+        <WalkInPopup {...walkInSetup(db, ctx.turf, now)} className={dash.btn}>+ New walk-in</WalkInPopup>
         <a href="/partner/bookings/export" className={`${dash.btn} ${dash.btnSecondary}`} download>Export CSV</a>
       </PageHeader>
 
@@ -54,13 +58,12 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
         <div className={dash.cardHeader}>
           <Tabs items={VIEWS.map((v) => ({ ...v, href: `/partner/bookings?view=${v.key}` }))} active={view} />
           <form className={dash.inline}>
-            <input type="hidden" name="view" value={view} />
             <input name="q" aria-label="Search bookings by name, phone or code" defaultValue={q} placeholder="Name, phone or code" className={dash.input} style={{ width: 220 }} />
             <button className={`${dash.btn} ${dash.btnSecondary}`}>Search</button>
           </form>
         </div>
         {shown.length === 0 ? (
-          <Empty title="No bookings here">Nothing matches this view. Try another tab, or add a walk-in with the button at the top.</Empty>
+          <Empty title={search ? `Nothing found for “${q.trim()}”` : 'No bookings here'}>{search ? 'Check the spelling, or try the phone number or booking code.' : 'Try another tab, or add a walk-in with the button at the top.'}</Empty>
         ) : (
           <ul className={styles.bookingList}>
             {shown.map((b) => (
@@ -73,7 +76,7 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
                   <strong>{b.customerName}{b.status !== 'confirmed' && <Badge status={b.status} />}</strong>
                   <span>
                     <b data-online={b.source === 'online'}>{b.source === 'walk_in' ? 'Walk-in' : b.paymentMode === 'venue' ? 'Online · pay at venue' : 'Online'}</b>
-                    {b.code} · {b.customerPhone}{halfNote(b.pitch, ctx.turf.halfNames)}
+                    {b.code} · {b.customerPhone}{whereText(ctx.turf, b)}
                   </span>
                 </div>
                 <div className={styles.bookingMoney}>
@@ -83,7 +86,7 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
                 <div className={styles.bookingActions}>
                   <Link href={`/partner/invoices/${b.id}`} className={`${dash.btn} ${dash.btnSecondary} ${dash.btnSm}`}>Invoice</Link>
                   {b.status === 'confirmed' && (
-                    <ActionForm action={cancelBooking} inline confirm={`Cancel ${b.customerName}'s booking?`}>
+                    <ActionForm action={cancelBooking} inline confirm={`Cancel ${b.customerName}'s booking on ${formatDate(b.date)}, ${b.timeLabel}? This cannot be undone.`}>
                       <input type="hidden" name="bookingId" value={b.id} />
                       <button className={`${dash.btn} ${dash.btnDanger} ${dash.btnSm}`}>Cancel</button>
                     </ActionForm>
@@ -93,7 +96,7 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
             ))}
           </ul>
         )}
-        <Pager info={paged} basePath="/partner/bookings" params={{ view, q }} />
+        <Pager info={paged} basePath="/partner/bookings" params={search && view === 'all' ? { q } : { view, q }} />
       </div>
     </div>
   );

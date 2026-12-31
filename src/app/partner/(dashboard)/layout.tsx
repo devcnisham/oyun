@@ -6,8 +6,9 @@ import NavIcon from '@/modules/shared/frontend/dash/NavIcon';
 import { inr } from '@/modules/shared/frontend/dash/ui';
 import { OverviewProvider } from '@/modules/shared/frontend/dash/BannerOverview';
 import { getDb } from '@/modules/shared/database/store';
-import { rulesFor, turfHours } from '@/modules/shared/lib/pricing';
-import { mapTurfToResourcesAndBookables } from '@/modules/shared/lib/venue-mapping';
+import { rulesFor } from '@/modules/shared/lib/pricing';
+import { courtsOf, playingDay } from '@/modules/shared/lib/courts';
+import { dayPlan, hoursLeft, todaysBookings } from '@/modules/partner/database/day-plan';
 import { bookingRevenue } from '@/modules/shared/lib/reports';
 import { addDays, formatDate, istNow } from '@/modules/shared/lib/time';
 import SidebarToggle from '@/modules/shared/frontend/dash/SidebarToggle';
@@ -18,6 +19,7 @@ import MobileTabBar from '@/modules/partner/frontend/MobileTabBar';
 import RollingNumber from '@/modules/shared/frontend/dash/RollingNumber';
 import SetupReminder from '@/modules/partner/frontend/SetupReminder';
 import BookingAlerts from '@/modules/partner/frontend/BookingAlerts';
+import DeskToast from '@/modules/partner/frontend/DeskToast';
 import BookingSearch from '@/modules/partner/frontend/BookingSearch';
 import UserMenu from '@/modules/partner/frontend/UserMenu';
 import MobileDrawerClose, { DrawerButton } from '@/modules/partner/frontend/MobileDrawerClose';
@@ -29,9 +31,9 @@ export default async function PartnerLayout({ children, modal }: { children: Rea
   const db = await getDb();
   const now = istNow();
   const mine = db.bookings.filter((b) => b.turfId === ctx.turf.id);
-  const todays = mine.filter((b) => b.date === now.date && !['cancelled', 'refunded'].includes(b.status));
-  const taken = new Set([...todays.map((b) => b.hour), ...db.blocks.filter((b) => b.turfId === ctx.turf.id && b.date === now.date).map((b) => b.hour)]);
-  const freeHours = turfHours(ctx.turf).filter((h) => h >= now.hour && !taken.has(h)).length;
+  const today = playingDay(ctx.turf, now);
+  const todays = todaysBookings(db, ctx.turf, now);
+  const freeHours = hoursLeft(dayPlan(db, ctx.turf, now, inr));
   const monthRevenue = mine.filter((b) => b.date.startsWith(now.date.slice(0, 7))).reduce((sum, b) => sum + bookingRevenue(b), 0);
 
   // A few main pages; the rest sit under the one they belong to and show when you are in that section
@@ -41,7 +43,7 @@ export default async function PartnerLayout({ children, modal }: { children: Rea
     [...page(ctx.can('bookings'), '/partner/bookings', 'Bookings', 'bookings'), ...page(ctx.can('bookings'), '/partner/calendar', 'Calendar', 'calendar'), ...page(ctx.can('checkin'), '/partner/check-in', 'Check-in', 'checkin')],
     [...page(ctx.can('slots'), '/partner/slots', 'Slots', 'slots'), ...page(ctx.can('pricing'), '/partner/pricing', 'Pricing', 'pricing'), ...page(ctx.can('offers'), '/partner/offers', 'Offers', 'offers'), ...page(ctx.can('addons'), '/partner/add-ons', 'Add-ons', 'addons')],
     [...page(ctx.can('payouts'), '/partner/payouts', 'Payouts & GST', 'payouts'), ...page(ctx.can('payouts'), '/partner/analytics', 'Analytics', 'analytics')],
-    [...page(ctx.can('turf'), '/partner/turf', 'My venue', 'turf'), ...page(ctx.can('turf'), '/partner/courts', 'Courts & pitches', 'courts'), ...page(ctx.can('staff'), '/partner/staff', 'Staff', 'staff'), ...page(true, '/partner/reviews', 'Reviews', 'reviews')],
+    [...page(ctx.can('turf'), '/partner/turf', 'My venue', 'turf'), ...page(ctx.can('turf'), '/partner/courts', 'Courts', 'courts'), ...page(ctx.can('staff'), '/partner/staff', 'Staff', 'staff'), ...page(true, '/partner/reviews', 'Reviews', 'reviews')],
     page(true, '/partner/profile', 'Settings', 'settings'),
   ].filter((section) => section.length > 0);
   const nav: NavItem[] = sections.flat();
@@ -57,14 +59,15 @@ export default async function PartnerLayout({ children, modal }: { children: Rea
   // Each page's title card shows the numbers that matter on that page. Money only for those who may see it.
   const money = ctx.can('payouts');
   const live = mine.filter((b) => !['cancelled', 'refunded'].includes(b.status));
-  const nextWeek = live.filter((b) => b.date > now.date && b.date <= addDays(now.date, 7));
-  const blocked = db.blocks.filter((b) => b.turfId === ctx.turf.id && b.date >= now.date);
+  const nextWeek = live.filter((b) => b.date > today && b.date <= addDays(today, 7));
+  const blocked = db.blocks.filter((b) => b.turfId === ctx.turf.id && b.date >= today);
   const offers = db.offers.filter((o) => o.turfId === ctx.turf.id);
   const addOns = db.addOns.filter((a) => a.turfId === ctx.turf.id);
   const rules = rulesFor(db, ctx.turf.id);
   const team = db.staff.filter((m) => m.partnerId === ctx.partner.id);
-  const { resources, bookables } = mapTurfToResourcesAndBookables(ctx.turf);
+  const courtCount = Math.max(1, ctx.turf.halfPitch ? 2 : courtsOf(ctx.turf).length);
   const checkedIn = todays.filter((b) => b.status === 'checked_in').length;
+  const toArrive = todays.filter((b) => b.status === 'confirmed').length;
   const monthPaid = mine.filter((b) => b.date.startsWith(now.date.slice(0, 7)) && bookingRevenue(b) > 0).length;
   const since = addDays(now.date, -2);
   const recentOnline = ctx.can('bookings')
@@ -81,17 +84,17 @@ export default async function PartnerLayout({ children, modal }: { children: Rea
   type Figure = [value: string | number, label: string];
   const figures: Record<string, Figure[]> = {
     '/partner': [[todays.length, 'bookings today'], [freeHours, 'hours free'], ...(money ? [[inr(monthRevenue), 'this month'] as Figure] : [])],
-    '/partner/bookings': [[todays.length, 'today'], [nextWeek.length, 'next 7 days'], [mine.filter((b) => b.status === 'cancelled' && b.date.startsWith(now.date.slice(0, 7))).length, 'cancelled this month']],
-    '/partner/calendar': [[todays.length, 'booked today'], [nextWeek.length, 'next 7 days'], [blocked.filter((b) => b.date <= addDays(now.date, 7)).length, 'hours blocked']],
-    '/partner/check-in': [[todays.length - checkedIn, 'still to arrive'], [checkedIn, 'checked in']],
-    '/partner/slots': [[freeHours, 'free today'], [todays.length, 'booked today'], [blocked.filter((b) => b.date === now.date).length, 'blocked today']],
+    '/partner/bookings': [[todays.length, 'today'], [nextWeek.length, 'next 7 days'], [mine.filter((b) => ['cancelled', 'refunded'].includes(b.status) && b.date.startsWith(now.date.slice(0, 7))).length, 'cancelled this month']],
+    '/partner/calendar': [[todays.length, 'booked today'], [nextWeek.length, 'next 7 days'], [blocked.filter((b) => b.date <= addDays(today, 7)).length, 'hours blocked']],
+    '/partner/check-in': [[toArrive, 'still to arrive'], [checkedIn, 'checked in']],
+    '/partner/slots': [[freeHours, 'free today'], [todays.length, 'booked today'], [blocked.filter((b) => b.date === today).length, 'blocked today']],
     '/partner/pricing': [[inr(ctx.turf.pricePerHour), 'base price an hour'], [`+${rules.peakEnabled ? rules.peakPercent : 0}%`, 'peak hours'], [`+${rules.weekendEnabled ? rules.weekendPercent : 0}%`, 'weekends']],
     '/partner/offers': [[offers.filter((o) => o.active).length, 'offers running'], [offers.filter((o) => !o.active).length, 'paused']],
     '/partner/add-ons': [[addOns.filter((a) => a.active).length, 'items on sale'], [addOns.filter((a) => !a.active).length, 'hidden']],
     '/partner/payouts': money ? [[inr(monthRevenue), 'this month'], [monthPaid, 'paid bookings']] : [],
     '/partner/analytics': money ? [[monthPaid, 'paid this month'], [monthPaid ? inr(Math.round(monthRevenue / monthPaid)) : inr(0), 'per booking']] : [],
     '/partner/turf': [[ctx.turf.openTime, 'opens'], [ctx.turf.closeTime, 'closes'], [ctx.turf.sports.length, ctx.turf.sports.length === 1 ? 'sport' : 'sports']],
-    '/partner/courts': [[resources.length, resources.length === 1 ? 'court' : 'courts'], [bookables.length, 'ways to book']],
+    '/partner/courts': [[courtCount, ctx.turf.halfPitch ? 'halves' : courtCount === 1 ? 'court' : 'courts'], [todays.length, 'bookings today']],
     '/partner/staff': [[team.length + 1, team.length ? 'people with logins' : 'login, just the owner']],
     '/partner/reviews': [[ctx.turf.reviewCount ? ctx.turf.rating.toFixed(1) : '—', 'average rating'], [ctx.turf.reviewCount, 'ratings']],
   };
@@ -172,8 +175,9 @@ export default async function PartnerLayout({ children, modal }: { children: Rea
       </main>
       {modal}
       {nextStep && <SetupReminder storageKey={`oyun-setup-closed-${ctx.turf.id}`} done={setup.filter((step) => step.done).length} total={setup.length} next={nextStep} />}
-      {ctx.can('bookings') && <BookingAlerts bookings={recentOnline} />}
+      {ctx.can('bookings') && <BookingAlerts key={ctx.turf.id} bookings={recentOnline} />}
 
+      {ctx.can('bookings') && <DeskToast />}
       <MobileTabBar items={tabs} sections={menu} logout={logout.bind(null, 'partner')} />
     </div>
   );

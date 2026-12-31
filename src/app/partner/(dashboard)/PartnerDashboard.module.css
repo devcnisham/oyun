@@ -1330,3 +1330,27 @@
 .tlTrack li[data-state='past'] > * { opacity: .5; }
 .tlTrack li[data-now] > * { box-shadow: 0 0 0 3px #6e6e73; border-color: #6e6e73; }
 .tlTrack a:focus-visible, .tlTrack li > a:focus-visible { outline: 2px solid #6e6e73; outline-offset: 2px; }
+
+/* The buttons keep their width and the scoreboard takes the rest, so neither covers the other on a laptop */
+.dashboard .commandHero { grid-template-columns: minmax(min-content, 1fr) minmax(0, auto); min-height: 185px; }
+@media (max-width: 1100px) { .dashboard .commandHero { grid-template-columns: minmax(0, 1fr); min-height: 0; } }
+
+/* One colour per meaning in both hour strips: paid, money due, did not turn up */
+.dayHours em[data-tone='paid'], .tlTrack em[data-tone='paid'] { background: #dcfae6; color: #05603a; }
+.dayHours em[data-tone='due'], .tlTrack em[data-tone='due'] { background: #b42318; color: #fff; }
+.dayHours em[data-tone='missed'], .tlTrack em[data-tone='missed'] { background: #fff0d6; color: #7a4100; }
+.dayHours em, .tlTrack em { white-space: nowrap; }
+.dayHours li:is([data-state='in'], [data-state='part']) > * { background: #fff; color: #4a0000; }
+.dayHours li:is([data-state='in'], [data-state='part']) span { color: #4a0000; font-weight: 800; }
+.dayHours li[data-state='part'] > *, .tlTrack li[data-state='part'] > * { border: 1.5px dashed #b98f8a; }
+.tlTrack li[data-state='part'] span { color: #4a0000; font-weight: 800; }
+.dayHours li[data-state='part'] a:hover { background: #fff6f4; }
+.dayHours span { max-width: 100%; }
+.dayHours { grid-auto-columns: minmax(108px, 148px); }
+.dashboard .schedulePlayerName { flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; }
+.dashboard .scheduleInfo { min-width: 0; }
+@media (max-width: 768px) {
+  /* The page scrolls; a second scrolling box inside it hides bookings */
+  .dashboard .scheduleList { max-height: none; overflow: visible; }
+  .dashboard .scheduleLeft { min-width: 0; max-width: 100%; }
+}

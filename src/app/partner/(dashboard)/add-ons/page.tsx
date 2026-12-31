@@ -48,25 +48,25 @@ export default async function AddOnsPage() {
           <Empty title="No add-ons yet">Sell bibs, balls or drinks along with the slot. Add your first item above.</Empty>
         ) : (
           <div {...tableScroll}>
-            <table className={dash.table}>
+            <table className={`${dash.table} ${dash.stack}`}>
               <thead><tr><th>Item & price</th><th>Status</th><th className={dash.num}>Sold</th><th className={dash.num}>Revenue</th><th></th></tr></thead>
               <tbody>
                 {addOns.map((a) => {
                   const s = sales.get(a.id) ?? { qty: 0, revenue: 0 };
                   return (
                     <tr key={a.id}>
-                      <td>
+                      <td data-label="">
                         <ActionForm action={saveAddOn} inline>
                           <input type="hidden" name="addOnId" value={a.id} />
-                          <input name="name" defaultValue={a.name} required className={dash.input} style={{ width: 200 }} />
-                          <input name="price" type="number" min={0} defaultValue={a.price} required className={dash.input} style={{ width: 90 }} />
+                          <input name="name" defaultValue={a.name} required maxLength={60} aria-label="Item name" className={dash.input} style={{ width: 200 }} />
+                          <input name="price" type="number" min={0} max={10000} aria-label="Price in rupees" defaultValue={a.price} required className={dash.input} style={{ width: 90 }} />
                           <button className={`${dash.btn} ${dash.btnSecondary} ${dash.btnSm}`}>Save</button>
                         </ActionForm>
                       </td>
-                      <td><Badge status={a.active ? 'active' : 'cancelled'} label={a.active ? 'At checkout' : 'Hidden'} /></td>
-                      <td className={dash.num}>{s.qty}</td>
-                      <td className={dash.num}>{inr(s.revenue)}</td>
-                      <td>
+                      <td data-label="Status"><Badge status={a.active ? 'active' : 'cancelled'} label={a.active ? 'At checkout' : 'Hidden'} /></td>
+                      <td className={dash.num} data-label="Sold">{s.qty}</td>
+                      <td className={dash.num} data-label="Revenue">{inr(s.revenue)}</td>
+                      <td data-label="">
                         <div className={dash.inline}>
                           <ActionForm action={toggleAddOn} inline>
                             <input type="hidden" name="addOnId" value={a.id} />

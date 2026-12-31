@@ -183,3 +183,10 @@
 .headerSearch input:focus { border-color: #6e6e73; outline-color: #6e6e73; }
 @media (max-width: 1100px) { .headerSearch input { width: 180px; } }
 @media (max-width: 768px) { .header .headerActions { gap: 8px; } }
+
+/* Laptops: figures shrink before they can push into the buttons beside them */
+@media (min-width: 769px) and (max-width: 1440px) {
+  .overview { grid-auto-columns: minmax(118px, 1fr); }
+  .overview li { padding: 20px 14px; }
+  .overview li > strong { font-size: clamp(34px, 3.4vw, 52px); }
+}

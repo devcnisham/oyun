@@ -23,15 +23,15 @@ export default async function PartnerReviews() {
           <Empty title="No reviews yet">Players are asked to rate the venue after you check them in. Their ratings show up here.</Empty>
         ) : (
           <div {...tableScroll}>
-            <table className={dash.table}>
+            <table className={`${dash.table} ${dash.stack}`}>
               <thead><tr><th>Rating</th><th>Review</th><th>Player</th><th>When</th></tr></thead>
               <tbody>
                 {reviews.map((r) => (
                   <tr key={r.bookingId}>
-                    <td><Stars value={r.rating} size={14} /></td>
-                    <td style={{ maxWidth: 420 }}>{r.comment || <span className={dash.muted}>No comment</span>}</td>
-                    <td>{r.name}</td>
-                    <td>{formatDateTime(r.createdAt)}</td>
+                    <td data-label="Rating"><Stars value={r.rating} size={14} /></td>
+                    <td data-label="Review" style={{ maxWidth: 420 }}>{r.comment || <span className={dash.muted}>No comment</span>}</td>
+                    <td data-label="Player">{r.name}</td>
+                    <td data-label="When">{formatDateTime(r.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>

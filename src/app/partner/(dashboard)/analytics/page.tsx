@@ -1,10 +1,14 @@
 import { PageHeader, Stat, dash, inr, tableScroll } from '@/modules/shared/frontend/dash/ui';
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
 import { turfHours } from '@/modules/shared/lib/pricing';
+import { courtsOf } from '@/modules/shared/lib/courts';
 import { bookingRevenue } from '@/modules/shared/lib/reports';
 import { getDb } from '@/modules/shared/database/store';
 import { addDays, formatDate, formatHour, istNow } from '@/modules/shared/lib/time';
 import styles from './analytics.module.css';
+
+// ₹1,250 is too wide for a phone's bar; ₹1.3K fits, and the full figure is in the tooltip
+const short = (n: number) => `₹${new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(n)}`;
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -23,12 +27,13 @@ export default async function PartnerAnalyticsPage() {
   const revenue = recentLive.reduce((s, b) => s + bookingRevenue(b), 0);
   const avgValue = recentLive.length ? Math.round(revenue / recentLive.length) : 0;
   const hoursPerDay = turfHours(ctx.turf).length;
-  const capacity = hoursPerDay * 30;
+  const spaces = Math.max(1, ctx.turf.halfPitch ? 1 : courtsOf(ctx.turf).length);
+  const capacity = hoursPerDay * 30 * spaces;
   const bookedSlots = recentLive.reduce((n, b) => n + (b.hours && b.hours.length > 0 ? b.hours.length : 1), 0);
   const occupancy = capacity ? Math.min(100, Math.round((bookedSlots / capacity) * 100)) : 0;
   const attended = recent.filter((b) => b.status === 'checked_in').length;
   const noShows = recent.filter((b) => b.status === 'no_show').length;
-  const attendance = attended + noShows ? Math.round((attended / (attended + noShows)) * 100) : 100;
+  const attendance = attended + noShows ? Math.round((attended / (attended + noShows)) * 100) : null;
   const cancelled = recent.filter((b) => !live(b)).length;
   const cancelRate = recent.length ? Math.round((cancelled / recent.length) * 100) : 0;
 
@@ -76,8 +81,8 @@ export default async function PartnerAnalyticsPage() {
       <div className={dash.stats}>
         <Stat label="Revenue (30 days)" value={inr(revenue)} hint={`${recentLive.length} bookings`} />
         <Stat label="Average booking" value={inr(avgValue)} />
-        <Stat label="Occupancy" value={`${occupancy}%`} hint={`${bookedSlots} of ${capacity} slots`} />
-        <Stat label="Attendance" value={`${attendance}%`} hint={`${noShows} no-show${noShows === 1 ? '' : 's'}`} />
+        <Stat label="Occupancy" value={`${occupancy}%`} hint={`${bookedSlots} of ${capacity} ${spaces > 1 ? 'court hours' : 'hours'}`} />
+        <Stat label="Attendance" value={attendance === null ? '—' : `${attendance}%`} hint={attendance === null ? 'nobody has played yet' : `${noShows} no-show${noShows === 1 ? '' : 's'}`} />
         <Stat label="Cancellations" value={`${cancelRate}%`} hint={`${cancelled} cancelled`} />
         <Stat label="Repeat customers" value={`${repeatRate}%`} hint={`${repeat} of ${customers.size} (90 days)`} />
       </div>
@@ -92,7 +97,7 @@ export default async function PartnerAnalyticsPage() {
         <div className={styles.chart}>
           {trend.map((t) => (
             <div key={t.date} className={styles.col} title={`${formatDate(t.date)}: ${inr(t.value)}`}>
-              <span className={styles.val}>{t.value > 0 ? inr(t.value) : ''}</span>
+              <span className={styles.val}>{t.value > 0 ? short(t.value) : ''}</span>
               <div className={`${styles.bar} ${t.date === now.date ? styles.today : ''}`} style={{ height: `${Math.max(3, Math.round((t.value / trendMax) * 100))}%` }} />
               <span className={styles.lbl}>{Number(t.date.slice(8))}</span>
             </div>
@@ -151,7 +156,7 @@ export default async function PartnerAnalyticsPage() {
             <p className={dash.empty}>No bookings yet.</p>
           ) : (
             <div {...tableScroll}>
-              <table className={dash.table}>
+              <table className={`${dash.table} ${dash.stack}`}>
                 <thead>
                   <tr>
                     <th>Customer</th>
@@ -162,12 +167,11 @@ export default async function PartnerAnalyticsPage() {
                 <tbody>
                   {top.map((c) => (
                     <tr key={c.phone || c.name}>
-                      <td>
-                        {c.name}
-                        {c.phone && <div className={dash.muted}>{c.phone}</div>}
+                      <td data-label="Customer">
+                        <div>{c.name}{c.phone && <div className={dash.muted}>{c.phone}</div>}</div>
                       </td>
-                      <td className={dash.num}>{c.bookings}</td>
-                      <td className={dash.num}>{inr(c.spend)}</td>
+                      <td className={dash.num} data-label="Bookings">{c.bookings}</td>
+                      <td className={dash.num} data-label="Spend">{inr(c.spend)}</td>
                     </tr>
                   ))}
                 </tbody>

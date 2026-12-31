@@ -3,7 +3,7 @@ import { draftTurfDescriptions, lateTurfSeeds, turfSeeds } from '@/modules/share
 import { randomBytes } from 'node:crypto';
 import { DEFAULT_PRICING } from '@/modules/shared/lib/pricing';
 import { hashPassword, verifyPassword } from '@/modules/shared/backend/password';
-import type { Database, PlatformSettings } from '@/modules/shared/database/types';
+import type { Database, PlatformSettings, VenueResource } from '@/modules/shared/database/types';
 import { newReferralCode } from '@/modules/shared/lib/wallet';
 
 export const DB_VERSION = 2;
@@ -43,6 +43,11 @@ const checkedHashes = new Set<string>();
 const OPS_PARTNER_ID = 'partner_oyun';
 // The one venue the OYUN operations login manages (the testing venue); every other launch venue has its own owner account
 const TEST_TURF_ID = 'oyun-club-test';
+const TEST_VENUE_COURTS: VenueResource[] = [
+  { id: `${TEST_TURF_ID}_court_1`, venueId: TEST_TURF_ID, name: 'Main turf', sort: 0, active: true, sport: 'Football', pricePerHour: 500 },
+  { id: `${TEST_TURF_ID}_court_2`, venueId: TEST_TURF_ID, name: 'Badminton court 1', sort: 1, active: true, sport: 'Badminton', pricePerHour: 300 },
+  { id: `${TEST_TURF_ID}_court_3`, venueId: TEST_TURF_ID, name: 'Badminton court 2', sort: 2, active: true, sport: 'Badminton', pricePerHour: 300 },
+];
 
 // An unclaimed owner account for one launch venue, so each owner gets their own partner dashboard.
 // The password hash is not a valid hash, so nobody can sign in until an admin sets a password
@@ -104,6 +109,9 @@ export function migrate(data: Database): Database {
       data.pricing[t.id] ??= { ...DEFAULT_PRICING };
     }
   }
+  // The testing venue has a pitch and two courts, so the desk can try working court by court
+  const testVenue = data.turfs.find((t) => t.id === TEST_TURF_ID);
+  if (testVenue && !testVenue.halfPitch && !testVenue.resources?.length) testVenue.resources = TEST_VENUE_COURTS.map((c) => ({ ...c }));
   // Each launch venue belongs to its own owner account; only the testing venue stays under OYUN operations.
   // A venue an admin already handed to a real partner is left alone.
   for (const t of [...turfSeeds, ...lateTurfSeeds]) {

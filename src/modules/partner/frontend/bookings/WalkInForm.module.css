@@ -21,3 +21,9 @@ p.note { margin: -6px 0 0; text-align: center; }
 .picked span { color: #f1b8b0; font-size: 13px; font-weight: 700; }
 .picked strong { font-size: 18px; font-weight: 850; }
 .picked b { margin-left: auto; font-size: 20px; }
+
+/* Courts: one chip each; a taken court stays visible but cannot be picked */
+.courts { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+.courts .chip strong { max-width: 100%; white-space: normal; text-align: center; line-height: 1.2; }
+.chip[data-full] { border-style: dashed; background: #f4f1ed; cursor: not-allowed; opacity: .65; }
+.chip[data-full]:hover { border-color: #ded6d0; }

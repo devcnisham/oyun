@@ -299,8 +299,14 @@ class StoreConflict extends Error {}
 
 const SLOT_TAKEN: Record<string, string> = {
   bookings_live_slot_uniq: 'That slot was just booked by someone else. Please pick another slot.',
+  bookings_live_half_a_uniq: 'That slot was just booked by someone else. Please pick another slot.',
+  bookings_live_half_b_uniq: 'That slot was just booked by someone else. Please pick another slot.',
+  bookings_live_place_excl: 'That slot was just booked by someone else. Please pick another slot.',
+  blocks_place_excl: 'This slot is already blocked.',
   blocks_slot_uniq: 'This slot is already blocked.',
   holds_slot_uniq: 'Someone else is checking out this slot right now. Please pick another slot.',
+  holds_half_a_uniq: 'Someone else is checking out this slot right now. Please pick another slot.',
+  holds_half_b_uniq: 'Someone else is checking out this slot right now. Please pick another slot.',
 };
 
 function isTransientDbError(err: unknown): boolean {

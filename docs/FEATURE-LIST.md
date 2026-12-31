@@ -35,6 +35,7 @@ What is built, what is partly built and what is still to do. Updated 9 Oct 2026 
 - [x] Partner page (`/lets-partner`): showcase that switches between a phone and a laptop, per-feature tour, free to join, FAQ. Not yet released.
 - [x] Check-in desk with QR scan and no-show marking.
 - [x] Revenue, payouts and invoices, with a payouts CSV.
+- [x] Courts (31 Dec 2026): add, edit and remove courts with their own sport and price (`/partner/courts`); walk-ins, blocks, Slots and the day calendar work court by court. Players online still book the whole venue. OYUN Club has a pitch and two badminton courts to try it with.
 - [x] Week calendar across the day's hours, with each half of a split pitch (`/partner/calendar`); day detail and blocking stay on Manage Slots.
 
 ### 5. Search, Map View & Filters

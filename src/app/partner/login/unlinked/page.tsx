@@ -18,13 +18,13 @@ export default async function UnlinkedPage() {
       <div className={styles.rightPane} style={{ width: '100%' }}>
         <div className={styles.loginCard}>
           <div className={styles.loginHeader}>
-            <h2>No partner account yet</h2>
+            <h1>No partner account yet</h1>
             <p>
               {email ? <>You signed in as <b>{email}</b>, but that email is not linked to an approved venue. </> : <>That sign-in is not linked to an approved venue. </>}
               Apply to list your venue and we will approve it, then you can sign in with the same account.
             </p>
           </div>
-          <Link href="/lets-partner" className={styles.loginBtn} style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>Partner</Link>
+          <Link href="/lets-partner" className={styles.loginBtn} style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>Apply to list your venue</Link>
           <div className={styles.partnerPrompt}>
             {clerkEnabled && (
               <SignOutButton redirectUrl="/partner/login">

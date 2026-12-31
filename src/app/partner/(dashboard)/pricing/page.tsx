@@ -1,7 +1,9 @@
+import Link from 'next/link';
 import ActionForm from '@/modules/shared/frontend/dash/ActionForm';
 import { PageHeader, dash, inr, tableScroll } from '@/modules/shared/frontend/dash/ui';
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
 import { savePricing } from '@/modules/partner/backend/partner-actions';
+import { courtsOf } from '@/modules/shared/lib/courts';
 import { rulesFor, slotPrice, turfHours } from '@/modules/shared/lib/pricing';
 import { getDb } from '@/modules/shared/database/store';
 import { addDays, dayOfWeek, formatSlotRange, istNow } from '@/modules/shared/lib/time';
@@ -37,6 +39,7 @@ export default async function PricingPage() {
               <span className={dash.label}>Base price per hour (₹)</span>
               <input name="pricePerHour" type="number" min={100} max={20000} defaultValue={ctx.turf.pricePerHour} className={dash.input} required />
             </label>
+            {courtsOf(ctx.turf).length > 0 && <p className={dash.muted}>This is what players pay online. Each court&apos;s own price is on the <Link href="/partner/courts">Courts</Link> page; the rules below apply to it too.</p>}
 
             <section className={dash.rule}>
             <h3 className={dash.cardTitle}>Peak hours</h3>

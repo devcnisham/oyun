@@ -41,6 +41,6 @@ describe('HOME_PAUSED switch', () => {
     vi.stubEnv('LAUNCH_OPEN', 'true');
     vi.setSystemTime(LAUNCH_AT - 1);
     const urls = (await sitemap()).map((e) => new URL(e.url).pathname);
-    expect(urls).toEqual(['/countdown', '/blog', '/news', '/about', '/guides', '/faq', '/privacy', '/terms']);
+    expect(urls).toEqual(['/countdown', '/lets-partner', '/blog', '/news', '/about', '/guides', '/faq', '/privacy', '/terms']);
   });
 });

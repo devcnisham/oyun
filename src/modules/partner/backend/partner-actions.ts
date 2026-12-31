@@ -14,10 +14,11 @@ import {
 } from '@/modules/shared/backend/action-utils';
 import { generateTempPassword, hashPassword, verifyPassword } from '@/modules/shared/backend/password';
 import { AccessError, TURF_COOKIE, getPartnerContext, requirePartnerAction, type PartnerContext } from '@/modules/shared/backend/partner-auth';
-import { buildQuote, getSlots, turfHours } from '@/modules/shared/lib/pricing';
+import { slotsBySpace, type SpaceSlots } from '@/modules/partner/database/day-plan';
+import { buildQuote, turfHours } from '@/modules/shared/lib/pricing';
 import { getDb, mutate, newBookingCode, newId } from '@/modules/shared/database/store';
-import { addDays, formatHour, formatSlotRange, isValidDate, istNow, parseHour, formatDate } from '@/modules/shared/lib/time';
-import type { ActionResult, Booking, Database, OfferType, Slot, StaffRole } from '@/modules/shared/database/types';
+import { addDays, formatHour, formatSlotRange, isSlotInPast, isValidDate, istNow, parseHour, formatDate } from '@/modules/shared/lib/time';
+import type { ActionResult, Booking, Database, OfferType, PitchSide, PitchSize, StaffRole, Turf, VenueResource } from '@/modules/shared/database/types';
 import { checkInWindow } from '@/modules/partner/backend/checkin-window';
 import { mapTurfToResourcesAndBookables } from '@/modules/shared/lib/venue-mapping';
 import { withDate, withoutDate } from '@/modules/shared/lib/rain';
@@ -25,6 +26,7 @@ import { isOutdoorTurf } from '@/modules/shared/lib/weather';
 import { createPlayer, refundDue, rewardCheckIn, walletTxn } from '@/modules/shared/lib/wallet';
 import { matchBookings } from '@/modules/shared/lib/booking-search';
 import { balanceDue } from '@/modules/shared/lib/reports';
+import { byPlayTime, courtsOf, hoursBetween, hoursOf, playingDay, slotConflict, spacesOf } from '@/modules/shared/lib/courts';
 import { isV2SlotsActive, v2BlockSlot, v2BookRanges, v2Range, v2UnblockSlot } from '@/modules/shared/database/v2-slots';
 import { v2QuoteOf } from '@/modules/shared/database/v2-bookings';
 import { sharedRateLimit } from '@/modules/shared/backend/shared-rate-limit';
@@ -101,6 +103,27 @@ export async function changePassword(_prev: ActionResult, fd: FormData): Promise
 
 /* ---------- bookings ---------- */
 
+const dayText = (date: string) => formatDate(date);
+
+// Which court or half the desk chose. Checked against the venue, so a made-up court is refused.
+function chosenSpace(turf: Turf, value: string): { courtId?: string; size: PitchSize; side?: PitchSide; label: string } {
+  const spaces = spacesOf(turf);
+  if (spaces.length === 0) return { size: 'full', label: '' };
+  const space = spaces.find((s) => s.value === value);
+  if (!space) throw new ValidationError('Pick a court');
+  if (!turf.halfPitch) return { courtId: space.value, size: 'full', label: space.label };
+  return space.value === '' ? { size: 'full', label: space.label } : { size: 'half', side: space.value as PitchSide, label: space.label };
+}
+
+// A block covers one court, or the whole venue when none is chosen
+function blockCourt(turf: Turf, value: string) {
+  if (!value) return { courtId: undefined, label: '' };
+  const court = courtsOf(turf).find((c) => c.id === value);
+  if (!court) throw new ValidationError('Pick a court');
+  if (isV2SlotsActive()) throw new ValidationError('Single courts cannot be blocked on this booking system yet. Block the whole venue instead.');
+  return { courtId: court.id, label: ` · ${court.name}` };
+}
+
 function walkInMoney(total: number, mode: 'cash' | 'upi' | 'venue') {
   return mode === 'venue' ? `₹${total} not paid yet` : `collect ₹${total} by ${mode.toUpperCase()}`;
 }
@@ -120,14 +143,18 @@ export async function createWalkIn(_prev: ActionResult, fd: FormData): Promise<A
       .filter((k) => k.startsWith('addon_'))
       .map((k) => ({ id: k.slice(6), qty: Number(fd.get(k)) || 0 }));
 
+    const space = chosenSpace(ctx.turf, str(fd, 'space'));
+    const where = space.label ? ` · ${space.label}` : '';
+
     if (isV2SlotsActive()) {
+      if (space.courtId) throw new ValidationError('Single courts cannot be booked on this booking system yet.');
       const durationMinutes = Math.max(15, Math.min(240, Number(fd.get('durationMinutes')) || 60));
       const startMinute = Math.max(0, Math.min(45, Number(fd.get('minute')) || 0));
       return await v2WalkIn(ctx, { name, phone, date, hour, paymentMode, addOns, durationMinutes, startMinute });
     }
 
     return await mutate((db) => {
-      const quote = buildQuote(db, { turfId: ctx.turf.id, date, hour, addOns, phone, source: 'walk_in' }, istNow());
+      const quote = buildQuote(db, { turfId: ctx.turf.id, date, hour, addOns, phone, source: 'walk_in', courtId: space.courtId, size: space.size, side: space.side }, istNow());
       if (!quote) throw new ValidationError('Turf not found');
       if (quote.slotError) throw new ValidationError(quote.slotError);
 
@@ -143,6 +170,8 @@ export async function createWalkIn(_prev: ActionResult, fd: FormData): Promise<A
         timeLabel: formatSlotRange(hour, durationMinutes, startMinute),
         durationMinutes,
         startMinute,
+        ...(space.courtId ? { courtId: space.courtId } : {}),
+        ...(space.side ? { pitch: space.side } : {}),
         customerName: name,
         customerPhone: phone,
         playerId: player.id,
@@ -157,8 +186,8 @@ export async function createWalkIn(_prev: ActionResult, fd: FormData): Promise<A
         createdAt: new Date().toISOString(),
       };
       db.bookings.push(booking);
-      logActivity(db, ctx, 'Walk-in booking', `${name} · ${date} ${booking.timeLabel} · ${walkInMoney(quote.breakdown.total, paymentMode)}`);
-      return { ok: `Walk-in booked: ${name}, ${booking.timeLabel} — ${walkInMoney(quote.breakdown.total, paymentMode)}. Code ${booking.code}` };
+      logActivity(db, ctx, 'Walk-in booking', `${name} · ${date} ${booking.timeLabel}${where} · ${walkInMoney(quote.breakdown.total, paymentMode)}`);
+      return { ok: `Walk-in booked: ${name}, ${dayText(date)}, ${booking.timeLabel}${where} — ${walkInMoney(quote.breakdown.total, paymentMode)}. Code ${booking.code}` };
     });
   });
 }
@@ -232,16 +261,19 @@ export async function cancelBooking(_prev: ActionResult, fd: FormData): Promise<
       if (booking.status !== 'confirmed') throw new ValidationError('Only upcoming bookings can be cancelled');
       // Online payments, and anything paid from the wallet, go back to the player's wallet
       const refund = refundDue(booking);
+      // Money taken at the desk cannot go back through the wallet; say so, or the player is left short
+      const deskCash = (booking.cashCollected?.amount ?? 0) || (booking.source === 'walk_in' ? booking.amountPaid : 0);
+      const giveBack = deskCash > 0 ? ` Give back the ₹${deskCash} taken at the desk.` : '';
       if (booking.source === 'online' && refund > 0 && booking.playerId) {
         const player = db.players.find((p) => p.id === booking.playerId);
         if (player) walletTxn(db, player, refund, 'refund', `Booking ${booking.code} cancelled by the turf`, booking.id);
         booking.status = 'refunded';
         logActivity(db, ctx, 'Cancelled and refunded', `${booking.customerName} · ${booking.date} ${booking.timeLabel} · ₹${refund} to wallet`);
-        return { ok: `Cancelled. ₹${refund} refunded to ${booking.customerName}'s wallet.` };
+        return { ok: `Cancelled. ₹${refund} refunded to ${booking.customerName}'s wallet.${giveBack}` };
       }
       booking.status = 'cancelled';
       logActivity(db, ctx, 'Cancelled booking', `${booking.customerName} · ${booking.date} ${booking.timeLabel}`);
-      return { ok: 'Booking cancelled' };
+      return { ok: `Booking cancelled.${giveBack}` };
     });
   });
 }
@@ -272,7 +304,7 @@ export async function checkInBooking(_prev: ActionResult, fd: FormData): Promise
       const isAfterMidnight = openHour > 0 && booking.hour < openHour;
       const expectedCalendarDate = isAfterMidnight ? addDays(booking.date, 1) : booking.date;
       if (today !== expectedCalendarDate && booking.date !== today) {
-        throw new ValidationError(`This booking is for ${booking.date}, not today`);
+        throw new ValidationError(`This booking is for ${dayText(booking.date)}, not today`);
       }
       const win = checkInWindow(
         booking.hour,
@@ -326,8 +358,7 @@ export async function markNoShow(_prev: ActionResult, fd: FormData): Promise<Act
     return await mutate((db) => {
       const booking = bookingInTurf(db, ctx, str(fd, 'bookingId'));
       if (booking.status !== 'confirmed') throw new ValidationError('Only confirmed bookings can be marked as no-show');
-      const now = istNow();
-      if (booking.date > now.date || (booking.date === now.date && booking.hour > now.hour)) {
+      if (!isSlotInPast(booking.date, booking.hour, istNow(), parseHour(ctx.turf.openTime), false, booking.startMinute ?? 0)) {
         throw new ValidationError('You can mark a no-show once the slot has started');
       }
       booking.status = 'no_show';
@@ -337,13 +368,41 @@ export async function markNoShow(_prev: ActionResult, fd: FormData): Promise<Act
   });
 }
 
+// The player came, but nobody checked them in before the slot ended. Without this the desk could only call it a no-show.
+const PLAYED_WITHIN_DAYS = 7;
+
+export async function markPlayed(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const ctx = await requirePartnerAction('checkin');
+    return await mutate((db) => {
+      const booking = bookingInTurf(db, ctx, str(fd, 'bookingId'));
+      if (booking.status !== 'confirmed') throw new ValidationError('Only bookings nobody has checked in can be marked as played');
+      const now = istNow();
+      const last = hoursOf(booking).at(-1)!;
+      if (!isSlotInPast(booking.date, last, now, parseHour(ctx.turf.openTime), true, booking.startMinute ?? 0)) throw new ValidationError('This slot is not over yet. Check the player in instead.');
+      if (booking.date < addDays(now.date, -PLAYED_WITHIN_DAYS)) throw new ValidationError(`Bookings can be marked as played for ${PLAYED_WITHIN_DAYS} days`);
+      const due = balanceDue(booking);
+      const at = new Date().toISOString();
+      booking.status = 'checked_in';
+      booking.checkedInAt = at;
+      if (due > 0) {
+        booking.cashCollected = { amount: due, at, by: ctx.userName };
+        if (booking.paymentMode === 'venue') booking.amountPaid = booking.pricing.total;
+      }
+      logActivity(db, ctx, 'Marked as played', `${booking.customerName} · ${booking.date} ${booking.timeLabel}${due > 0 ? ` · ₹${due} collected` : ''}`);
+      rewardCheckIn(db, booking);
+      return { ok: `${booking.customerName} marked as played` };
+    });
+  });
+}
+
 /* ---------- slots ---------- */
 
 // Free slots for the walk-in form: the owner's own turf, any status, and the hour that has just started
-export async function getWalkInSlots(date: string): Promise<Slot[]> {
+export async function getWalkInSlots(date: string): Promise<SpaceSlots[]> {
   const ctx = await requirePartnerAction('bookings');
   if (!isValidDate(String(date))) return [];
-  return getSlots(await getDb(), ctx.turf, String(date), istNow(), null, true);
+  return slotsBySpace(await getDb(), ctx.turf, String(date), istNow());
 }
 
 export interface BookingHit {
@@ -360,7 +419,7 @@ export interface BookingHit {
 export async function searchBookings(query: string): Promise<BookingHit[]> {
   const ctx = await requirePartnerAction('bookings');
   const db = await getDb();
-  const today = istNow().date;
+  const today = playingDay(ctx.turf, istNow());
   return matchBookings(db.bookings.filter((b) => b.turfId === ctx.turf.id), String(query).slice(0, 60)).map((b) => ({
     id: b.id,
     name: b.customerName,
@@ -379,30 +438,28 @@ export async function blockSlot(_prev: ActionResult, fd: FormData): Promise<Acti
     if (!isValidDate(date)) throw new ValidationError('Pick a valid date');
     const hour = int(fd, 'hour', { min: 0, max: 23, label: 'Slot' });
     const reason = required(fd, 'reason', 'Reason', 120);
-    if (date < istNow().date) throw new ValidationError('That date has already passed');
     if (!turfHours(ctx.turf).includes(hour)) throw new ValidationError(`${ctx.turf.name} is not open at ${formatHour(hour)}`);
+    if (isSlotInPast(date, hour, istNow(), parseHour(ctx.turf.openTime), true)) throw new ValidationError('That slot is already over');
+    const { courtId, label } = blockCourt(ctx.turf, str(fd, 'courtId'));
+    const done = `Blocked ${formatHour(hour)} on ${dayText(date)}${label}`;
 
     if (isV2SlotsActive()) {
       const v2Res = await v2BlockSlot(ctx.turf.id, date, hour, reason);
       if (!v2Res) throw new Error('[block] could not reach the booking service');
       if (!v2Res.ok) throw new ValidationError(v2Res.error);
       return await mutate((db) => {
-        logActivity(db, ctx, 'Blocked a slot', `${date} ${formatHour(hour)} · ${reason}`);
-        return { ok: `Blocked ${formatHour(hour)} on ${date}` };
+        logActivity(db, ctx, 'Blocked a slot', `${date} ${formatHour(hour)}${label} · ${reason}`);
+        return { ok: done };
       });
     }
 
     return await mutate((db) => {
-      const taken = db.bookings.some(
-        (b) => b.turfId === ctx.turf.id && b.date === date && b.hour === hour && ['confirmed', 'checked_in'].includes(b.status)
-      );
-      if (taken) throw new ValidationError('This slot already has a booking — cancel it first');
-      if (db.blocks.some((b) => b.turfId === ctx.turf.id && b.date === date && b.hour === hour)) {
-        throw new ValidationError('This slot is already blocked');
-      }
-      db.blocks.push({ id: newId('block'), turfId: ctx.turf.id, date, hour, reason, createdBy: ctx.userName, createdAt: new Date().toISOString() });
-      logActivity(db, ctx, 'Blocked a slot', `${date} ${formatHour(hour)} · ${reason}`);
-      return { ok: `Blocked ${formatHour(hour)} on ${date}` };
+      const conflict = slotConflict(db, { turfId: ctx.turf.id, date, hour, courtId });
+      if (conflict === 'booked') throw new ValidationError('This slot already has a booking — cancel it first');
+      if (conflict === 'blocked') throw new ValidationError('This slot is already blocked');
+      db.blocks.push({ id: newId('block'), turfId: ctx.turf.id, date, hour, ...(courtId ? { courtId } : {}), reason, createdBy: ctx.userName, createdAt: new Date().toISOString() });
+      logActivity(db, ctx, 'Blocked a slot', `${date} ${formatHour(hour)}${label} · ${reason}`);
+      return { ok: done };
     });
   });
 }
@@ -416,12 +473,14 @@ export async function blockRange(_prev: ActionResult, fd: FormData): Promise<Act
     const to = required(fd, 'to', 'To date', 10);
     if (!isValidDate(from) || !isValidDate(to)) throw new ValidationError('Pick valid dates');
     if (to < from) throw new ValidationError('The end date is before the start date');
-    const today = istNow().date;
+    const today = playingDay(ctx.turf, istNow());
     const start = from < today ? today : from;
     if (to < today) throw new ValidationError('Those dates have already passed');
     const hourFrom = int(fd, 'hourFrom', { min: 0, max: 23, label: 'Start time' });
     const hourTo = int(fd, 'hourTo', { min: 1, max: 24, label: 'End time' });
-    if (hourTo <= hourFrom) throw new ValidationError('The end time must be after the start time');
+    const open = hoursBetween(ctx.turf, hourFrom, hourTo);
+    if (open.length === 0) throw new ValidationError('The end time must be after the start time, and within your opening hours');
+    const { courtId, label } = blockCourt(ctx.turf, str(fd, 'courtId'));
     const reason = required(fd, 'reason', 'Reason', 120);
     const weekdays = fd.getAll('weekday').map((w) => Number(w)).filter((w) => Number.isInteger(w) && w >= 0 && w <= 6);
 
@@ -430,8 +489,6 @@ export async function blockRange(_prev: ActionResult, fd: FormData): Promise<Act
       if (weekdays.length === 0 || weekdays.includes(new Date(`${d}T12:00:00Z`).getUTCDay())) dates.push(d);
     }
     if (dates.length === 0) throw new ValidationError('No dates match those days of the week');
-    const open = turfHours(ctx.turf).filter((h) => h >= hourFrom && h < hourTo);
-    if (open.length === 0) throw new ValidationError(`${ctx.turf.name} has no open slots in that time range`);
     if (dates.length * open.length > 500) throw new ValidationError('That is too many slots at once. Shorten the range.');
 
     // Slots the v2 booking system rejects (already booked there) are skipped like any other conflict
@@ -449,10 +506,10 @@ export async function blockRange(_prev: ActionResult, fd: FormData): Promise<Act
       const total = dates.length * open.length;
       const skipped = v2Rejected.size;
       const blocked = total - skipped;
-      if (blocked === 0) throw new ValidationError(`Nothing blocked: all ${skipped} slots were already booked or blocked`);
+      if (blocked === 0) throw new ValidationError(`Nothing blocked: all ${skipped} slots were already over, booked or blocked`);
       return await mutate((db) => {
-        logActivity(db, ctx, 'Bulk blocked slots', `${blocked} slot${blocked === 1 ? '' : 's'} · ${from} to ${to} · ${reason}`);
-        return { ok: `Blocked ${blocked} slot${blocked === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped: already booked or blocked)` : ''}` };
+        logActivity(db, ctx, 'Bulk blocked slots', `${blocked} slot${blocked === 1 ? '' : 's'}${label} · ${from} to ${to} · ${reason}`);
+        return { ok: `Blocked ${blocked} slot${blocked === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped: already over, booked or blocked)` : ''}` };
       });
     }
 
@@ -462,21 +519,19 @@ export async function blockRange(_prev: ActionResult, fd: FormData): Promise<Act
       const now = new Date().toISOString();
       for (const d of dates) {
         for (const h of open) {
-          const conflict =
-            v2Rejected.has(`${d}|${h}`) ||
-            db.bookings.some((b) => b.turfId === ctx.turf.id && b.date === d && (b.hours && b.hours.length > 0 ? b.hours.includes(h) : b.hour === h) && ['confirmed', 'checked_in'].includes(b.status)) ||
-            db.blocks.some((b) => b.turfId === ctx.turf.id && b.date === d && b.hour === h);
+          const over = isSlotInPast(d, h, istNow(), parseHour(ctx.turf.openTime), true);
+          const conflict = over || slotConflict(db, { turfId: ctx.turf.id, date: d, hour: h, courtId }) !== null;
           if (conflict) {
             skipped++;
             continue;
           }
-          db.blocks.push({ id: newId('block'), turfId: ctx.turf.id, date: d, hour: h, reason, createdBy: ctx.userName, createdAt: now });
+          db.blocks.push({ id: newId('block'), turfId: ctx.turf.id, date: d, hour: h, ...(courtId ? { courtId } : {}), reason, createdBy: ctx.userName, createdAt: now });
           blocked++;
         }
       }
-      if (blocked === 0) throw new ValidationError(`Nothing blocked: all ${skipped} slots were already booked or blocked`);
-      logActivity(db, ctx, 'Bulk blocked slots', `${blocked} slot${blocked === 1 ? '' : 's'} · ${from} to ${to} · ${reason}`);
-      return { ok: `Blocked ${blocked} slot${blocked === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped: already booked or blocked)` : ''}` };
+      if (blocked === 0) throw new ValidationError(`Nothing blocked: all ${skipped} slots were already over, booked or blocked`);
+      logActivity(db, ctx, 'Bulk blocked slots', `${blocked} slot${blocked === 1 ? '' : 's'}${label} · ${from} to ${to} · ${reason}`);
+      return { ok: `Blocked ${blocked} slot${blocked === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped: already over, booked or blocked)` : ''}` };
     });
   });
 }
@@ -522,7 +577,7 @@ export async function setRainOut(_prev: ActionResult, fd: FormData): Promise<Act
       const turf = db.turfs.find((t) => t.id === ctx.turf.id);
       if (!turf) throw new ValidationError('Turf not found');
       turf.rainOutDates = clear ? withoutDate(turf.rainOutDates, date) : withDate(turf.rainOutDates, date, today);
-      return { ok: clear ? `Rain cleared for ${date}` : `Marked as rained out on ${date}. Players can cancel for a full wallet refund.` };
+      return { ok: clear ? `Rain cleared for ${dayText(date)}` : `Marked as rained out on ${dayText(date)}. Players can cancel for a full wallet refund.` };
     });
   });
 }
@@ -728,125 +783,75 @@ export async function updateBusiness(_prev: ActionResult, fd: FormData): Promise
   });
 }
 
-/* ---------- courts, pitches & bookables (v2) ---------- */
+/* ---------- courts ---------- */
 
-// The turf with its courts and offerings, created from the single-pitch layout the first time they are edited
-function courtModelOf(db: Database, turfId: string) {
-  const turf = db.turfs.find((t) => t.id === turfId);
-  if (!turf) throw new ValidationError('Turf not found');
-  if (!turf.resources || turf.resources.length === 0) {
-    const initial = mapTurfToResourcesAndBookables(turf);
-    turf.resources = initial.resources;
-    turf.bookables = initial.bookables;
+const MAX_COURTS = 30;
+
+// The venue with its list of courts. A venue that never had one starts with the court it already is.
+function venueWithCourts(db: Database, ctx: PartnerContext) {
+  const turf = db.turfs.find((t) => t.id === ctx.turf.id);
+  if (!turf) throw new ValidationError('Venue not found');
+  if (turf.halfPitch) throw new ValidationError('This venue is one pitch that splits into halves, so its halves are its courts.');
+  if (!turf.resources?.length) {
+    const [main] = mapTurfToResourcesAndBookables(turf).resources;
+    turf.resources = [{ ...main, sport: turf.sports[0] }];
   }
-  return turf as typeof turf & { resources: NonNullable<typeof turf.resources> };
+  return turf as Turf & { resources: VenueResource[] };
+}
+
+function courtFields(fd: FormData, turf: Turf & { resources: VenueResource[] }, id?: string) {
+  const name = required(fd, 'name', 'Court name', 60);
+  if (turf.resources.some((r) => r.active && r.id !== id && r.name.toLowerCase() === name.toLowerCase())) throw new ValidationError(`You already have a court called ${name}`);
+  const sport = str(fd, 'sport', 40);
+  return { name, sport: sport || turf.sports[0], pricePerHour: int(fd, 'pricePerHour', { min: 50, max: 20000, label: 'Price an hour' }) };
 }
 
 export async function addCourtResource(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const ctx = await requirePartnerAction('turf');
-    const name = required(fd, 'name', 'Court / Resource name', 60);
-
-    await mutate((db) => {
-      const turf = courtModelOf(db, ctx.turf.id);
-
-      const resourceId = `${turf.id}_res_${Date.now()}`;
-      turf.resources.push({
-        id: resourceId,
-        venueId: turf.id,
-        name,
-        sort: turf.resources.length,
-        active: true,
-      });
+    return await mutate((db) => {
+      const turf = venueWithCourts(db, ctx);
+      if (turf.resources.filter((r) => r.active).length >= MAX_COURTS) throw new ValidationError(`A venue can have up to ${MAX_COURTS} courts`);
+      const fields = courtFields(fd, turf);
+      turf.resources.push({ id: newId('court'), venueId: turf.id, sort: Math.max(...turf.resources.map((r) => r.sort)) + 1, active: true, ...fields });
+      logActivity(db, ctx, 'Added a court', fields.name);
+      return { ok: `${fields.name} added. The desk can book it now.` };
     });
+  });
+}
 
-    return { ok: `Court "${name}" added` };
+export async function updateCourtResource(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const ctx = await requirePartnerAction('turf');
+    return await mutate((db) => {
+      const turf = venueWithCourts(db, ctx);
+      const court = turf.resources.find((r) => r.active && r.id === str(fd, 'resourceId'));
+      if (!court) throw new ValidationError('Court not found');
+      Object.assign(court, courtFields(fd, turf, court.id));
+      logActivity(db, ctx, 'Changed a court', court.name);
+      return { ok: `${court.name} saved` };
+    });
   });
 }
 
 export async function deleteCourtResource(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const ctx = await requirePartnerAction('turf');
-    const resourceId = required(fd, 'resourceId', 'Resource ID', 100);
-
-    await mutate((db) => {
-      const turf = courtModelOf(db, ctx.turf.id);
-
-      if (turf.resources.length <= 1) {
-        throw new ValidationError('A venue must retain at least one physical court or pitch');
-      }
-
-      turf.resources = turf.resources.filter((r) => r.id !== resourceId);
-      // Clean up orphaned bookable resource references
-      if (turf.bookables) {
-        turf.bookables.forEach((b) => {
-          b.resourceIds = b.resourceIds.filter((id) => id !== resourceId);
-        });
-      }
+    return await mutate((db) => {
+      const turf = venueWithCourts(db, ctx);
+      const court = turf.resources.find((r) => r.active && r.id === str(fd, 'resourceId'));
+      if (!court) throw new ValidationError('Court not found');
+      if (turf.resources.filter((r) => r.active).length <= 1) throw new ValidationError('A venue needs at least one court');
+      const today = playingDay(ctx.turf, istNow());
+      const next = db.bookings
+        .filter((b) => b.turfId === turf.id && b.courtId === court.id && b.status === 'confirmed' && b.date >= today)
+        .sort(byPlayTime(turf))[0];
+      if (next) throw new ValidationError(`${court.name} is booked on ${dayText(next.date)}, ${next.timeLabel}. Cancel its upcoming bookings first.`);
+      // Kept, switched off, so past bookings still say where they were played
+      court.active = false;
+      db.blocks = db.blocks.filter((b) => !(b.turfId === turf.id && b.courtId === court.id && b.date >= today));
+      logActivity(db, ctx, 'Removed a court', court.name);
+      return { ok: `${court.name} removed` };
     });
-
-    return { ok: 'Court removed' };
   });
 }
-
-export async function addBookableOffering(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
-  return run(async () => {
-    const ctx = await requirePartnerAction('turf');
-    const name = required(fd, 'name', 'Bookable offering name', 80);
-    const sport = required(fd, 'sport', 'Sport', 40).toLowerCase().replace(/\s+/g, '_');
-    const slotMinutes = int(fd, 'slotMinutes', { min: 15, max: 240, label: 'Slot duration (minutes)' });
-    const basePrice = int(fd, 'basePrice', { min: 50, max: 20000, label: 'Base price (₹)' });
-    const resourceIds = fd.getAll('resourceIds').map(String).filter(Boolean);
-
-    await mutate((db) => {
-      const turf = courtModelOf(db, ctx.turf.id);
-
-      const assignedResources = resourceIds.length > 0 ? resourceIds : turf.resources.map((r) => r.id);
-
-      const bookableId = `${turf.id}_bk_${Date.now()}`;
-      turf.bookables = turf.bookables ?? [];
-      turf.bookables.push({
-        id: bookableId,
-        venueId: turf.id,
-        sport,
-        name,
-        slotMinutes,
-        maxSlots: 6,
-        basePrice,
-        active: true,
-        sort: turf.bookables.length,
-        resourceIds: assignedResources,
-      });
-    });
-
-    return { ok: `Bookable offering "${name}" added` };
-  });
-}
-
-export async function deleteBookableOffering(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
-  return run(async () => {
-    const ctx = await requirePartnerAction('turf');
-    const bookableId = required(fd, 'bookableId', 'Bookable ID', 100);
-
-    await mutate((db) => {
-      const turf = db.turfs.find((t) => t.id === ctx.turf.id);
-      if (!turf) throw new ValidationError('Turf not found');
-
-      if (!turf.bookables || turf.bookables.length === 0) {
-        const initial = mapTurfToResourcesAndBookables(turf);
-        turf.resources = initial.resources;
-        turf.bookables = initial.bookables;
-      }
-
-      if (turf.bookables.length <= 1) {
-        throw new ValidationError('A venue must retain at least one bookable offering');
-      }
-
-      turf.bookables = turf.bookables.filter((b) => b.id !== bookableId);
-    });
-
-    return { ok: 'Bookable offering removed' };
-  });
-}
-
-

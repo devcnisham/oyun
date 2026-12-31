@@ -25,7 +25,7 @@ export default function WalkInPopup({ className, label, children, ...form }: Pro
             <header className={styles.banner}>
               <h2 id="walk-in-title" className={styles.title}>New walk-in booking</h2>
             </header>
-            <WalkInForm {...form} />
+            <WalkInForm {...form} onBooked={() => setOpen(false)} />
           </div>
         </dialog>,
         document.querySelector('[data-partner]') ?? document.body,

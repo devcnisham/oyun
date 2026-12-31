@@ -3,7 +3,7 @@
 # Many sessions try to book the same slot at once through the real apply_changes() function:
 #   A) all write the same row with the same expected revision: row-level conflict detection must let exactly one through;
 #   A2) all write different rows with the same expected revision: all must succeed (no false conflicts);
-#   B) each with the then-current revision: the unique index must still refuse the second booking.
+#   B) each with the then-current revision: the booking rule must still refuse the second booking.
 # Usage: scripts/sql-race-test.sh <database that has supabase/migrations applied>. Connection from PG* variables.
 set -euo pipefail
 
@@ -61,13 +61,13 @@ distinct=$(cat "$tmp"/out* | sort -u | wc -l | tr -d ' ')
 "${PSQL[@]}" -c "delete from public.players where id like 'pl_race_%'" > /dev/null
 rm -rf "$tmp"
 
-echo "== B) a server with a stale view books the same slot with the current revision: the unique index refuses it"
+echo "== B) a server with a stale view books the same slot with the current revision: the booking rule refuses it"
 REV=$("${PSQL[@]}" -c "select rev from public.app_meta where id = 1")
 if err=$("${PSQL[@]}" -c "select public.apply_changes('$(booking "bk_race_b1" "SA-RACEB1")'::jsonb, $REV)" 2>&1); then
   echo "FAIL: a second live booking for the same slot was accepted" >&2; exit 1
 fi
-echo "$err" | grep -q 'duplicate key value violates unique constraint' || { echo "FAIL: refused for the wrong reason: $err" >&2; exit 1; }
-echo "   refused by the unique index; live bookings: $(live_count)"
+echo "$err" | grep -q 'bookings_live_place_excl' || { echo "FAIL: refused for the wrong reason: $err" >&2; exit 1; }
+echo "   refused by the booking rule; live bookings: $(live_count)"
 [ "$(live_count)" = "1" ] || { echo "FAIL: expected one live booking" >&2; exit 1; }
 NEW_REV=$("${PSQL[@]}" -c "select rev from public.app_meta where id = 1")
 [ "$NEW_REV" = "$REV" ] || { echo "FAIL: the refused write still moved the revision ($REV -> $NEW_REV)" >&2; exit 1; }

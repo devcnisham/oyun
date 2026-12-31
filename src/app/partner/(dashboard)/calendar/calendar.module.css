@@ -290,3 +290,12 @@
 
 /* Wine for whatever is selected */
 .navActive, .navActive:hover, .segActive, .segActive:hover { background: #4a0000; border-color: #4a0000; }
+
+/* Start time only, on one line, clear of the bookings beside it */
+.grid th.hourCol { width: 96px; }
+.hour { width: 96px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.name { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .grid th.hourCol, .hour { width: 72px; font-size: 11px; white-space: nowrap; } }
+
+/* Phones open the week on today, where the browser supports it */
+.todayHead { scroll-initial-target: nearest; }

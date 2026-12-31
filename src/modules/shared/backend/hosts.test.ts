@@ -50,8 +50,8 @@ describe('landing host (www)', () => {
     expect(routeForHost('landing', '/partner/calendar')).toEqual(go('partner', '/partner/calendar'));
     expect(routeForHost('landing', '/admin')).toEqual(go('admin', '/admin'));
   });
-  test('keeps the pages linked from the countdown footer open before launch', () => {
-    for (const p of ['/blog', '/news', '/about', '/guides', '/guides/padel', '/faq', '/privacy', '/terms']) expect(routeForHost('landing', p)).toEqual(next);
+  test('keeps the pages linked from the countdown page open before launch', () => {
+    for (const p of ['/lets-partner', '/blog', '/news', '/about', '/guides', '/guides/padel', '/faq', '/privacy', '/terms']) expect(routeForHost('landing', p)).toEqual(next);
   });
   test('a team member with the preview cookie sees the player site on www; the landing page still shows at /', () => {
     expect(routeForHost('landing', '/', TEAM)).toEqual({ kind: 'rewrite', path: '/landing' });
@@ -129,12 +129,12 @@ describe('launch gate', () => {
   test('after launch the vercel.app address is just the site', () => {
     expect(routeForHost('preview', '/', LIVE)).toEqual(next);
   });
-  test('isLaunched opens at 1 Jan 2027 00:00 IST or with a non-production override', () => {
+  test('isLaunched opens at 31 Dec 2026 00:00 IST or with a non-production override', () => {
     expect(isLaunched(LAUNCH_AT - 1, undefined)).toBe(false);
     expect(isLaunched(LAUNCH_AT, undefined)).toBe(true);
     expect(isLaunched(LAUNCH_AT - 86_400_000, 'true')).toBe(true);
     expect(isLaunched(LAUNCH_AT - 86_400_000, 'false')).toBe(false);
-    expect(new Date(LAUNCH_AT).toISOString()).toBe('2026-12-31T18:30:00.000Z');
+    expect(new Date(LAUNCH_AT).toISOString()).toBe('2026-12-30T18:30:00.000Z');
   });
   test('previewAllowed needs a key of 16+ characters and an exact cookie match', () => {
     const key = 'a-long-preview-key-123';
