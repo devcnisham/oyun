@@ -115,26 +115,11 @@ All system errors log to Vercel runtime logs and ping `ERROR_WEBHOOK_URL` (`src/
 
 ## 6. Runbook 5: Database Backup & Disaster Recovery
 
-**Schedule:** Daily automated backups via Supabase Managed Postgres with 7-day Point-in-Time Recovery (PITR).
+**Current state (16 Dec 2026, OYUN-378):** production is on the Supabase Free plan, which keeps no daily backups and has no Point-in-Time Recovery. The only backup is the nightly `Database Backup & Restore Verification` GitHub workflow: a real `supabase db dump`, encrypted, kept 14 days as a workflow artifact, and restored into a throwaway database on every run to prove it works. Daily Supabase backups start only after the Pro upgrade (OYUN-136).
 
-### Backup Verification:
-- Weekly automated snapshot check to verify database dumps are restorable.
+Setup, how to read the nightly result, and the full restore steps are in [`docs/BACKUPS.md`](BACKUPS.md).
 
-### Emergency Restoration Procedure:
-1. **Point-in-Time Recovery (PITR):**
-   - In Supabase Dashboard → Project Settings → **Backups** → **Point-in-Time Recovery**.
-   - Select timestamp immediately prior to corruption or incident (e.g. `2026-10-14 11:45:00 UTC`).
-   - Restore into a temporary staging instance.
-2. **Verification on Scratch Database:**
-   - Run verification query:
-     ```bash
-     psql "$STAGING_DATABASE_URL" -c "select count(*) from turfs; select count(*) from bookings;"
-     ```
-   - Run test suite against scratch instance:
-     ```bash
-     npm run test:sql
-     ```
-3. **Promote Staging to Production:**
-   - Update Vercel environment variable `DATABASE_URL` and `SUPABASE_URL` to the restored instance.
-   - Trigger Vercel redeployment.
-   - Run `/api/health` to confirm `storage: supabase`, `bookingsSharedBetweenPlayers: true`, `realtimeSlotUpdates: true`.
+### Emergency restoration, short version
+1. Download the newest green run's `oyun-db-backup-*` artifact and decrypt it with the offline age key (`docs/BACKUPS.md`).
+2. Restore it into a **new scratch project** first, never over production, and check venues, players and bookings counts.
+3. Only then point Vercel's `SUPABASE_URL` and keys at the restored project, redeploy, and check `/api/health`.
