@@ -63,7 +63,7 @@ export default async function OffersPage() {
         <div className={dash.card}>
           <div className={dash.cardHeader}><h2 className={dash.cardTitle}>Your offers</h2></div>
           {offers.length === 0 ? (
-            <Empty title="No offers yet">Run a deal on the hours you struggle to sell. Create your first one on the left.</Empty>
+            <Empty title="No offers yet">Run a deal on the hours you struggle to sell. Create your first one with the form on this page.</Empty>
           ) : (
             <div className={dash.list}>
               {offers.map((o) => (

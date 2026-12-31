@@ -1,6 +1,8 @@
 import { rupees as inr } from '@/modules/shared/lib/format';
 import { maskPhone } from '@/modules/shared/lib/phone';
-import { gstSplit, halfNote } from '@/modules/shared/lib/pricing';
+import { gstSplit } from '@/modules/shared/lib/pricing';
+import { spaceName } from '@/modules/shared/lib/courts';
+import { balanceDue } from '@/modules/shared/lib/reports';
 import { formatDate, formatDateTime, formatSlotRange } from '@/modules/shared/lib/time';
 import type { Booking, Partner, PlatformSettings, Turf } from '@/modules/shared/database/types';
 import styles from '@/modules/shared/frontend/Invoice.module.css';
@@ -16,10 +18,15 @@ interface InvoiceProps {
 // Tax invoice issued by the turf (supplier) to the player. Prices include GST.
 export default function Invoice({ booking, turf, partner, settings, hidePhone = false }: InvoiceProps) {
   const p = booking.pricing;
+  // Paid up front, then whatever the desk took. A checked-in player has settled the rest at the venue.
+  const settled = booking.status === 'checked_in' ? p.total : booking.amountPaid + (booking.paymentMode === 'venue' ? 0 : booking.cashCollected?.amount ?? 0);
+  const atVenue = settled - booking.amountPaid;
+  const due = balanceDue(booking);
+  const closed = booking.status === 'cancelled' || booking.status === 'refunded';
   const gst = gstSplit(p.total, settings.gstPercent);
   const business = partner?.business;
   const lines = [
-    { label: `Venue booking — ${formatDate(booking.date, { day: 'numeric', month: 'short', year: 'numeric' })}, ${booking.timeLabel || formatSlotRange(booking.hour, booking.durationMinutes, booking.startMinute)}${halfNote(booking.pitch, turf.halfNames)}`, amount: p.slotPrice },
+    { label: `Venue booking — ${formatDate(booking.date, { day: 'numeric', month: 'short', year: 'numeric' })}, ${booking.timeLabel || formatSlotRange(booking.hour, booking.durationMinutes, booking.startMinute)}${spaceName(turf, booking) ? ` · ${spaceName(turf, booking)}` : ''}`, amount: p.slotPrice },
     ...(p.offer ? [p.offer] : []),
     ...(p.promo ? [p.promo] : []),
     ...booking.addOns.map((a) => ({ label: `${a.name} × ${a.qty}`, amount: a.price * a.qty })),
@@ -33,6 +40,7 @@ export default function Invoice({ booking, turf, partner, settings, hidePhone = 
           <h1 className={styles.title}>{business?.gstin ? 'Tax Invoice' : 'Booking Receipt'}</h1>
           <p className={styles.meta}>Invoice no. INV-{booking.code.slice(3)}</p>
           <p className={styles.meta}>Issued {formatDateTime(booking.createdAt)}</p>
+          {closed && <p className={styles.meta}><strong>{booking.status === 'refunded' ? 'Cancelled and refunded' : 'Cancelled'}</strong></p>}
         </div>
         <div className={styles.brand}>OYUN</div>
       </header>
@@ -95,10 +103,16 @@ export default function Invoice({ booking, turf, partner, settings, hidePhone = 
             <td>{booking.paymentMode === 'venue' ? 'Paid at venue' : `Paid ${booking.paymentMode === 'advance' ? '(advance)' : `(${booking.paymentMode})`}`}</td>
             <td className={styles.num}>{inr(booking.amountPaid)}</td>
           </tr>
-          {booking.status !== 'checked_in' && p.total - booking.amountPaid > 0 && (
+          {atVenue > 0 && (
+            <tr>
+              <td>Paid at venue</td>
+              <td className={styles.num}>{inr(atVenue)}</td>
+            </tr>
+          )}
+          {due > 0 && (
             <tr>
               <td>Balance due at venue</td>
-              <td className={styles.num}>{inr(p.total - booking.amountPaid)}</td>
+              <td className={styles.num}>{inr(due)}</td>
             </tr>
           )}
         </tfoot>

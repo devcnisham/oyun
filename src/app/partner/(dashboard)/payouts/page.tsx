@@ -1,12 +1,22 @@
 import Link from 'next/link';
 import ActionForm from '@/modules/shared/frontend/dash/ActionForm';
-import { Badge, PageHeader, Stat, dash, inr, tableScroll } from '@/modules/shared/frontend/dash/ui';
+import { Badge, Empty, PageHeader, Stat, dash, inr, tableScroll } from '@/modules/shared/frontend/dash/ui';
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
 import { updateBusiness } from '@/modules/partner/backend/partner-actions';
 import { commissionFor, gstSplit } from '@/modules/shared/lib/pricing';
-import { bookingRevenue, payoutWeeks } from '@/modules/shared/lib/reports';
+import { bookingRevenue, payoutWeeks, type PayoutWeek } from '@/modules/shared/lib/reports';
 import { getDb } from '@/modules/shared/database/store';
 import { formatDate, istNow } from '@/modules/shared/lib/time';
+
+// Only a payout record makes a week 'Paid'. A Wednesday going by does not.
+const WEEK_STATUS: Record<PayoutWeek['status'], [badge: string, label: string]> = {
+  in_progress: ['confirmed', 'In progress'],
+  nothing_due: ['cancelled', 'Nothing due'],
+  scheduled: ['pending', 'Scheduled'],
+  awaiting: ['pending', 'Awaiting payout'],
+  paid: ['active', 'Paid'],
+  on_hold: ['no_show', 'On hold'],
+};
 
 export default async function PayoutsPage() {
   const ctx = await requirePartner('payouts');
@@ -20,8 +30,8 @@ export default async function PayoutsPage() {
   const monthBookings = db.bookings.filter((b) => b.turfId === ctx.turf.id && b.date.startsWith(month) && bookingRevenue(b) > 0);
   const monthRevenue = monthBookings.reduce((s, b) => s + bookingRevenue(b), 0);
   const monthGst = monthBookings.reduce((s, b) => s + gstSplit(bookingRevenue(b), db.settings.gstPercent).tax, 0);
-  const paidOut = weeks.filter((w) => w.status === 'paid').reduce((s, w) => s + w.payout, 0);
-  const pending = weeks.filter((w) => w.status !== 'paid').reduce((s, w) => s + w.payout, 0);
+  const paidOut = weeks.reduce((s, w) => s + w.paidOut, 0);
+  const pending = weeks.reduce((s, w) => s + Math.max(0, w.payout - w.paidOut), 0);
 
   const recent = db.bookings
     .filter((b) => b.turfId === ctx.turf.id && bookingRevenue(b) > 0 && b.date <= now.date)
@@ -42,7 +52,7 @@ export default async function PayoutsPage() {
         <Stat label="Revenue this month" value={inr(monthRevenue)} hint={`${monthBookings.length} bookings`} />
         <Stat label="GST in this month's revenue" value={inr(monthGst)} hint={`${db.settings.gstPercent}% included in prices`} />
         <Stat label="Paid out (8 weeks)" value={inr(paidOut)} />
-        <Stat label="Pending payout" value={inr(pending)} hint="this week and last" />
+        <Stat label="Pending payout" value={inr(pending)} hint="online payments not paid out yet" />
       </div>
 
       <div className={dash.card}>
@@ -63,10 +73,10 @@ export default async function PayoutsPage() {
                   <td className={dash.num} data-label="Bookings">{w.bookings}</td>
                   <td className={dash.num} data-label="Revenue">{inr(w.gross)}</td>
                   <td className={dash.num} data-label="Online">{inr(w.online)}</td>
-                  <td className={dash.num} data-label="Commission">−{inr(w.commission)}</td>
-                  <td className={dash.num} data-label="GST">−{inr(w.commissionGst)}</td>
+                  <td className={dash.num} data-label="Commission">{w.commission ? `−${inr(w.commission)}` : inr(0)}</td>
+                  <td className={dash.num} data-label="GST">{w.commissionGst ? `−${inr(w.commissionGst)}` : inr(0)}</td>
                   <td className={`${dash.num} ${dash.strong}`} data-label="Payout">{inr(w.payout)}</td>
-                  <td data-label="Status"><Badge status={w.status === 'paid' ? 'active' : w.status === 'processing' ? 'pending' : 'confirmed'} label={w.status === 'upcoming' ? 'In progress' : w.status} /></td>
+                  <td data-label="Status"><div><Badge status={WEEK_STATUS[w.status][0]} label={WEEK_STATUS[w.status][1]} />{w.status === 'scheduled' && <div className={dash.muted}>on {formatDate(w.payoutDate)}</div>}{w.utr && <div className={dash.muted}>UTR {w.utr}</div>}</div></td>
                 </tr>
               ))}
             </tbody>
@@ -78,13 +88,13 @@ export default async function PayoutsPage() {
       <div className={dash.grid2}>
         <div className={dash.card}>
           <div className={dash.cardHeader}><h2 className={dash.cardTitle}>Invoices</h2></div>
-          <div {...tableScroll}>
+          {recent.length === 0 ? <Empty title="No invoices yet">Every paid booking gets one, ready to print or share.</Empty> : <div {...tableScroll}>
             <table className={`${dash.table} ${dash.stack}`}>
               <thead><tr><th>Invoice</th><th>Player</th><th className={dash.num}>Amount</th><th></th></tr></thead>
               <tbody>
                 {recent.map((b) => (
                   <tr key={b.id}>
-                    <td data-label="Invoice">INV-{b.code.slice(3)}<div className={dash.muted}>{formatDate(b.date)}</div></td>
+                    <td data-label="Invoice"><div>INV-{b.code.slice(3)}<div className={dash.muted}>{formatDate(b.date)}</div></div></td>
                     <td data-label="Player">{b.customerName}</td>
                     <td className={dash.num} data-label="Amount">{inr(b.pricing.total)}</td>
                     <td data-label=""><Link href={`/partner/invoices/${b.id}`} className={`${dash.btn} ${dash.btnSecondary} ${dash.btnSm}`}>View</Link></td>
@@ -92,7 +102,7 @@ export default async function PayoutsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>}
         </div>
 
         <div className={dash.card}>

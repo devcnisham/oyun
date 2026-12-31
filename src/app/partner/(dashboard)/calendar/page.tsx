@@ -4,7 +4,8 @@ import { PageHeader, dash } from '@/modules/shared/frontend/dash/ui';
 import { buildDayAcrossCourts, buildWeek, weekStart, type CalendarCell } from '@/modules/partner/database/calendar';
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
 import { getDb } from '@/modules/shared/database/store';
-import { addDays, formatDate, formatSlotRange, isValidDate, istNow } from '@/modules/shared/lib/time';
+import { playingDay } from '@/modules/shared/lib/courts';
+import { addDays, formatDate, formatHour, isValidDate, istNow } from '@/modules/shared/lib/time';
 import styles from './calendar.module.css';
 
 function stateClass(c: { state: string; bookings: { status: string }[] }) {
@@ -34,11 +35,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const { week: raw, day: rawDay } = await searchParams;
   const db = await getDb();
   const now = istNow();
+  const today = playingDay(ctx.turf, now);
   const dayDate = rawDay && isValidDate(rawDay) ? rawDay : null;
-  const start = weekStart(dayDate ?? (raw && isValidDate(raw) ? raw : now.date));
+  const start = weekStart(dayDate ?? (raw && isValidDate(raw) ? raw : today));
   const { hours, days } = buildWeek(db, ctx.turf, start, now);
   const total = days.reduce((n, d) => n + d.booked, 0);
-  const thisWeek = weekStart(now.date);
+  const thisWeek = weekStart(today);
 
   const day = dayDate ? days.find((d) => d.date === dayDate) : null;
 
@@ -50,7 +52,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <div className={dash.page}>
         <PageHeader
           title="Calendar"
-          desc={`${ctx.turf.name}: ${day.booked} booking${day.booked === 1 ? '' : 's'} on ${formatDate(day.date, { weekday: 'long', day: 'numeric', month: 'short' })}${isMultiCourt ? ` across all ${resources.length} courts / pitches` : ''}.`}
+          desc={`${ctx.turf.name}: ${day.booked} booking${day.booked === 1 ? '' : 's'} on ${formatDate(day.date, { weekday: 'long', day: 'numeric', month: 'short' })}${isMultiCourt ? ` across ${resources.length} courts` : ''}.`}
         />
 
         <div className={dash.card}>
@@ -61,7 +63,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             </div>
             <div className={styles.nav}>
               <Link href={`/partner/calendar?day=${addDays(dayDate, -1)}`} className={styles.navBtn} aria-label="Previous day"><NavIcon name="arrowLeft" size={16} /></Link>
-              <Link href={`/partner/calendar?day=${now.date}`} className={`${styles.navBtn} ${dayDate === now.date ? styles.navActive : ''}`}>Today</Link>
+              <Link href={`/partner/calendar?day=${today}`} className={`${styles.navBtn} ${dayDate === today ? styles.navActive : ''}`}>Today</Link>
               <Link href={`/partner/calendar?day=${addDays(dayDate, 1)}`} className={styles.navBtn} aria-label="Next day"><NavIcon name="arrowRight" size={16} /></Link>
             </div>
           </div>
@@ -87,13 +89,13 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
               <tbody>
                 {rows.map(({ hour, cells }) => (
                   <tr key={hour}>
-                    <td className={styles.hour}>{formatSlotRange(hour)}</td>
+                    <td className={styles.hour}>{formatHour(hour)}</td>
                     {cells.map((c) => (
                       <td key={c.resourceId} className={`${styles.cell} ${styles.dayCell} ${stateClass(c as unknown as CalendarCell)}`}>
                         {c.bookings.map((b) => (
                           <div key={b.id}>
                             <span className={styles.name}>
-                              {b.name}{b.part !== 'full' ? ` · ${b.part}` : ''}{b.source === 'walk_in' ? ' · walk-in' : ''}
+                              {b.name}{b.source === 'walk_in' ? ' · walk-in' : ''}
                             </span>
                             <span className={styles.sub}>{b.phone} · {b.code} · {b.status.replace('_', ' ')}</span>
                           </div>
@@ -119,12 +121,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className={dash.page}>
-      <PageHeader title="Calendar" desc={`${ctx.turf.name}: the week at a glance. Split pitches show each half.`} />
+      <PageHeader title="Calendar" desc={`${ctx.turf.name}: the week at a glance.`} />
 
       <div className={dash.card}>
         <div className={styles.toolbar}>
           <div className={styles.segment} aria-label="Calendar view">
-            <Link href={`/partner/calendar?day=${start === thisWeek ? now.date : start}`}  className={styles.seg}>Day</Link>
+            <Link href={`/partner/calendar?day=${start === thisWeek ? today : start}`}  className={styles.seg}>Day</Link>
             <Link href={`/partner/calendar?week=${start}`}  className={`${styles.seg} ${styles.segActive}`}>Week</Link>
           </div>
           <div className={styles.nav}>
@@ -165,14 +167,15 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             <tbody>
               {hours.map((hour) => (
                 <tr key={hour}>
-                  <td className={styles.hour}>{formatSlotRange(hour)}</td>
+                  <td className={styles.hour}>{formatHour(hour)}</td>
                   {days.map((d) => {
                     const c = d.cells.find((x) => x.hour === hour)!;
                     return (
                       <td key={d.date} className={`${styles.cell} ${stateClass(c)}`}>
-                        {c.bookings.map((b) => (
+                        {/* A busy hour with several courts is a count here; the day view names everyone */}
+                        {c.bookings.length > 1 ? <Link href={`/partner/calendar?day=${d.date}`} className={styles.name}>{c.bookings.length} bookings</Link> : c.bookings.map((b) => (
                           <span key={b.id} className={styles.name} title={`${b.name} · ${b.phone} · ${b.code} · ${b.status.replace('_', ' ')}`}>
-                            {b.name}{b.part !== 'full' ? ` · ${b.part}` : ''}{b.source === 'walk_in' ? ' · walk-in' : ''}
+                            {b.name}{b.where ? ` · ${b.where}` : ''}{b.source === 'walk_in' ? ' · walk-in' : ''}
                           </span>
                         ))}
                         {c.state === 'blocked' && <span className={styles.name} title={c.blockReason ?? ''}>Blocked: {c.blockReason}</span>}
@@ -185,7 +188,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             </tbody>
           </table>
         </div>
-        <p className={styles.hint} style={{ marginTop: 12 }}>Click a day header for the day view; block or reopen slots from there.</p>
+        <p className={styles.hint} style={{ marginTop: 12 }}>Pick a day at the top to see it court by court.</p>
       </div>
     </div>
   );

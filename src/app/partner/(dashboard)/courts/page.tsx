@@ -1,171 +1,122 @@
+import Link from 'next/link';
 import ActionForm from '@/modules/shared/frontend/dash/ActionForm';
-import { PageHeader, dash } from '@/modules/shared/frontend/dash/ui';
-import { addBookableOffering, addCourtResource, deleteBookableOffering, deleteCourtResource } from '@/modules/partner/backend/partner-actions';
+import { Badge, PageHeader, dash, inr } from '@/modules/shared/frontend/dash/ui';
+import { addCourtResource, deleteCourtResource, updateCourtResource } from '@/modules/partner/backend/partner-actions';
+import { todaysBookings } from '@/modules/partner/database/day-plan';
 import { requirePartner } from '@/modules/shared/backend/partner-auth';
-import { mapTurfToResourcesAndBookables } from '@/modules/shared/lib/venue-mapping';
+import { courtsOf, hoursOf, sameCourt, spacesOf, type Court } from '@/modules/shared/lib/courts';
+import { turfHours } from '@/modules/shared/lib/pricing';
+import { getDb } from '@/modules/shared/database/store';
+import { istNow } from '@/modules/shared/lib/time';
+import styles from './courts.module.css';
+
+const COMMON_SPORTS = ['Football', 'Box Cricket', 'Badminton', 'Pickleball', 'Cricket Nets', 'Basketball', 'Tennis', 'Table Tennis'];
+
+function CourtFields({ court, sports, price }: { court?: Court; sports: string[]; price: number }) {
+  return (
+    <div className={dash.formGrid}>
+      <label className={dash.field}>
+        <span className={dash.label}>Court name</span>
+        <input name="name" required maxLength={60} defaultValue={court?.name} placeholder="e.g. Badminton court 1" className={dash.input} />
+      </label>
+      <label className={dash.field}>
+        <span className={dash.label}>Sport</span>
+        <select name="sport" defaultValue={court?.sport ?? sports[0]} className={dash.select}>
+          {sports.map((s) => <option key={s}>{s}</option>)}
+        </select>
+      </label>
+      <label className={dash.field}>
+        <span className={dash.label}>Price an hour (₹)</span>
+        <input name="pricePerHour" type="number" min={50} max={20000} required defaultValue={court?.pricePerHour ?? price} className={dash.input} />
+      </label>
+    </div>
+  );
+}
 
 export default async function PartnerCourtsPage() {
   const ctx = await requirePartner('turf');
-  const turf = ctx.turf;
-  const { resources, bookables } = mapTurfToResourcesAndBookables(turf);
+  const { turf } = ctx;
+  const db = await getDb();
+  const today = todaysBookings(db, turf, istNow());
+  const openHours = turfHours(turf).length;
+  const sports = [...new Set([...turf.sports, ...COMMON_SPORTS])];
+
+  if (turf.halfPitch) {
+    return (
+      <div className={dash.page}>
+        <PageHeader title="Courts" desc="Your pitch splits into two halves. Each half can be booked on its own." />
+        <div className={styles.courts}>
+          {spacesOf(turf).map((s) => (
+            <section key={s.value} className={styles.court}>
+              <h2>{s.label}</h2>
+              <p>{inr(s.pricePerHour)} an hour</p>
+            </section>
+          ))}
+        </div>
+        <p className={dash.muted}>Names and prices of the halves are set by OYUN. <Link href="/partner/profile">Contact support</Link> to change them.</p>
+      </div>
+    );
+  }
+
+  // One court is the whole venue, so it has no separate entry until a second one is added
+  const stored = turf.resources?.find((r) => r.active);
+  const courts = courtsOf(turf);
+  const only: Court = { id: stored?.id ?? '', name: stored?.name ?? turf.name, sport: stored?.sport ?? turf.sports[0], pricePerHour: stored?.pricePerHour ?? turf.pricePerHour };
+  const list = courts.length > 0 ? courts : [only];
 
   return (
     <div className={dash.page}>
-      <PageHeader
-        title="Courts & Pitches"
-        desc={`Configure physical courts, pitch halves, and bookable offerings for ${turf.name}. Multi-court and split-pitch inventory allow multiple simultaneous games without double bookings.`}
-      />
+      <PageHeader title="Courts" desc="Every place to play at your venue. Each court has its own bookings, blocks and price." />
 
-      <div className={dash.card} style={{ marginBottom: 24 }}>
-        <div className={dash.cardHeader}>
-          <h2 className={dash.cardTitle}>Physical Courts & Resources ({resources.length})</h2>
-        </div>
-        <p className={dash.muted} style={{ marginBottom: 16 }}>
-          Each resource represents a physical playing surface that can only accommodate one group at a time.
-        </p>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12, marginBottom: 20 }}>
-          {resources.map((res) => (
-            <div
-              key={res.id}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '12px 16px',
-                background: '#faf9f7',
-                border: '1.5px solid #e9e3de',
-                borderRadius: 18,
-              }}
-            >
-              <div>
-                <div style={{ fontWeight: 600, color: '#241d1b' }}>{res.name}</div>
-                <div className={dash.muted} style={{ fontSize: '0.8rem' }}>ID: {res.id}</div>
+      <div className={styles.courts}>
+        {list.map((court) => {
+          const booked = new Set(today.filter((b) => sameCourt(b.courtId, court.id)).flatMap(hoursOf)).size;
+          return (
+            <section key={court.id || 'only'} className={styles.court} aria-label={court.name}>
+              <div className={styles.head}>
+                <h2>{court.name}</h2>
+                {court.sport && <Badge status="confirmed" label={court.sport} />}
               </div>
-              {resources.length > 1 && (
-                <ActionForm action={deleteCourtResource}>
-                  <input type="hidden" name="resourceId" value={res.id} />
-                  <button type="submit" className={`${dash.btn} ${dash.btnDanger} ${dash.btnSm}`}>
-                    Delete
-                  </button>
-                </ActionForm>
+              <p><strong>{inr(court.pricePerHour)}</strong> an hour</p>
+              <div className={styles.load}>
+                <div><i style={{ width: `${openHours ? Math.min(100, (booked / openHours) * 100) : 0}%` }} /></div>
+                <span>{booked} of {openHours} hours booked today</span>
+              </div>
+              {courts.length > 0 && (
+                <>
+                  <div className={dash.inline}>
+                    <Link href={`/partner/slots?court=${encodeURIComponent(court.id)}`} className={`${dash.btn} ${dash.btnSecondary} ${dash.btnSm}`}>See slots</Link>
+                    <ActionForm action={deleteCourtResource} inline confirm={`Remove ${court.name}? Its past bookings are kept.`}>
+                      <input type="hidden" name="resourceId" value={court.id} />
+                      <button className={`${dash.btn} ${dash.btnDanger} ${dash.btnSm}`}>Remove</button>
+                    </ActionForm>
+                  </div>
+                  <details className={styles.edit}>
+                    <summary>Edit</summary>
+                    {/* A new key after saving, so the fields show what was saved */}
+                    <ActionForm key={`${court.name}-${court.sport}-${court.pricePerHour}`} action={updateCourtResource}>
+                      <input type="hidden" name="resourceId" value={court.id} />
+                      <CourtFields court={court} sports={sports} price={turf.pricePerHour} />
+                      <button className={`${dash.btn} ${dash.btnSm}`}>Save court</button>
+                    </ActionForm>
+                  </details>
+                </>
               )}
-            </div>
-          ))}
-        </div>
-
-        <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 8, color: '#241d1b' }}>Add New Court / Resource</h3>
-        <ActionForm action={addCourtResource}>
-          <div className={dash.inline} style={{ gap: 8 }}>
-            <input
-              name="name"
-              placeholder="e.g. Court 2 or Pitch Half C"
-              required
-              maxLength={60}
-              className={dash.input}
-              style={{ maxWidth: 300 }}
-            />
-            <button type="submit" className={`${dash.btn} ${dash.btnSm}`}>
-              + Add Court
-            </button>
-          </div>
-        </ActionForm>
+            </section>
+          );
+        })}
       </div>
 
       <div className={dash.card}>
         <div className={dash.cardHeader}>
-          <h2 className={dash.cardTitle}>Bookable Offerings ({bookables.length})</h2>
-        </div>
-        <p className={dash.muted} style={{ marginBottom: 16 }}>
-          Bookables are what players select when reserving a slot. A bookable occupies one or more physical resources (e.g. a Full Pitch occupies both Half A and Half B).
-        </p>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 16, marginBottom: 24 }}>
-          {bookables.map((bk) => (
-            <div
-              key={bk.id}
-              style={{
-                padding: 16,
-                background: '#faf9f7',
-                border: '1.5px solid #e9e3de',
-                borderRadius: 18,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-                  <div style={{ fontWeight: 600, fontSize: '1.05rem', color: '#241d1b' }}>{bk.name}</div>
-                  <span className={dash.badge} style={{ textTransform: 'capitalize' }}>{bk.sport}</span>
-                </div>
-                <div style={{ fontSize: '0.875rem', color: '#625955', marginBottom: 4 }}>
-                  Duration: {bk.slotMinutes} mins · Base: ₹{bk.basePrice}
-                </div>
-                <div style={{ fontSize: '0.8rem', color: '#625955', marginBottom: 12 }}>
-                  Occupies: {bk.resourceIds.map((rid) => resources.find((r) => r.id === rid)?.name ?? rid).join(' + ')}
-                </div>
-              </div>
-              {bookables.length > 1 && (
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
-                  <ActionForm action={deleteBookableOffering}>
-                    <input type="hidden" name="bookableId" value={bk.id} />
-                    <button type="submit" className={`${dash.btn} ${dash.btnDanger} ${dash.btnSm}`}>
-                      Delete Offering
-                    </button>
-                  </ActionForm>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 12, color: '#241d1b' }}>Add Bookable Offering</h3>
-        <ActionForm action={addBookableOffering}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 12 }}>
-            <label className={dash.field}>
-              <span className={dash.label}>Offering Name</span>
-              <input name="name" placeholder="e.g. 5-a-side Full Pitch" required maxLength={80} className={dash.input} />
-            </label>
-            <label className={dash.field}>
-              <span className={dash.label}>Sport</span>
-              <select name="sport" defaultValue={turf.sports[0] ?? 'football'} className={dash.input}>
-                {turf.sports.map((sp) => (
-                  <option key={sp} value={sp.toLowerCase().replace(/\s+/g, '_')}>{sp}</option>
-                ))}
-              </select>
-            </label>
-            <label className={dash.field}>
-              <span className={dash.label}>Slot Duration (mins)</span>
-              <select name="slotMinutes" defaultValue="60" className={dash.input}>
-                <option value="30">30 minutes</option>
-                <option value="45">45 minutes</option>
-                <option value="60">60 minutes</option>
-                <option value="90">90 minutes</option>
-                <option value="120">120 minutes</option>
-              </select>
-            </label>
-            <label className={dash.field}>
-              <span className={dash.label}>Base Price (₹)</span>
-              <input name="basePrice" type="number" min={50} max={20000} defaultValue={turf.pricePerHour} required className={dash.input} />
-            </label>
+          <div>
+            <h2 className={dash.cardTitle}>Add a court</h2>
+            <p className={dash.cardDesc}>The desk can book it straight away. Players online still book the whole venue for an hour, so a court is never sold twice.</p>
           </div>
-
-          <div style={{ marginBottom: 16 }}>
-            <span className={dash.label} style={{ display: 'block', marginBottom: 6 }}>Physical Resources Occupied (Select at least one)</span>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              {resources.map((res) => (
-                <label key={res.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.875rem', color: '#241d1b', cursor: 'pointer' }}>
-                  <input type="checkbox" name="resourceIds" value={res.id} defaultChecked />
-                  {res.name}
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <button type="submit" className={`${dash.btn} ${dash.btnSm}`}>
-            + Add Bookable Offering
-          </button>
+        </div>
+        <ActionForm action={addCourtResource} resetOnSuccess>
+          <CourtFields sports={sports} price={turf.pricePerHour} />
+          <div className={dash.actions}><button className={dash.btn}>Add court</button></div>
         </ActionForm>
       </div>
     </div>

@@ -105,3 +105,12 @@
 @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
 
 .peak { background: #4a0000; }
+
+/* Charts and tables shrink with the screen; on phones every other label is dropped so they never collide */
+.grid2 > * { min-width: 0; }
+@media (max-width: 600px) {
+  .val { font-size: 10px; }
+  .col:nth-child(even):nth-last-child(n) .lbl { visibility: hidden; }
+  .col:nth-last-child(-n+7):first-child ~ .col .lbl, .col:nth-last-child(-n+7):first-child .lbl { visibility: visible; }
+  .chart:has(> :nth-child(12)) .val { writing-mode: vertical-rl; rotate: 180deg; }
+}

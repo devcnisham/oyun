@@ -51,7 +51,9 @@ export interface VenueResource {
   venueId: string;
   name: string;
   sort: number;
-  active: boolean;
+  active: boolean; // false once removed; kept so old bookings can still name it
+  sport?: string;
+  pricePerHour?: number; // missing means the venue's base price
 }
 
 // What a player picks: "7-a-side Full Pitch", "Badminton Court 2", etc.
@@ -150,6 +152,7 @@ export interface SlotBlock {
   turfId: string;
   date: string;
   hour: number;
+  courtId?: string; // one court of a multi-court venue; missing means the whole venue
   reason: string;
   createdBy: string;
   createdAt: string;
@@ -280,6 +283,7 @@ export interface Booking {
   durationMinutes?: number;
   startMinute?: number;
   pitch?: PitchPart; // missing means the whole pitch
+  courtId?: string; // one court of a multi-court venue; missing means the whole venue
   customerName: string;
   customerPhone: string;
   playerId: string | null;

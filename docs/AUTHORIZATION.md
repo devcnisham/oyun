@@ -47,13 +47,13 @@ Each calls `requirePartnerAction(permission)` before touching data, and scopes e
 | --- | --- |
 | any partner or staff | `switchTurf` (only to the caller's own turfs) |
 | bookings | `createWalkIn`, `cancelBooking`, `getWalkInSlots`, `searchBookings` (top bar search, six matches at most) |
-| checkin | `checkInBooking` (cash confirmation when a balance is due), `markPaid` (the desk took the balance before check-in), `markNoShow` |
+| checkin | `checkInBooking` (cash confirmation when a balance is due), `markPaid` (the desk took the balance before check-in), `markPlayed` (a missed check-in, up to 7 days later), `markNoShow` |
 | slots | `blockSlot`, `unblockSlot`, `setRainOut` (only the signed-in context turf; no turf id is read from the form) |
 | pricing | `savePricing` |
 | offers | `createOffer`, `toggleOffer`, `deleteOffer` |
 | addons | `saveAddOn`, `toggleAddOn`, `deleteAddOn` |
 | staff | `createStaff`, `resetStaffPassword`, `deleteStaff` |
-| turf | `updateTurfProfile` |
+| turf | `updateTurfProfile`, `addCourtResource`, `updateCourtResource`, `deleteCourtResource` |
 | payouts | `updateBusiness` |
 
 ## Admin actions (`src/modules/admin/backend/admin-actions.ts`)

@@ -51,6 +51,7 @@ const EXPECTED: Record<string, string | null> = {
   checkInBooking: 'checkin',
   markPaid: 'checkin',
   markNoShow: 'checkin',
+  markPlayed: 'checkin',
   blockSlot: 'slots',
   blockRange: 'slots',
   unblockSlot: 'slots',
@@ -69,8 +70,7 @@ const EXPECTED: Record<string, string | null> = {
   updateBusiness: 'payouts',
   addCourtResource: 'turf',
   deleteCourtResource: 'turf',
-  addBookableOffering: 'turf',
-  deleteBookableOffering: 'turf',
+  updateCourtResource: 'turf',
 };
 
 describe('partner actions', () => {

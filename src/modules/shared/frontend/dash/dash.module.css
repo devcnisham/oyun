@@ -595,7 +595,9 @@
   :global([data-partner]) .stack td::before { content: attr(data-label); flex: none; color: #6f5f5a; font-size: 12px; font-weight: 700; text-align: left; }
   :global([data-partner]) .stack td[data-label='']::before { display: none; }
   :global([data-partner]) .stack td[data-label=''] { justify-content: flex-start; }
-  :global([data-partner]) .tableWrap { margin-inline: 0; padding-inline: 0; overflow: visible; }
+  :global([data-partner]) .tableWrap { margin-inline: 0; padding-inline: 0; }
+  /* Only tables that turn into cards need no scrolling; the rest would push the page wider than the phone */
+  :global([data-partner]) .tableWrap:has(.stack) { overflow: visible; }
 }
 
 .emptyTitle { display: block; color: var(--text-primary); font-size: 16px; font-weight: 800; }
@@ -616,3 +618,11 @@
 @media (prefers-reduced-motion: reduce) { :global([data-partner]) .switch::before, :global([data-partner]) .switch::after { transition: none; } }
 
 :global([data-partner]) :is(.btn, .tab):focus-visible { outline: 2px solid #6e6e73; }
+
+/* A wide table scrolls inside its card and never stretches the page */
+.page > *, .grid2 > *, .stats > * { min-width: 0; }
+.stack td > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  :global([data-partner]) .stack td { min-width: 0; flex-wrap: wrap; }
+  :global([data-partner]) .stack td form, :global([data-partner]) .stack td .inline { max-width: 100%; }
+}

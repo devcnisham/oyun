@@ -17,6 +17,25 @@ Every defect found while building goes here, including ones introduced and fixed
 - **Two old addresses returned 404 and sport FAQs showed the old name.** Search Console reported `/turfs/mangalore` and `/curated` as not found, and sport page FAQs still said "Slot Arena" and listed Kadri, which has no public venue. Fixed: both addresses redirect to `/arenas`, FAQs say OYUN and drop Kadri. Prevention: `src/test/cross-cutting/search-redirects.test.ts`.
 - **`/turfs/kadri` also returned 404.** Search Console still listed it after the two fixes above, since Kadri has no public venue. Fixed: it redirects to `/arenas` too. Prevention: same test.
 
+## 2026-12-31
+
+Partner portal audit. Tests: `courts.test.ts`, `day-plan.test.ts`, `courts-actions.test.ts`, `e2e/partner-courts.spec.ts`.
+
+- **Google sign-in for partners was blocked by our own security policy.** The callback page was prebuilt, so none of its 33 scripts carried the request nonce. CI's prerender guard caught it, but the release went out anyway. It now renders per request.
+- **Courts did nothing.** "Add court" saved a name, while booking, blocking and the calendar still treated the venue as one place, and the database allowed one booking an hour. The desk now books and blocks court by court. Needs `20261231000000_courts.sql`.
+- **The desk could not book half of a split pitch.** Walk-ins always took the whole pitch, and whole-pitch bookings were missing from the calendar's day view.
+- **Payouts said "Paid" with no payment.** The status was guessed from the date. It now needs a payout record; otherwise the week says awaiting, scheduled or nothing due.
+- **A no-show who paid nothing was shown as Paid**, and a no-show who had paid at the desk lost that money from revenue.
+- **The second hour of a two-hour booking looked free**, and could be blocked over.
+- **Venues open past midnight:** 1 AM sorted before 6 AM, tonight's 1 AM booking could be marked a no-show in the evening, bulk block refused to cross midnight, and at midnight the desk lost the evening it was still working.
+- **A forgotten check-in could only be recorded as a no-show.** "Played" now settles it, with the balance, for seven days.
+- **Invoices kept asking for a balance the desk had already taken**, and cancelled ones did not say so.
+- **Cancelling a paid walk-in did not mention the cash to give back.**
+- **Links from Slots opened an empty list** when the booking was not today; "+ Add booking" there went nowhere useful.
+- **QR check-in did not work on iPhones.** They now load a small reader (`jsqr`) when the camera opens.
+- **Switching venue announced every booking of the new venue as new**, and the browser tab kept the title of the first page opened.
+- **Layout:** on laptops the Home numbers covered the Walk-in and Block buttons, and the calendar's times printed over names; on phones Add-ons and Analytics were wider than the screen.
+
 ## 2026-12-11 and 2026-12-12
 
 Found while checking the partner dashboard and Partner page redesign before release.

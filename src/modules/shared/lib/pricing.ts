@@ -109,7 +109,9 @@ export function rulesFor(db: Database, turfId: string) {
 const ACTIVE_BOOKING = new Set(['confirmed', 'checked_in', 'no_show']);
 
 // Halves of each hour already taken by live bookings, other devices' holds, or blocks (a block closes both halves)
-function takenHalves(db: Database, turf: PublicTurf, date: string, holder: string | null) {
+// With a court, bookings and blocks on the venue's other courts do not count
+function takenHalves(db: Database, turf: PublicTurf, date: string, holder: string | null, courtId?: string) {
+  const elsewhere = (id: string | undefined) => Boolean(courtId && id && id !== courtId);
   const nowIso = new Date().toISOString();
   const booked = new Map<number, Set<string>>();
   const held = new Map<number, Set<string>>();
@@ -119,7 +121,7 @@ function takenHalves(db: Database, turf: PublicTurf, date: string, holder: strin
     map.set(hour, set);
   };
   for (const b of db.bookings) {
-    if (b.turfId === turf.id && b.date === date && ACTIVE_BOOKING.has(b.status)) {
+    if (b.turfId === turf.id && b.date === date && ACTIVE_BOOKING.has(b.status) && !elsewhere(b.courtId)) {
       if (b.items && b.items.length > 0) {
         for (const item of b.items) add(booked, item.hour, item.pitch ?? b.pitch);
       } else if (b.hours && b.hours.length > 0) {
@@ -130,7 +132,7 @@ function takenHalves(db: Database, turf: PublicTurf, date: string, holder: strin
     }
   }
   for (const h of db.holds ?? []) if (h.turfId === turf.id && h.date === date && h.expiresAt > nowIso && h.holder !== holder) add(held, h.hour, h.pitch);
-  const blocked = new Set(db.blocks.filter((b) => b.turfId === turf.id && b.date === date).map((b) => b.hour));
+  const blocked = new Set(db.blocks.filter((b) => b.turfId === turf.id && b.date === date && !elsewhere(b.courtId)).map((b) => b.hour));
   return { booked, held, blocked };
 }
 
@@ -144,14 +146,21 @@ export function freePart(db: Database, turf: PublicTurf, date: string, hour: num
   return !taken.has('A') ? 'A' : !taken.has('B') ? 'B' : null;
 }
 
+// The venue at the price of one of its courts
+function pricedForCourt<T extends PublicTurf>(turf: T, courtId: string): T {
+  const price = turf.resources?.find((r) => r.id === courtId)?.pricePerHour;
+  return price ? { ...turf, pricePerHour: price } : turf;
+}
+
 // `holder` is the device checking out: its own holds count as available
 // walkIn: the owner can still seat someone at the desk during the hour that has just started
 // size: full pitch, or one half (any free half) on turfs that split
-export function getSlots(db: Database, turf: PublicTurf, date: string, now: IstNow, holder: string | null = null, walkIn = false, size: PitchSize = 'full', side?: PitchSide): Slot[] {
+export function getSlots(db: Database, turf: PublicTurf, date: string, now: IstNow, holder: string | null = null, walkIn = false, size: PitchSize = 'full', side?: PitchSide, courtId?: string): Slot[] {
+  if (courtId) turf = pricedForCourt(turf, courtId);
   const rules = rulesFor(db, turf.id);
   const nowIso = new Date().toISOString();
   const half = size === 'half' && turf.halfPitch;
-  const { booked, held, blocked } = takenHalves(db, turf, date, holder);
+  const { booked, held, blocked } = takenHalves(db, turf, date, holder, courtId);
   const ownHolds = new Set((db.holds ?? []).filter((h) => h.turfId === turf.id && h.date === date && h.expiresAt > nowIso && h.holder === holder).map((h) => h.hour));
   const happyHours = db.offers.filter((o) => o.turfId === turf.id && o.active && o.type === 'happy_hour');
 
@@ -231,6 +240,7 @@ export interface QuoteInput {
   holder?: string | null;
   size?: PitchSize;
   side?: PitchSide;
+  courtId?: string;
 }
 
 export interface Quote {
@@ -244,11 +254,12 @@ export interface Quote {
 }
 
 export function buildQuote(db: Database, input: QuoteInput, now: IstNow): Quote | null {
-  const turf = db.turfs.find((t) => t.id === input.turfId);
-  if (!turf) return null;
+  const venue = db.turfs.find((t) => t.id === input.turfId);
+  if (!venue) return null;
+  const turf = input.courtId ? pricedForCourt(venue, input.courtId) : venue;
 
   const size = input.size === 'half' && turf.halfPitch ? 'half' : 'full';
-  const slot = getSlots(db, turf, input.date, now, input.holder ?? null, input.source === 'walk_in', size, size === 'half' ? input.side : undefined).find((s) => s.hour === input.hour);
+  const slot = getSlots(db, turf, input.date, now, input.holder ?? null, input.source === 'walk_in', size, size === 'half' ? input.side : undefined, input.courtId).find((s) => s.hour === input.hour);
   const slotError = !slot ? 'This slot does not exist' : slot.available ? null : slot.reason === 'held' ? 'Someone else is checking out this slot right now' : `This slot is ${slot.reason === 'past' ? 'over' : 'not available'}`;
 
   const { basePrice, adjustments, price: slotPriceValue } = slotPrice(turf, rulesFor(db, turf.id), input.date, input.hour, now, size);

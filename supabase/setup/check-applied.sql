@@ -16,7 +16,9 @@ select step, what, applied from (values
       and exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'deleted_rows')),
   (6, '6-half-pitch: pitch_part and per-half unique indexes',
       exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'bookings' and column_name = 'pitch_part')
-      and exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'bookings_live_half_a_uniq')),
+      -- the courts migration replaces the two indexes with one rule
+      and (exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'bookings_live_half_a_uniq')
+        or exists (select 1 from pg_constraint where conname = 'bookings_live_place_excl'))),
   (7, '7-check-constraints: CHECK constraints on store tables',
       exists (select 1 from pg_constraint c join pg_namespace n on n.oid = c.connamespace where n.nspname = 'public' and c.contype = 'c' and c.conrelid::regclass::text in ('bookings','public.bookings'))),
   (8, '8-rate-limits: rate_limits table and rl_hit()',

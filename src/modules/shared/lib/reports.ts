@@ -1,12 +1,12 @@
 import { commissionFor } from '@/modules/shared/lib/pricing';
 import { addDays, weekStart } from '@/modules/shared/lib/time';
-import type { Booking, Database, Turf } from '@/modules/shared/database/types';
+import type { Booking, Database, PayoutRecord, Turf } from '@/modules/shared/database/types';
 
 // Money the turf actually earns from a booking
 export function bookingRevenue(b: Booking) {
   if (b.status === 'cancelled' || b.status === 'refunded') return 0;
   if (b.status === 'checked_in') return b.pricing.total; // balance collected at the venue
-  if (b.status === 'no_show') return b.amountPaid; // advance kept
+  if (b.status === 'no_show') return b.amountPaid + deskBalance(b); // whatever was already paid is kept
   return b.amountPaid + deskBalance(b); // confirmed: paid so far, plus what the desk has already taken
 }
 
@@ -51,7 +51,19 @@ export interface PayoutWeek {
   commission: number;
   commissionGst: number;
   payout: number;
-  status: 'paid' | 'processing' | 'upcoming';
+  // 'paid' only when a payout record says so; a date passing is not proof that money moved
+  status: 'in_progress' | 'nothing_due' | 'scheduled' | 'awaiting' | 'paid' | 'on_hold';
+  paidOut: number;
+  payoutDate: string;
+  utr: string | null; // bank reference, once paid
+}
+
+function weekStatus(records: PayoutRecord[], owed: number, current: boolean, due: boolean): PayoutWeek['status'] {
+  if (records.length > 0 && records.every((r) => r.status === 'paid')) return 'paid';
+  if (records.some((r) => r.status === 'on_hold' || r.status === 'failed')) return 'on_hold';
+  if (current) return 'in_progress';
+  if (owed <= 0) return 'nothing_due';
+  return due ? 'awaiting' : 'scheduled';
 }
 
 // Weekly settlements: Monday–Sunday, paid out the following Wednesday
@@ -70,6 +82,8 @@ export function payoutWeeks(db: Database, turf: Turf, today: string, weeks = 6):
     const commission = Math.round((online * rate) / 100);
     const commissionGst = Math.round((commission * gstRate) / 100);
     const payoutDate = addDays(end, 3);
+    const payout = online - commission - commissionGst;
+    const records = (db.payouts ?? []).filter((r) => r.turfId === turf.id && r.periodStart >= start && r.periodStart <= end);
     result.push({
       weekStart: start,
       weekEnd: end,
@@ -78,8 +92,11 @@ export function payoutWeeks(db: Database, turf: Turf, today: string, weeks = 6):
       online,
       commission,
       commissionGst,
-      payout: online - commission - commissionGst,
-      status: i === 0 ? 'upcoming' : today >= payoutDate ? 'paid' : 'processing',
+      payout,
+      status: weekStatus(records, payout, i === 0, today >= payoutDate),
+      paidOut: records.filter((r) => r.status === 'paid').reduce((s, r) => s + r.net, 0),
+      payoutDate,
+      utr: records.find((r) => r.utr)?.utr ?? null,
     });
   }
   return result;

@@ -7,13 +7,33 @@ import { dash } from '@/modules/shared/frontend/dash/ui';
 import { checkInBooking } from '@/modules/partner/backend/partner-actions';
 import type { ActionResult } from '@/modules/shared/database/types';
 
-// BarcodeDetector is available in Chrome/Edge/Android; other browsers fall back to typing the code
+// Chrome on Android reads QR codes itself. iPhones and other browsers do not, so they load a small reader when the camera opens.
 interface DetectedBarcode { rawValue: string }
 interface BarcodeDetectorLike { detect(source: HTMLVideoElement): Promise<DetectedBarcode[]> }
 declare global {
   interface Window {
     BarcodeDetector?: new (opts: { formats: string[] }) => BarcodeDetectorLike;
   }
+}
+
+async function qrReader(): Promise<(video: HTMLVideoElement) => Promise<string | undefined>> {
+  if (window.BarcodeDetector) {
+    const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+    return async (video) => (await detector.detect(video))[0]?.rawValue;
+  }
+  const { default: jsQR } = await import('jsqr');
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  return async (video) => {
+    if (!ctx || !video.videoWidth) return undefined;
+    // A smaller frame is enough for a QR code and keeps older phones smooth
+    const scale = Math.min(1, 640 / video.videoWidth);
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    return jsQR(data, width, height)?.data;
+  };
 }
 
 export default function CheckInDesk({ initialCode = '' }: { initialCode?: string }) {
@@ -41,15 +61,13 @@ export default function CheckInDesk({ initialCode = '' }: { initialCode?: string
     if (!scanning) return;
     let raf = 0;
     let stopped = false;
-    const Detector = window.BarcodeDetector;
-    if (!Detector) return;
-    const detector = new Detector({ formats: ['qr_code'] });
+    let read: Awaited<ReturnType<typeof qrReader>>;
 
     const tick = async () => {
       if (stopped || !videoRef.current) return;
       try {
-        const found = await detector.detect(videoRef.current);
-        const value = found[0]?.rawValue?.trim();
+        const value = (await read(videoRef.current))?.trim();
+        if (stopped) return;
         if (value) {
           const bookingCode = bookingCodeFromQr(value);
           if (!bookingCode) { setScanError('This is not an OYUN booking QR code.'); stopCamera(); return; }
@@ -64,7 +82,13 @@ export default function CheckInDesk({ initialCode = '' }: { initialCode?: string
       }
       raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
+    qrReader().then((reader) => {
+      read = reader;
+      if (!stopped) raf = requestAnimationFrame(tick);
+    }, () => {
+      setScanError('The QR reader could not load. Type the code instead.');
+      stopCamera();
+    });
     return () => {
       stopped = true;
       cancelAnimationFrame(raf);
@@ -73,10 +97,6 @@ export default function CheckInDesk({ initialCode = '' }: { initialCode?: string
 
   const startCamera = async () => {
     setScanError('');
-    if (!window.BarcodeDetector) {
-      setScanError('QR scanning needs Chrome or Edge. You can type the code instead.');
-      return;
-    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
       streamRef.current = stream;
@@ -99,7 +119,8 @@ export default function CheckInDesk({ initialCode = '' }: { initialCode?: string
           name="code"
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
-          placeholder="Booking code, e.g. SA-7KQ2MX"
+          aria-label="Booking code"
+          placeholder="Booking code"
           className={dash.input}
           style={{ flex: 1, minWidth: 200, fontSize: 18, fontFamily: 'ui-monospace, monospace', letterSpacing: '0.05em' }}
           autoFocus
