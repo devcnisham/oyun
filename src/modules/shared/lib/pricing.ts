@@ -30,6 +30,9 @@ export const DEFAULT_PRICING: PricingRules = {
 
 const pct = (amount: number, percent: number) => Math.round((amount * percent) / 100);
 
+/** The increase, in percent, that turns the weekday rate into the quoted one. */
+export const markupOn = (weekday: number, quoted: number) => Math.min(200, Math.max(0, Math.round(((quoted - weekday) / weekday) * 100)));
+
 export function normalizePhone(phone: string) {
   const digits = phone.replace(/\D/g, '');
   return digits.length > 10 ? digits.slice(-10) : digits;

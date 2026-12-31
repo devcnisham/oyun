@@ -641,15 +641,18 @@ export interface ApplicationRequest extends ApplicationFields {
   /** Honeypot: hidden from people, bots fill it in */
   website?: string;
   /** When the form was first shown (ms since epoch), to catch instant bot submissions */
-  startedAt?: number;
+  elapsedMs?: number; // time on the page, measured by the visitor's own clock so a wrong clock cannot matter
 }
 
 export async function submitApplication(req: ApplicationRequest): Promise<{ id?: string; error?: string; fieldErrors?: FieldErrors }> {
   const fake = () => ({ id: randomBytes(4).toString('hex').toUpperCase() });
   // Bots: pretend it worked so they don't adapt, but store nothing
-  if (String(req.website ?? '').trim() !== '') return fake();
-  const startedAt = Number(req.startedAt);
-  if (!Number.isFinite(startedAt) || Date.now() - startedAt < 4000) return fake();
+  if (String(req.website ?? '').trim() !== '') {
+    console.warn('[booking] submitApplication: hidden field was filled, application dropped');
+    return fake();
+  }
+  // Too fast for a person. Say so: a real owner must never be told it worked when nothing was saved
+  if (!(Number(req.elapsedMs) >= 4000)) return { error: 'That was very quick. Please check your details and submit again.' };
 
   const ip = clientIpFrom(await headers());
   if (!(await sharedRateLimit(`apply:${ip}`, 5, 60 * 60_000))) return { error: 'Too many applications from your network. Please try again in an hour.' };
@@ -667,9 +670,9 @@ export async function submitApplication(req: ApplicationRequest): Promise<{ id?:
   try {
     const id = await mutate((db) => {
       const duplicate = db.applications.find(
-        (a) => a.status === 'pending' && (a.ownerPhone === phone || a.ownerEmail === email) && a.turfName.toLowerCase() === fields.turfName.toLowerCase()
+        (a) => a.status === 'pending' && (a.ownerPhone === phone || a.ownerEmail === email) && a.turfName.toLowerCase() === fields.turfName.toLowerCase() && a.sport === fields.sport
       );
-      if (duplicate) throw new ValidationError('We already have your application for this turf. Our team will contact you within 24–48 hours.');
+      if (duplicate) throw new ValidationError('We already have your application for this venue. Our team will contact you within 24 to 48 hours.');
       if (db.applications.filter((a) => a.status === 'pending' && a.ownerPhone === phone).length >= 3) {
         throw new ValidationError('You already have several applications waiting for review. We will contact you soon.');
       }

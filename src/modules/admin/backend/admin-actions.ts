@@ -4,7 +4,7 @@ import { parseCoordinates, type Coords } from '@/modules/shared/backend/geocode'
 import { ValidationError, bool, int, parseTurfProfile, required, run, slugify, str } from '@/modules/shared/backend/action-utils';
 import { AccessError } from '@/modules/shared/backend/partner-auth';
 import { generateTempPassword, hashPassword } from '@/modules/shared/backend/password';
-import { DEFAULT_PRICING } from '@/modules/shared/lib/pricing';
+import { DEFAULT_PRICING, markupOn } from '@/modules/shared/lib/pricing';
 import { getSessionSubject, hasSession } from '@/modules/shared/backend/session';
 import { mutate, newId } from '@/modules/shared/database/store';
 import type { ActionResult, Database, TurfStatus } from '@/modules/shared/database/types';
@@ -100,12 +100,15 @@ export async function approveApplication(_prev: ActionResult, fd: FormData): Pro
         createdAt: now,
       });
       // Turn the evening and weekend prices the owner quoted into markups on their weekday price
-      const markup = (quoted: number | undefined) =>
-        quoted && app.weekdayPrice > 0 ? Math.min(200, Math.max(0, Math.round(((quoted - app.weekdayPrice) / app.weekdayPrice) * 100))) : null;
+      const markup = (quoted: number | undefined) => (quoted && app.weekdayPrice > 0 ? markupOn(app.weekdayPrice, quoted) : null);
       const peak = markup(app.eveningPrice);
       const weekend = markup(app.weekendPrice);
+      const closing = Number.parseInt(app.closeTime, 10);
       db.pricing[id] = {
         ...DEFAULT_PRICING,
+        // The owner quoted an evening rate until closing and never agreed to a last-minute discount
+        lastMinuteEnabled: false,
+        peakEndHour: closing === 0 ? 24 : closing > DEFAULT_PRICING.peakStartHour ? closing : DEFAULT_PRICING.peakEndHour,
         ...(peak !== null ? { peakEnabled: peak > 0, peakPercent: peak } : {}),
         ...(weekend !== null ? { weekendEnabled: weekend > 0, weekendPercent: weekend } : {}),
       };

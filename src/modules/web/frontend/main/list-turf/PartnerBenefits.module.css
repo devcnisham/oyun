@@ -70,7 +70,6 @@
 .card p { max-width: 34ch; margin: 0 0 20px; color: #ffffffb3; line-height: 1.55; }
 .card > div { margin-top: auto; }
 .wide { grid-column: span 2; }
-.full { grid-column: 1 / -1; min-height: 0; }
 .wine { position: relative; background: #4a0000; }
 .wine p { max-width: 28ch; color: #ffffffd9; }
 .light { background: #f3ece6; color: #1a0f0e; }
@@ -87,8 +86,7 @@
 .pills span:first-child { border-color: #fff; background: #fff; color: #4a0000; }
 .receipt { display: grid; gap: 10px; }
 .receipt span { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-top: 10px; border-top: 1px dashed #ffffff33; font-size: 14px; font-weight: 700; }
-.receipt i { width: 90px; height: 9px; border-radius: 9px; background: #ffffff2b; }
-.receipt span:last-child i { width: 130px; background: #f1b8b0; }
+.receipt b { color: #f1b8b0; font-weight: 700; text-align: right; }
 .stars { color: #4a0000; font-size: 40px; letter-spacing: .08em; line-height: 1; }
 
 /* A timeline: one line across, a dot at each hour */
@@ -150,8 +148,7 @@
   .shots img[data-on='true'] { translate: 0 0; }
   .phone { animation: float 6s ease-in-out infinite; }
 
-  .wine::after { content: ''; position: absolute; right: -10px; bottom: 0; width: 200px; height: 3px; background: #ff5c6a; box-shadow: 0 0 16px 3px #ff5c6a; rotate: -8deg; animation: scan 2.8s ease-in-out infinite; }
-  .stars { animation: pulse 2.6s ease-in-out infinite; }
+  .wine::after { content: ''; position: absolute; right: -10px; bottom: 0; width: 200px; height: 3px; background: #ff5c6a; rotate: -8deg; animation: scan 2.8s ease-in-out infinite; }
   .day li::before { animation: ping 2.4s ease-out infinite; }
   .day li:nth-child(2)::before { animation-delay: .6s; }
   .day li:nth-child(3)::before { animation-delay: 1.2s; }
@@ -178,7 +175,6 @@
 @keyframes words-in { from { opacity: 0; translate: 0 18px; } }
 @keyframes float { 50% { translate: 0 -10px; } }
 @keyframes scan { 0%, 100% { translate: 0 -30px; } 50% { translate: 0 -150px; } }
-@keyframes pulse { 50% { opacity: .45; } }
 @keyframes ping { 0% { box-shadow: 0 0 0 0 rgb(241 184 176 / .8); } 70%, 100% { box-shadow: 0 0 0 10px rgb(241 184 176 / 0); } }
 
 /* Sticky Apply, phones only */
@@ -201,10 +197,6 @@
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* A soft wine glow drifts behind the phone */
-  .stage { position: relative; isolation: isolate; }
-  .stage::before { content: ''; position: absolute; z-index: -1; right: 4%; top: 24%; width: 46%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgb(158 10 10 / .38), transparent 65%); animation: drift 9s ease-in-out infinite alternate; }
-
   /* Screens slide across and settle, with a slow zoom while shown */
   .shots { overflow: clip; }
   .shots img { translate: 60px 0; scale: 1.08; filter: blur(6px); transition: opacity .5s ease, translate .7s cubic-bezier(.16, 1, .3, 1), scale 4.5s ease-out, filter .5s ease; }
@@ -228,7 +220,6 @@
     .tabs button:nth-child(4) { animation-range: entry 85% cover 28%; }
   }
 }
-@keyframes drift { to { translate: -18% 14%; scale: 1.25; } }
 @keyframes wipe-up { from { opacity: 0; translate: 0 40px; clip-path: inset(0 0 100% 0); } to { opacity: 1; translate: 0 0; clip-path: inset(-10% -10% -20% -10%); } }
 @keyframes slide-in { from { opacity: 0; translate: -70px 0; } to { opacity: 1; translate: 0 0; } }
 @keyframes swing-up { from { translate: 0 120px; rotate: 7deg; scale: .9; } to { translate: 0 0; rotate: 0deg; scale: 1; } }
@@ -270,3 +261,43 @@
 .stage[data-view='desktop'] .device { animation: none; gap: 16px; padding-block: 24px; }
 .stage[data-view='desktop'] .caption { padding-top: 20px; }
 .laptop { width: min(860px, 100%, max(320px, calc((100svh - 450px) * 1.55))); }
+
+/* ---- 31 December 2026 review ---- */
+
+/* Phones: headings are the biggest words on the screen again */
+@media (max-width: 768px) {
+  .wrap .section > h2, .wrap .faqRow > h2 { font-size: clamp(30px, 9.6vw, 64px); line-height: 1; }
+  .wrap .cta h2 { font-size: clamp(34px, 11vw, 80px); line-height: .98; }
+  .caption strong { font-size: 27px; }
+}
+
+/* Words start beside the top of the phone, not below the first screen */
+@media (min-width: 761px) {
+  .stage:not([data-view='desktop']) .caption { align-self: start; padding-top: 88px; }
+}
+
+/* Tablets: two columns, so nothing is squeezed or runs under the QR code */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .bento { grid-template-columns: repeat(2, 1fr); }
+  .wide { grid-column: auto; }
+  .wide.wine { grid-column: 1 / -1; }
+  .day { grid-template-columns: repeat(2, 1fr); }
+  .day li::after { display: none; }
+}
+
+@media (max-width: 760px) {
+  /* No line joins the cards here, so the dots mean nothing */
+  .day li { padding-top: 24px; }
+  .day li::before { display: none; }
+  /* The sports run to the edge of the screen, which shows there are more */
+  .sports { margin-inline: -18px; padding-inline: 18px; scroll-padding-inline: 18px; }
+}
+
+/* The showcase is fully lit soon after it appears; print and saved copies show everything */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) { .stage { animation-range: entry 0% entry 25%; } }
+}
+@media print {
+  .wrap, .wrap * { animation: none !important; }
+  .sticky { display: none; }
+}
